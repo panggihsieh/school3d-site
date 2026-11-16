@@ -5,7 +5,9 @@ service cloud.firestore {
       return request.auth != null
         && request.auth.token.email == 'teacher.hsieh@gmail.com'
         && request.auth.token.email_verified == true
-        && request.auth.token.firebase.sign_in_provider == 'google.com';
+        && (request.auth.token.firebase.sign_in_provider == 'google.com'
+          || (request.auth.token.firebase.sign_in_provider == 'custom'
+            && request.auth.token.schooliam == 'school3d-admin'));
     }
     match /photos/{id} {
       allow read: if true;

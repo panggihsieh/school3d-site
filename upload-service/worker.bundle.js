@@ -800,7 +800,7 @@ var keys = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accoun
 var MAX_IMAGE = 65e4;
 async function verifyTeacher(token, env, keySet = keys) {
   const { payload } = await jwtVerify(token, keySet, { algorithms: ["RS256"], issuer: `https://securetoken.google.com/${env.FIREBASE_PROJECT}`, audience: env.FIREBASE_PROJECT, requiredClaims: ["exp", "iat", "sub", "auth_time"] });
-  if (!payload.sub || payload.sub.length > 128 || payload.email !== env.ADMIN_EMAIL || payload.email_verified !== true || payload.firebase?.sign_in_provider !== "google.com" || payload.iat > Date.now() / 1e3 || payload.auth_time > Date.now() / 1e3) throw Error("\u7121\u7BA1\u7406\u6B0A\u9650");
+  if (!payload.sub || payload.sub.length > 128 || payload.email !== env.ADMIN_EMAIL || payload.email_verified !== true || !(payload.firebase?.sign_in_provider === "google.com" || payload.firebase?.sign_in_provider === "custom" && payload.schooliam === "school3d-admin") || payload.iat > Date.now() / 1e3 || payload.auth_time > Date.now() / 1e3) throw Error("\u7121\u7BA1\u7406\u6B0A\u9650");
   return payload;
 }
 function validatePhoto(body) {

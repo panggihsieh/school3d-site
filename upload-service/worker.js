@@ -5,7 +5,7 @@ const keys=createRemoteJWKSet(new URL('https://www.googleapis.com/service_accoun
 const MAX_IMAGE=650000;
 export async function verifyTeacher(token,env,keySet=keys){
  const {payload}=await jwtVerify(token,keySet,{algorithms:['RS256'],issuer:`https://securetoken.google.com/${env.FIREBASE_PROJECT}`,audience:env.FIREBASE_PROJECT,requiredClaims:['exp','iat','sub','auth_time']});
- if(!payload.sub || payload.sub.length>128 || payload.email!==env.ADMIN_EMAIL || payload.email_verified!==true || payload.firebase?.sign_in_provider!=='google.com' || payload.iat>Date.now()/1000 || payload.auth_time>Date.now()/1000)throw Error('無管理權限');
+ if(!payload.sub || payload.sub.length>128 || payload.email!==env.ADMIN_EMAIL || payload.email_verified!==true || !(payload.firebase?.sign_in_provider==='google.com'||(payload.firebase?.sign_in_provider==='custom'&&payload.schooliam==='school3d-admin')) || payload.iat>Date.now()/1000 || payload.auth_time>Date.now()/1000)throw Error('無管理權限');
  return payload;
 }
 export function validatePhoto(body){
