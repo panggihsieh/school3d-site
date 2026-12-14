@@ -1,5 +1,6 @@
-import {mountLayerView} from './tree/layer-view.js?v=3';
-import {campusMapImage,addCampusBrand} from './campus-map.js?v=base-upload-20261111';
+import {mountLayerView} from './tree/layer-view.js?v=4';
+import {campusMapImage,addCampusBrand,loadRegions} from './campus-map.js?v=base-upload-20261111';
+import {mapPoint,regionPoint,storedPoint,treePoint} from './aerial-coordinates.js';
 import {stations} from './space-domain.js?v=base-upload-20261111';
 // Photo positions are percentages of the supplied image, not survey coordinates.
 const places=[
@@ -24,7 +25,7 @@ const sidebar=document.querySelector('.sidebar');
 const toolbar=document.querySelector('.map-toolbar');
 const spaceCaptureLink=document.createElement('a');spaceCaptureLink.href='./field.html?mode=space';spaceCaptureLink.textContent='空間定位拍照';spaceCaptureLink.className='space-capture-link';toolbar.prepend(spaceCaptureLink);
 const photo=document.createElement('div');photo.id='photo-map';photo.hidden=true;
-const image=document.createElement('img');image.src=campusMapImage;image.alt='大南國小校方校對版校園俯視示意圖，北朝左下；非測繪圖。';
+const image=document.createElement('img');image.loading='lazy';image.src=campusMapImage;image.alt='大南國小校方校對版校園俯視示意圖，北朝左下；非測繪圖。';
 const stage=document.createElement('div');stage.className='photo-stage';stage.append(image);addCampusBrand(stage);
 photo.append(stage);panel.append(photo);
 const stationLayer=document.createElement('div');stationLayer.className='campus-station-layer';stage.append(stationLayer);
@@ -39,36 +40,109 @@ function fitPhoto(){
  const width=Math.min(photo.clientWidth,photo.clientHeight*ratio);stage.style.width=`${width}px`;stage.style.height=`${width/ratio}px`;stage.style.aspectRatio=String(ratio);}
 image.addEventListener('load',fitPhoto);
 new ResizeObserver(fitPhoto).observe(photo);
-const publishedMap=mountLayerView(stage,stationLayer,{onLayout:fitPhoto,controls:stationToggle});
+let view=null,trees=new Map(),regions=[],showRegions=true;
+const regionLayer=document.createElement('div');regionLayer.className='aerial-regions';stage.append(regionLayer);
+const regionToggle=document.createElement('button');
+regionToggle.id='region-toggle';regionToggle.textContent='校舍與區域';regionToggle.setAttribute('aria-pressed','true');
+toolbar.append(regionToggle);
+regionToggle.onclick=()=>{
+ showRegions=!showRegions;
+ regionToggle.setAttribute('aria-pressed',String(showRegions));
+ drawRegions();
+};
+function drawRegions(){
+ const campus=currentTopic==='campus';
+ const stationsVisible=!stationLayer.hidden&&!stationLayer.classList.contains('published-hidden');
+ regionLayer.hidden=!view||(campus?stationsVisible:!showRegions);
+ regionLayer.classList.toggle('compact',!campus);
+ regionLayer.replaceChildren();
+ if(regionLayer.hidden)return;
+ for(const region of regions){
+  const p=regionPoint(region,view);
+  if(p.x<0||p.x>100||p.y<0||p.y>100)continue;
+  const label=document.createElement('span');
+  label.dataset.region=region.id;
+  label.textContent=region.name.replace('／','\n');
+  label.style.left=p.x+'%';label.style.top=p.y+'%';
+  regionLayer.append(label);
+ }
+}
+loadRegions().then(data=>{regions=data.regions;drawRegions();}).catch(()=>{regionToggle.disabled=true;});
+function layoutMap(frame){
+ view=frame?.view??null;
+ trees=new Map(frame?.trees.map(t=>[t.id,t]));
+ regionToggle.hidden=!view||currentTopic==='campus';
+ fitPhoto();drawRegions();drawPlants();
+}
+const publishedMap=mountLayerView(stage,stationLayer,{onLayout:layoutMap,controls:stationToggle});
 const guide=document.createElement('section');guide.id='photo-guide';guide.hidden=true;
-guide.innerHTML='<p class="intro">點選地圖上的站點查看拍照說明。可用「站點標籤」切換編號與地點。關閉「拍攝站點（15 站）」可切回校舍區域圖。空拍圖的雜草背景為 AI 示意，校樹與站點待現場核對。</p><p class="coverage">北 ↙ 指向前門方向；東 ↖、南 ↗、西 ↘。圖中上下左右不等於東西南北；東邊／西邊校舍沿用校方名稱。站點為新版圖片概略對照，待現場核對，非 GPS 或測量座標。</p>';
+guide.innerHTML='<p class="intro">點選站點查看拍照說明。可用「站點標籤」切換編號與地點。關閉「拍攝站點（15 站）」可在空拍圖上查看校舍與區域。草地為 AI 示意，校樹與站點待現場核對。</p><p class="coverage">北 ↙ 指向前門方向，東 ↖、南 ↗、西 ↘。東邊與西邊校舍沿用校方名稱。圖上位置僅供參考。</p>';
 const list=document.createElement('div');guide.append(list);
 const tourLink=document.createElement('a');tourLink.href='./tour.html';tourLink.textContent='進入 3D／四向實景校園導覽 →';tourLink.style.cssText='display:block;padding:14px;background:#173f32;color:white;border-radius:10px';guide.prepend(tourLink);
 const detail=document.createElement('div');detail.setAttribute('aria-live','polite');guide.append(detail);sidebar.append(guide);
-let currentTopic=new URLSearchParams(location.search).get('topic')||'campus';
+let currentTopic=document.querySelector('.topic.active').dataset.topic;
 const plantLayer=document.createElement('div');plantLayer.className='photo-plants';stage.append(plantLayer);
-const plantNote=document.createElement('p');plantNote.className='photo-plant-note';plantNote.textContent='新版重繪底圖：植物點位需重新對照，舊版圖片標點仍保留於原瀏覽器資料。';photo.append(plantNote);
+const plantNote=document.createElement('p');plantNote.className='photo-plant-note';photo.append(plantNote);
+const restore=document.createElement('button');restore.id='restore-point';restore.hidden=true;restore.textContent='還原位置';toolbar.append(restore);
 const placePlant=document.createElement('button');placePlant.textContent=currentTopic==='carbon'?'標示選取植物':'標示選取地點';toolbar.append(placePlant);
-const suggestedPoints={B01:{x:68,y:35},B02:{x:68,y:81},E01:{x:40,y:60},E02:{x:23,y:46},E03:{x:47,y:86}};
-let positioning=false,plantPositions={};
-try{plantPositions=JSON.parse(localStorage.getItem('danan-photo-plants-redraw-20261111-v1')||'{}')||{};}catch{}
+const suggestedPoints={B01:{x:68,y:35},B02:{x:68,y:81}};
+const localKey='danan-photo-aerial-positions-v1';
+function readPoints(key){try{return JSON.parse(localStorage.getItem(key))||{};}catch{return {};}}
+const previousPoints=readPoints('danan-photo-plants-redraw-20261111-v1');
+let positioning=false,plantPositions=readPoints(localKey);
+function endPlacement(){
+ positioning=false;
+ placePlant.textContent=currentTopic==='carbon'?'標示選取植物':'標示選取地點';
+}
 function drawPlants(){
  plantLayer.replaceChildren();
- if(currentTopic==='ecology'){document.dispatchEvent(new Event('campus-photo-points'));return;}
- document.querySelectorAll('#point-list [data-id]').forEach(row=>{
-  const p=plantPositions[row.dataset.id]||(['birds','ecology'].includes(currentTopic)?suggestedPoints[row.dataset.id]:null);if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))return;
-  const pin=document.createElement('button');pin.className='photo-pin plant-pin';pin.style.left=`${p.x}%`;pin.style.top=`${p.y}%`;pin.textContent=row.querySelector('.point-number').textContent;pin.title=row.querySelector('.point-label').textContent+(!plantPositions[row.dataset.id]?'（示意建議位置，待現場確認）':'（手動圖片標點）');pin.setAttribute('aria-label',pin.title);pin.setAttribute('aria-pressed',String(row.classList.contains('active')));pin.onclick=()=>row.click();plantLayer.append(pin);
+ restore.hidden=true;
+ const carbon=currentTopic==='carbon',birds=currentTopic==='birds';
+ const ready=!!view||stage.classList.contains('layer-unavailable');
+ const selected=document.querySelector('#point-list .active')?.dataset.id;
+ placePlant.disabled=!ready||!selected;
+ if(carbon)plantNote.textContent=view?'點選彩色樹點查看單株資料。校樹位置待現場核對，手動標示只儲存在此裝置。':'正在載入校樹空拍圖…';
+ if(birds)plantNote.textContent='觀察點為建議位置，未經現場確認。手動標示只儲存在此裝置。';
+ if(currentTopic==='ecology')plantNote.textContent='只顯示已標示的景點。教師登入後可點圖放置或拖曳標記。';
+ if(!view&&ready)plantNote.textContent='暫用原區域圖，空拍校樹位置暫不顯示。';
+ if(ready&&(carbon||birds))document.querySelectorAll('#point-list [data-id]').forEach(row=>{
+  const id=row.dataset.id,tree=carbon&&trees.get(id);
+  const manual=plantPositions[id];
+  // Old illustration pins must never displace the registered school trees.
+  const p=tree&&!manual?treePoint(tree,view):mapPoint(manual||previousPoints[id]||(birds?suggestedPoints[id]:null),view);
+  if(id===selected&&manual)restore.hidden=false;
+  if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>100||p.y<0||p.y>100)return;
+  const pin=document.createElement('button');pin.className='photo-pin plant-pin';
+  pin.style.left=p.x+'%';pin.style.top=p.y+'%';
+  pin.textContent=row.querySelector('.point-number').textContent;
+  pin.title=row.querySelector('.point-label').firstChild.textContent+(manual||(!tree&&previousPoints[id])?'（本機標示）':'（待現場核對）');
+  if(carbon){
+   pin.classList.add('tree-point');
+   pin.style.setProperty('--tree-color',tree?.displayColor||'#23543b');
+   pin.dataset.label=pin.textContent;
+   pin.classList.toggle('near-left',p.x<14);
+   pin.classList.toggle('near-right',p.x>86);
+  }
+  pin.setAttribute('aria-label',pin.title);pin.setAttribute('aria-pressed',String(id===selected));pin.onclick=()=>row.click();plantLayer.append(pin);
  });
- document.dispatchEvent(new Event('campus-photo-points'));
+ document.dispatchEvent(new CustomEvent('campus-photo-points',{detail:view}));
 }
 new MutationObserver(drawPlants).observe(document.querySelector('#point-list'),{childList:true,subtree:true});
-placePlant.onclick=()=>{if(!document.querySelector('#point-list .active'))return;positioning=!positioning;placePlant.textContent=positioning?'點圖片標示（再按取消）':(currentTopic==='carbon'?'標示選取植物':'標示選取地點');};
+placePlant.onclick=()=>{if(positioning)return endPlacement();positioning=true;placePlant.textContent='點圖片標示（再按取消）';};
+function storePosition(value){
+ const id=document.querySelector('#point-list .active')?.dataset.id;if(!id)return;
+ const next={...plantPositions};
+ if(value)next[id]=value;else delete next[id];
+ try{localStorage.setItem(localKey,JSON.stringify(next));}
+ catch{plantNote.textContent='無法儲存圖片點位，請檢查瀏覽器儲存空間。';return;}
+ plantPositions=next;endPlacement();drawPlants();
+ plantNote.textContent=value?'已儲存本機標示，全站位置維持不變。':'已移除這個地點的本機標示。';
+}
+restore.onclick=()=>storePosition(null);
 stage.addEventListener('click',e=>{
- if(!positioning||!['carbon','birds','ecology'].includes(currentTopic)||e.target.closest('button'))return;
- const row=document.querySelector('#point-list .active');if(!row)return;
- const r=stage.getBoundingClientRect(),next={...plantPositions,[row.dataset.id]:{x:Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)),y:Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))}};
- try{localStorage.setItem('danan-photo-plants-redraw-20261111-v1',JSON.stringify(next));plantPositions=next;if(currentTopic==='ecology')plantNote.textContent='生態主題尚未定位時不放置標記；教師可登入後點圖放置或拖曳標記。';
- positioning=false;placePlant.textContent=currentTopic==='carbon'?'標示選取植物':'標示選取地點';drawPlants();plantNote.textContent='植物點位為手動圖片標示，僅儲存在此瀏覽器，尚未包含在導覽 JSON 匯出中。';}catch{plantNote.textContent='無法儲存圖片點位，請檢查瀏覽器儲存空間。';}
+ if(!positioning||e.target.closest('button'))return;
+ const r=stage.getBoundingClientRect();
+ storePosition(storedPoint({x:(e.clientX-r.left)/r.width*100,y:(e.clientY-r.top)/r.height*100},view));
 });
 function selectPlace(index){
  const p=places[index];
@@ -82,18 +156,17 @@ places.forEach((p,i)=>{
 });
 function show(){
  const visible=['campus','carbon','birds','ecology'].includes(currentTopic);spaceCaptureLink.hidden=currentTopic!=='campus';
+ stage.dataset.topic=currentTopic;
  photo.hidden=!visible;guide.hidden=!(visible&&currentTopic==='campus');panel.classList.toggle('photo-mode',visible);sidebar.classList.toggle('photo-mode',visible&&currentTopic==='campus');sidebar.classList.toggle('photo-carbon',visible&&currentTopic==='carbon');
  const overlay=['birds','ecology'].includes(currentTopic);
  panel.classList.toggle('topic-photo-overlay',visible&&overlay);
  stationToggle.hidden=!(visible&&currentTopic==='campus');stationLayer.hidden=!(visible&&currentTopic==='campus'&&showStations);
- publishedMap.setEnabled(!stationLayer.hidden);
  stage.querySelectorAll(':scope > .photo-pin').forEach(pin=>pin.hidden=true);
- plantLayer.hidden=plantNote.hidden=placePlant.hidden=!(visible&&currentTopic!=='campus');if(currentTopic==='ecology'){placePlant.hidden=true;plantNote.textContent='生態主題尚未定位時不放置標記；教師可登入後點圖放置或拖曳標記。';}
- plantNote.textContent=overlay?'深色標記為建議觀察／景點位置，非目擊紀錄或實測座標；可選取清單後按「標示選取地點」手動校正。':'新版重繪底圖：植物點位需重新對照，舊版圖片標點仍保留於原瀏覽器資料。';
- if(currentTopic==='ecology')plantNote.textContent='生態主題尚未定位時不放置標記；教師可登入後點圖放置或拖曳標記。';
- positioning=false;placePlant.textContent=currentTopic==='carbon'?'標示選取植物':'標示選取地點';
- drawPlants();fitPhoto();
+ plantNote.hidden=!visible||currentTopic==='campus';
+ plantLayer.hidden=placePlant.hidden=!['carbon','birds'].includes(currentTopic);
+ endPlacement();
+ publishedMap.setEnabled(visible);
 }
-document.querySelectorAll('.topic').forEach(b=>b.addEventListener('click',()=>{currentTopic=b.dataset.topic;show();}));
+document.addEventListener('campus-topic',e=>{currentTopic=e.detail;show();});
 // Keep the complete campus image fitted in view.
 selectPlace(0);show();

@@ -51,3 +51,70 @@
  .using-layers>.map-north span{font-size:20px}
  .using-layers>.published-version{font-size:9px}
 }
+
+/* The home topics share one aerial canvas, with separate interactive overlays. */
+.photo-stage:not(.using-layers):not(.layer-unavailable)>*{visibility:hidden}
+.photo-stage:not(.using-layers):not(.layer-unavailable)::after{
+ content:'載入校園空拍圖中…';position:absolute;inset:0;display:grid;place-items:center;
+ font-size:14px;color:#315947
+}
+.photo-stage.using-layers{container-type:inline-size}
+.map-panel.photo-mode .map-toolbar :is(#region-toggle,#restore-point):not([hidden]){display:inline-block}
+.map-panel.photo-mode .map-toolbar :is(#region-toggle,#campus-station-toggle)[aria-pressed=true]{
+ background:#e2f0e1;color:#174833;border-color:#729780
+}
+.aerial-regions{position:absolute;inset:0;pointer-events:none}
+.aerial-regions span{
+ position:absolute;transform:translate(-50%,-50%);white-space:pre;text-align:center;
+ padding:2px 5px;background:#fffef2eb;color:#163f33;border-radius:5px;
+ box-shadow:0 1px 4px #001b2390;font:600 clamp(10px,1.8cqw,14px)/1.25 system-ui,sans-serif
+}
+/* Keep a few landmarks for orientation when topic markers occupy the map. */
+.aerial-regions.compact span:not(:is([data-region=R01],[data-region=R02],[data-region=R05],
+ [data-region=R06],[data-region=R08],[data-region=R09],[data-region=R15])){display:none}
+.aerial-regions [data-region=R21]{transform:translate(-77%,-50%)}
+.aerial-regions [data-region=R22]{transform:translate(-27%,-50%)}
+/* Keep the location centres fixed. Move only the text and perched artwork. */
+.photo-stage[data-topic=ecology] [data-region=R02]{transform:translate(-87%,-15%)}
+.photo-stage[data-topic=ecology] [data-region=R15]{transform:translate(3%,10%)}
+.photo-stage[data-topic=birds] [data-region=R05]{transform:translate(-60%,-40%)}
+.photo-stage .seasonal-bird[data-station=B01]:not(.bird-right){transform:translate(calc(-100% - 26px),-85%)}
+.photo-stage .seasonal-bird[data-station=B02]:not(.bird-right){transform:translate(calc(-100% - 26px),-25%)}
+@container (max-width:750px){
+ .aerial-regions span:not(:is([data-region=R01],[data-region=R02],[data-region=R03],
+  [data-region=R05],[data-region=R06],[data-region=R08],[data-region=R09],
+  [data-region=R12],[data-region=R15],[data-region=R16],[data-region=R17])){display:none}
+}
+@container (max-width:510px){
+ .aerial-regions span{padding:1px 3px;font-size:9px}
+ .aerial-regions span:is([data-region=R03],[data-region=R06],[data-region=R12]){display:none}
+ .photo-stage[data-topic=ecology] [data-region=R02]{transform:translate(-115%,5%)}
+ .photo-stage[data-topic=ecology] [data-region=R15]{transform:translate(21%,40%)}
+ .photo-stage[data-topic=ecology] [data-region=R09]{display:none}
+ .photo-stage[data-topic=birds] [data-region=R05]{transform:translate(-60%,25%)}
+ .photo-stage[data-topic=birds] [data-region=R15]{transform:translate(-70%,-70%)}
+ .photo-stage .seasonal-bird[data-station=B01]:not(.bird-right){transform:translate(calc(-100% - 24px),-99%)}
+ .photo-stage .seasonal-bird[data-station=B02]:not(.bird-right){transform:translate(calc(-100% - 24px),-12%)}
+}
+.photo-plants .tree-point{
+ --size:clamp(7px,1.6cqw,12px);
+ width:var(--size);height:var(--size);min-width:0;padding:0;border:1px solid #fff;
+ background:var(--tree-color);border-radius:50%;font-size:0;box-shadow:0 1px 3px #041c23b3
+}
+.photo-plants .tree-point::before{content:'';position:absolute;inset:-4px;border-radius:50%}
+.photo-plants .tree-point:is(:hover,:focus-visible,[aria-pressed=true]){
+ z-index:2;outline:3px solid #ffbe43;outline-offset:1px
+}
+.photo-plants .tree-point:is(:hover,:focus-visible,[aria-pressed=true])::after{
+ content:attr(data-label);position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);
+ font:700 12px/1.4 system-ui,sans-serif;color:#fff;background:#104839;
+ border:1px solid #fff;padding:1px 5px;border-radius:5px;box-shadow:0 1px 3px #09293599;pointer-events:none
+}
+.photo-plants .tree-point.near-left::after{transform:translateX(-10%)}
+.photo-plants .tree-point.near-right::after{transform:translateX(-90%)}
+@media(max-width:720px){
+ .map-panel.photo-mode:has(.photo-plant-note:not([hidden])) #photo-map{bottom:106px}
+ .map-panel.photo-mode .map-toolbar{bottom:10px;right:10px;flex-wrap:wrap}
+ .map-panel.photo-mode .map-toolbar button{padding:8px}
+ .photo-plant-note{font-size:11px}
+}

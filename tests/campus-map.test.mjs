@@ -1,5 +1,10 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync,existsSync} from 'node:fs';
 import {campusMapImage} from '../dist/campus-map.js';import {stations,directions,latestViews} from '../dist/space-domain.js';
+import {mapPoint,regionPoint,storedPoint,treePoint} from '../dist/aerial-coordinates.js';
+import {viewBounds} from '../dist/tree/layer-view.js';
+import {DEFAULT_SHARED_SETTINGS as settings} from '../dist/tree/layer-published-default.js';
+import {offset,W,H} from '../dist/tree/layer-renderer.js';
+import {validateEcologyPosition} from '../dist/ecology-position-core.js';
 const read=name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8');
 test('all active campus overview surfaces use the same current image and original entry-view labels',()=>{
  assert.ok(existsSync(new URL('../dist/'+campusMapImage,import.meta.url)));
@@ -7,6 +12,65 @@ test('all active campus overview surfaces use the same current image and origina
  assert.match(read('photo-map.js'),/image.src=campusMapImage/);
  assert.deepEqual(directions.map(x=>x[0]),['north','east','south','west']);assert.deepEqual(directions.map(x=>x[1]),['前方','右方','後方','左方']);
  assert.ok(read('space-capture.js').includes('兩版俯視圖參考'));assert.ok(read('space-capture.js').includes('campus-overview-3d-north-v4.png'));
+});
+const crop=viewBounds(settings),full={x:0,y:0,width:W,height:H};
+const pixel=(p,view)=>[view.x+p.x*view.width/100,view.y+p.y*view.height/100];
+const near=(a,b,tolerance=1e-8)=>assert.ok(Math.abs(a-b)<tolerance,`${a} vs ${b}`);
+test('all carbon rows point to the same 127 aerial tree centres before and after a mask recrop',()=>{
+ const raw=read('tree/layer-data.js');
+ const {trees}=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));
+ const byId=new Map(trees.map(t=>[t.id,t]));
+ const plants=JSON.parse(read('data.json')).points.filter(p=>p.topic==='carbon');
+ assert.equal(plants.length,127);
+ assert.equal(new Set(plants.map(p=>p.id)).size,127);
+ for(const plant of plants){
+  const tree=byId.get(plant.id);
+  assert.equal(tree.label,plant.label);
+  for(const view of [crop,full]){
+   const p=treePoint(tree,view);
+   assert.ok(p.x>0&&p.x<100&&p.y>0&&p.y<100,tree.label);
+   const [x,y]=pixel(p,view);
+   near(x,tree.px+offset);near(y,tree.py+offset);
+  }
+ }
+});
+test('school labels follow the aerial roofs and courts, with the two ecology markers on their landmarks',()=>{
+ const {regions}=JSON.parse(read('campus-regions.json'));
+ const landmarks=new Map(regions.map(r=>[r.id,pixel(regionPoint(r,crop),crop)]));
+ assert.equal(landmarks.size,22);
+ for(const r of regions){
+  const p=regionPoint(r,crop);
+  assert.ok(p.x>0&&p.x<100&&p.y>0&&p.y<100,r.id);
+  const [x,y]=landmarks.get(r.id),[u,v]=pixel(regionPoint(r,full),full);
+  near(x,u);near(y,v);
+ }
+ // Bounds on the registered aerial, in the padded editor frame.
+ for(const [id,x1,x2,y1,y2] of [
+  ['R01',560,1040,700,865],['R02',630,840,465,565],['R05',1130,1250,750,820],
+  ['R06',1100,1200,850,965],['R08',465,720,970,1075],['R09',725,1050,985,1080],
+  ['R15',830,1070,1130,1340]
+ ]){
+  const [x,y]=landmarks.get(id);
+  assert.ok(x>=x1&&x<=x2&&y>=y1&&y<=y2,id);
+ }
+ const {positions}=JSON.parse(read('ecology-positions.json'));
+ for(const [id,region] of [['EC10','R13'],['EC11','R04']]){
+  const [x,y]=pixel(mapPoint(positions[id],crop),crop),[u,v]=landmarks.get(region);
+  near(x,u,5);near(y,v,5);
+ }
+ assert.equal(mapPoint(positions.EC01,crop),undefined);
+ assert.equal(storedPoint(null,crop),null);
+});
+test('aerial clicks and ecology drafts round trip through the existing published percentage format',()=>{
+ for(const view of [crop,full]){
+  for(const x of [0,10,31.15,39.9,69.34,96.75,100])for(const y of [0,15.4,32.2,68.86,78.59,100]){
+   const p={x,y},saved=storedPoint(p,view);
+   const result=mapPoint(validateEcologyPosition(saved),view);
+   near(result.x,p.x,.03);near(result.y,p.y,.03);
+   assert.deepEqual(mapPoint(p,null),p);
+   assert.deepEqual(storedPoint(p,null),p);
+  }
+ }
 });
 test('image station relocation preserves photo identity without inventing measured GPS',()=>{
  assert.deepEqual(stations.map(x=>x.id),[...Array.from({length:14},(_,i)=>'P'+String(i+1).padStart(2,'0')),'P16']);

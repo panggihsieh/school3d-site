@@ -49,7 +49,6 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null,
   const state=publication?.settings;
   const boxes=active&&viewStations({...state.stationState,labelMode:select.value},view,width,count());
   const anchors=[];
-  pins.classList.toggle('published-hidden',active&&!state.visibility.showStations);
   for(const pin of pins.children){
    if(!originalPins.has(pin))originalPins.set(pin,{style:pin.style.cssText,text:pin.textContent});
    if(!active){
@@ -77,13 +76,15 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null,
  function layout(){
   const active=!!publication&&enabled;
   map.classList.toggle('using-layers',active);
-  labels.hidden=!active||!publication.settings.visibility.showStations;
+  const hideStations=active&&!publication.settings.visibility.showStations;
+  pins.classList.toggle('published-hidden',hideStations);
+  labels.hidden=!active||pins.hidden||hideStations;
   badge.hidden=!enabled;
   if(toggle){
    toggle.hidden=!publication;
    toggle.textContent=active?'查看原區域圖':'查看校樹站點圖';
   }
-  onLayout();layoutPins();
+  onLayout(active?{view,trees:data.trees}:null);layoutPins();
  }
  function render(next){
   const settings=next.settings;
@@ -94,6 +95,7 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null,
   canvas.getContext('2d').drawImage(renderer.merged,-view.x,-view.y);
   select.value=settings.stationState.labelMode??'id';
   publication=next;
+  map.classList.remove('layer-unavailable');
   canvas.dataset.revision=String(next.revision);
   layout();
  }
@@ -101,7 +103,17 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null,
   if(!enabled||!visible||loading||document.hidden)return;
   loading=true;
   try{
-   const next=await readPublication();
+   let next;
+   try{
+    next=await readPublication();
+    offline=false;
+   }catch(error){
+    if(publication)throw error;
+    // The shipped snapshot uses the same aerial frame, even without the API.
+    const {DEFAULT_SHARED_SETTINGS}=await import('./layer-published-default.js?v=3');
+    next={revision:0,settings:DEFAULT_SHARED_SETTINGS};
+    offline=true;
+   }
    if(!publication||next.revision>publication.revision){
     if(!images){
      await import('./layer-data.js?v=2');
@@ -110,17 +122,20 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null,
     }
     if(enabled)render(next);
    }
-   offline=false;
   }catch{
    // Never attach new coordinates to the old campus illustration on failure.
    offline=true;
   }finally{
    loading=false;
    if(publication){
-    const label=isPreview()?'本機預覽':'全站第 '+publication.revision+' 版';
+    const label=isPreview()?'本機預覽':publication.revision?'全站第 '+publication.revision+' 版':'內建空拍圖';
     const text=label+(offline?' · 暫離線':'');
     if(badge.textContent!==text)badge.textContent=text;
-   }else if(offline)badge.textContent='同步暫時中斷，顯示原區域圖';
+   }else if(offline){
+    map.classList.add('layer-unavailable');
+    badge.textContent='空拍圖載入失敗，暫用原區域圖';
+    layout();
+   }
   }
  }
  function setEnabled(value){
