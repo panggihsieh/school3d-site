@@ -15,7 +15,8 @@
     h1{margin:6px 0 12px;font-size:26px}
     #access{min-height:3.2em;color:#40594f}
     button{display:block;width:100%;margin:20px 0 12px;padding:13px 10px;border:0;border-radius:12px;background:#105443;color:white;font:inherit;font-weight:700;cursor:pointer}
-    button:disabled{opacity:.65;cursor:wait}
+    button:disabled{opacity:.8;cursor:default}
+    small{display:block;color:#536b60;padding:4px 0}
     a{display:inline-block;padding:10px;color:#105443}
     :focus-visible{outline:3px solid #be8726;outline-offset:3px}
   </style>
@@ -33,10 +34,11 @@
       <h1 id="title">管理員登入</h1>
       <p id="access" role="status">正在確認登入狀態…</p>
       <button type="button" id="login-admin" disabled>使用 Google 帳號登入</button>
+      <small>同一 IP 在 15 分鐘內登入失敗 5 次，將暫停登入 15 分鐘。</small>
       <a href="../">回首頁</a>
     </section>
   </main>
-  <script type="module" src="./atlas-login.js?v=1"></script>
-<!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.122 ｜ 最後修改：2026/12/14 16:21（臺灣時間）</footer><!-- project-version:end -->
+  <script type="module" src="./atlas-login.js?v=2"></script>
+<!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.123 ｜ 最後修改：2026/12/14 16:29（臺灣時間）</footer><!-- project-version:end -->
 </body>
 </html>

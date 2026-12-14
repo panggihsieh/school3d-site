@@ -1,0 +1,16 @@
+name = "school3d-atlas-login"
+main = "worker.js"
+compatibility_date = "2026-11-05"
+workers_dev = true
+preview_urls = false
+
+[vars]
+ALLOWED_ORIGIN = "https://panggihsieh.github.io"
+
+[[durable_objects.bindings]]
+name = "ATTEMPTS"
+class_name = "AtlasAttempts"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AtlasAttempts"]

@@ -1,5 +1,6 @@
 import {firebaseConfig,adminEmail} from '../firebase-config.js';
 import {isAtlasAdmin} from '../admin-auth.js?v=atlas1';
+import {checkAtlasAccess} from './atlas-access.js?v=1';
 const el=id=>document.getElementById(id);
 const say=text=>el('save-state').textContent=text;
 const local=['localhost','127.0.0.1'].includes(location.hostname);
@@ -38,10 +39,13 @@ async function connect(){
   if(!user||(ready&&user.uid!==owner))return goToLogin();
   el('logout-admin').hidden=false;
   try{
-   const claims=(await user.getIdTokenResult()).claims;
+   const {claims,token}=await user.getIdTokenResult();
    if(check!==generation||session.currentUser!==user)return;
    if(!isAtlasAdmin(claims))return goToLogin();
    if(ready)return;
+   const access=await checkAtlasAccess(token);
+   if(check!==generation||session.currentUser!==user)return;
+   if(!access.authorized)return goToLogin();
    owner=user.uid;
    editor=await loadMap();
    if(check!==generation||session.currentUser!==user)return;
