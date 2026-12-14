@@ -43,26 +43,24 @@ async function init(){
   const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(scene.getScreenCTM().inverse());
   return {x:p.x*600/1460,y:12+p.y*485/1179};
  }
- map.addEventListener('click',e=>{
-  const id=e.target.closest('[data-drag]')?.dataset.drag;
-  if(locked&&id){picker.value=id;render();}
- });
+ function toggleName(id){
+  if(selected.has(id))selected.delete(id);else selected.add(id);
+ }
  map.addEventListener('pointerdown',e=>{
   const id=e.target.closest('[data-drag]')?.dataset.drag;
-  if(locked||!id||drag||e.button!==0)return;
+  if(!id||drag||e.button!==0)return;
   const t=plants.find(p=>p.id===id),others=controls.filter(p=>p.id!==id);
-  if(others.some(p=>p.latitude===t.latitude&&p.longitude===t.longitude)){
-   get('status').textContent='已有相同 GPS 的基準樹，請先解除固定。';return;
-  }
+  const duplicate=others.some(p=>p.latitude===t.latitude&&p.longitude===t.longitude);
   const p=point(e),[a,b]=photo(t);
-  drag={pointer:e.pointerId,t,others,old:controls,dx:a*600/1460-p.x,dy:12+b*485/1179-p.y,x:e.clientX,y:e.clientY};
+  drag={duplicate,pointer:e.pointerId,t,others,old:controls,dx:a*600/1460-p.x,dy:12+b*485/1179-p.y,x:e.clientX,y:e.clientY};
   notice='';map.setPointerCapture(e.pointerId);picker.value=id;
  });
  map.addEventListener('pointermove',e=>{
   if(!drag||drag.pointer!==e.pointerId)return;
-  if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<3)return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
   const p=point(e),x=p.x+drag.dx,y=p.y+drag.dy;
   drag.moved=true;
+  if(locked||drag.duplicate){drag.invalid=true;return;}
   drag.invalid=x<0||x>600||y<12||y>497||drag.others.some(a=>Math.hypot(x-a.x,y-a.y)<3);
   if(drag.invalid){get('status').textContent='請移回圖內並避開其他基準樹';return;}
   controls=[...drag.others,{...drag.t,x,y}];render();
@@ -71,6 +69,8 @@ async function init(){
   if(!drag)return;
   const d=drag,next=controls;drag=null;controls=d.old;
   if(map.hasPointerCapture(d.pointer))map.releasePointerCapture(d.pointer);
+  if(!cancel&&!d.moved)toggleName(d.t.id);
+  if(d.moved&&d.duplicate)notice='已有相同 GPS 的基準樹，請先解除固定。';
   if(!cancel&&d.moved&&!d.invalid)commit(next);else render();
  }
  map.onpointerup=e=>{if(drag?.pointer===e.pointerId)end(false);};
@@ -103,7 +103,7 @@ async function init(){
   button.textContent=t.label+' '+t.species+' · '+family(t);
   button.style.setProperty('--species',color(t));
   button.onclick=()=>{
-   if(selected.has(t.id))selected.delete(t.id);else selected.add(t.id);
+   toggleName(t.id);
    get('showTrees').checked=true;picker.value='';render();
   };
   list.append(button);items.set(t.id,button);

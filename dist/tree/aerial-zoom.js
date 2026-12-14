@@ -28,7 +28,7 @@ document.getElementById('zoom-wide').onclick=()=>{
 frame.addEventListener('change',()=>resize(1,true));
 new ResizeObserver(()=>resize(zoom)).observe(pane);
 pane.onpointerdown=e=>{
- if((e.target.closest('[data-drag]')&&!e.target.closest('.locked'))||e.button!==0||e.pointerType==='touch'||e.target===pane)return;
+ if(e.target.closest('[data-drag]')||e.button!==0||e.pointerType==='touch'||e.target===pane)return;
  pan={id:e.pointerId,x:e.clientX+pane.scrollLeft,y:e.clientY+pane.scrollTop};
  pane.setPointerCapture(e.pointerId);
 };
