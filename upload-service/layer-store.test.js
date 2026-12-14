@@ -18,6 +18,8 @@ test('publish updates the shared revision and stale devices cannot overwrite it'
 test('invalid settings and missing verified identities never update the published state',async()=>{
  const store=state();assert.equal((await store.fetch(req(0,DEFAULT_SHARED_SETTINGS,''))).status,401);
  const invalid=structuredClone(DEFAULT_SHARED_SETTINGS);invalid.boundarySegments[0][0]=[Infinity,0];assert.equal((await store.fetch(req(0,invalid))).status,400);
+ const incomplete=structuredClone(DEFAULT_SHARED_SETTINGS);delete incomplete.stationState;
+ assert.equal((await store.fetch(req(0,incomplete))).status,400);
  assert.equal((await(await store.fetch(new Request('https://internal/published'))).json()).revision,0);
 });
 test('public read works but public write is rejected by Firebase auth before storage',async()=>{

@@ -43,7 +43,13 @@ jobs:
           node --check dist/tree/station-editor.js
           node --check dist/tree/station-data.js
           node --check dist/tree/layer-cloud.js
-          node --test tests/boundary-editor.test.mjs tests/layer-state.test.mjs tests/station-editor.test.mjs
+          node --check dist/tree/layer-feed.js
+          node --check dist/tree/layer-renderer.js
+          node --check dist/tree/layer-view.js
+          node --check dist/photo-map.js
+          node --check dist/capture.js
+          node --check dist/space-capture.js
+          node --test tests/boundary-editor.test.mjs tests/layer-state.test.mjs tests/station-editor.test.mjs tests/layer-sync.test.mjs tests/campus-map.test.mjs tests/space.test.mjs
       - name: Validate shared layer service
         run: |
           npm ci --prefix upload-service

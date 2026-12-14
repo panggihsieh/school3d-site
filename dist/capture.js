@@ -1,8 +1,10 @@
+import {mountLayerView} from './tree/layer-view.js?v=1';
 import {addCampusBrand} from './campus-map.js?v=base-upload-20261111';
 // 百分比依既有俯視示意圖估計；出入口與植物群需現場確認。
 import {stations,resolveStationId,stationChangeNotice} from './space-domain.js?v=base-upload-20261111';
 const $=s=>document.querySelector(s);
 const requested=new URLSearchParams(location.search).get('station');
+let publishedMap;
 let mode='phone',selected=resolveStationId(requested)||'P01',completed={},published=[];
 const changeNotice=stationChangeNotice(requested);if(changeNotice){const p=document.createElement('p');p.className='notice';p.setAttribute('role','status');p.textContent=changeNotice;document.querySelector('.controls').after(p);}
 try{completed=JSON.parse(localStorage.getItem('danan-capture-v1')||'{}')||{};}catch{}
@@ -15,7 +17,7 @@ function render(){
  $('#progress').textContent=`已拍妥 ${done}／${stations.length} 站；尚需 ${stations.length-done} 站（${(stations.length-done)*count()} 張）。`;
  for(const s of stations){
   const checked=!!completed[`${mode}:${s.id}`];
-  const pin=document.createElement('button');pin.className=`pin${checked?' done':''}`;pin.style.left=`${s.x}%`;pin.style.top=`${s.y}%`;pin.textContent=`${s.id} ×${count()}`;pin.title=`${s.name}：${s.note}`;pin.setAttribute('aria-label',`${s.id} ${s.name}，建議 ${count()} 張`);pin.setAttribute('aria-pressed',String(selected===s.id));pin.onclick=()=>select(s.id);$('#pins').append(pin);
+  const pin=document.createElement('button');pin.dataset.station=s.id;pin.className=`pin${checked?' done':''}`;pin.style.left=`${s.x}%`;pin.style.top=`${s.y}%`;pin.textContent=`${s.id} ×${count()}`;pin.title=`${s.name}：${s.note}`;pin.setAttribute('aria-label',`${s.id} ${s.name}，建議 ${count()} 張`);pin.setAttribute('aria-pressed',String(selected===s.id));pin.onclick=()=>select(s.id);$('#pins').append(pin);
   const row=document.createElement('div');row.className='check-row';
   const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=checked;checkbox.setAttribute('aria-label',`${s.id} ${s.name} 已拍妥`);
   checkbox.onchange=()=>{completed[`${mode}:${s.id}`]=checkbox.checked;try{localStorage.setItem('danan-capture-v1',JSON.stringify(completed));}catch{alert('無法保存勾選紀錄，請自行記下已拍站點。');}render();};
@@ -29,8 +31,10 @@ function render(){
  const file=document.createElement('p');file.textContent=`建議檔名：${s.id}_${s.name}_${mode==='phone'?'01 至 04':'360'}.jpg。保留原圖並記錄拍攝日期、實際位置與朝向。`;
  const upload=document.createElement('a');upload.className='capture-link';upload.href=`./field.html?mode=space&station=${s.id}`;upload.textContent=`前往後台：${s.id} 拍照／上傳 →`;
  $('#selected').replaceChildren(heading,note,instructions,file,upload);
+ publishedMap?.layoutPins();
 }
 addCampusBrand($('#capture-map'));
 $('#route').innerHTML=`<polyline points="${stations.map(s=>`${s.x},${s.y}`).join(' ')}"/>`;
+publishedMap=mountLayerView($('#capture-map'),$('#pins'),{route:$('#route polyline'),toggle:$('#toggle-map')});
 $('#mode').onchange=e=>{mode=e.target.value;render();};$('#print').onclick=()=>window.print();render();
 fetch('./public-photos.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(items=>{published=items;render();}).catch(()=>{});

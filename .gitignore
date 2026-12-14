@@ -1,4 +1,5 @@
 upload-service/node_modules/
+/.wrangler/
 upload-service/.wrangler/
 upload-service/atlas-auth/.wrangler/
 upload-service/.dev.vars

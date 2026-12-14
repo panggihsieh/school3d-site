@@ -1,3 +1,4 @@
+import {mountLayerView} from './tree/layer-view.js?v=1';
 import {campusMapImage,addCampusBrand} from './campus-map.js?v=base-upload-20261111';
 import {stations} from './space-domain.js?v=base-upload-20261111';
 // Photo positions are percentages of the supplied image, not survey coordinates.
@@ -27,15 +28,20 @@ const image=document.createElement('img');image.src=campusMapImage;image.alt='�
 const stage=document.createElement('div');stage.className='photo-stage';stage.append(image);addCampusBrand(stage);
 photo.append(stage);panel.append(photo);
 const stationLayer=document.createElement('div');stationLayer.className='campus-station-layer';stage.append(stationLayer);
-for(const s of stations){const pin=document.createElement('a');pin.className='campus-station-pin';pin.textContent=s.id;pin.title=`${s.id} ${s.name}（新版圖片概略位置，待現場核對）`;pin.setAttribute('aria-label',pin.title);pin.style.left=`${s.x}%`;pin.style.top=`${s.y}%`;pin.href=`./capture.html?station=${s.id}`;stationLayer.append(pin);}
+for(const s of stations){const pin=document.createElement('a');pin.className='campus-station-pin';pin.dataset.station=s.id;pin.textContent=s.id;pin.title=`${s.id} ${s.name}（新版圖片概略位置，待現場核對）`;pin.setAttribute('aria-label',pin.title);pin.style.left=`${s.x}%`;pin.style.top=`${s.y}%`;pin.href=`./capture.html?station=${s.id}`;stationLayer.append(pin);}
 let showStations=true;
 const stationToggle=document.createElement('button');stationToggle.id='campus-station-toggle';stationToggle.textContent='拍攝站點（15 站）';stationToggle.setAttribute('aria-pressed','true');spaceCaptureLink.after(stationToggle);
 stationToggle.onclick=()=>{showStations=!showStations;stationToggle.setAttribute('aria-pressed',String(showStations));show();};
-function fitPhoto(){const ratio=image.naturalWidth&&image.naturalHeight?image.naturalWidth/image.naturalHeight:1.5;const width=Math.min(photo.clientWidth,photo.clientHeight*ratio);stage.style.width=`${width}px`;stage.style.height=`${width/ratio}px`;stage.style.aspectRatio=String(ratio);}
+function fitPhoto(){
+ const published=stage.querySelector('.published-campus');
+ const ratio=stage.classList.contains('using-layers')?published.width/published.height:
+  image.naturalWidth&&image.naturalHeight?image.naturalWidth/image.naturalHeight:1.5;
+ const width=Math.min(photo.clientWidth,photo.clientHeight*ratio);stage.style.width=`${width}px`;stage.style.height=`${width/ratio}px`;stage.style.aspectRatio=String(ratio);}
 image.addEventListener('load',fitPhoto);
 new ResizeObserver(fitPhoto).observe(photo);
+const publishedMap=mountLayerView(stage,stationLayer,{onLayout:fitPhoto});
 const guide=document.createElement('section');guide.id='photo-guide';guide.hidden=true;
-guide.innerHTML='<p class="intro">校方檢核版保留 15 個拍攝站點；點選站號查看拍照說明。可切換「拍攝站點（15 站）」查看空間名稱標記。校舍用途依校方於 2026/11/09 提供的標註圖修正。</p><p class="coverage">北 ↙ 指向前門方向；東 ↖、南 ↗、西 ↘。圖中上下左右不等於東西南北；東邊／西邊校舍沿用校方名稱。站點為新版圖片概略對照，待現場核對，非 GPS 或測量座標。</p>';
+guide.innerHTML='<p class="intro">點選站號查看拍照說明。關閉「拍攝站點（15 站）」可切回校舍區域圖。空拍圖的雜草背景為 AI 示意，校樹與站點待現場核對。</p><p class="coverage">北 ↙ 指向前門方向；東 ↖、南 ↗、西 ↘。圖中上下左右不等於東西南北；東邊／西邊校舍沿用校方名稱。站點為新版圖片概略對照，待現場核對，非 GPS 或測量座標。</p>';
 const list=document.createElement('div');guide.append(list);
 const tourLink=document.createElement('a');tourLink.href='./tour.html';tourLink.textContent='進入 3D／四向實景校園導覽 →';tourLink.style.cssText='display:block;padding:14px;background:#173f32;color:white;border-radius:10px';guide.prepend(tourLink);
 const detail=document.createElement('div');detail.setAttribute('aria-live','polite');guide.append(detail);sidebar.append(guide);
@@ -80,6 +86,7 @@ function show(){
  const overlay=['birds','ecology'].includes(currentTopic);
  panel.classList.toggle('topic-photo-overlay',visible&&overlay);
  stationToggle.hidden=!(visible&&currentTopic==='campus');stationLayer.hidden=!(visible&&currentTopic==='campus'&&showStations);
+ publishedMap.setEnabled(!stationLayer.hidden);
  stage.querySelectorAll(':scope > .photo-pin').forEach(pin=>pin.hidden=true);
  plantLayer.hidden=plantNote.hidden=placePlant.hidden=!(visible&&currentTopic!=='campus');if(currentTopic==='ecology'){placePlant.hidden=true;plantNote.textContent='生態主題尚未定位時不放置標記；教師可登入後點圖放置或拖曳標記。';}
  plantNote.textContent=overlay?'深色標記為建議觀察／景點位置，非目擊紀錄或實測座標；可選取清單後按「標示選取地點」手動校正。':'新版重繪底圖：植物點位需重新對照，舊版圖片標點仍保留於原瀏覽器資料。';

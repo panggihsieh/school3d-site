@@ -1,3 +1,4 @@
+import {mountLayerView} from './tree/layer-view.js?v=1';
 import {createPlantAudio} from './plant-audio.js?v=station-review-20261109';
 import {createFieldSpeaker} from './field-speech.js?v=voice-diagnostic-20261106';
 import {addCampusBrand,applyCampusBase} from './campus-map.js?v=base-upload-20261111';
@@ -9,7 +10,7 @@ export function mountSpaceCapture({getUser,isAdmin,compress,store,renderDrafts,s
  const $=s=>section.querySelector(s);let watch,position,fixedLocation,followed=false,records=[],local=[],busy=false,uid='',readRequest=0;
  addCampusBrand($('.space-map'));
  const versions=document.createElement('details');versions.className='map-version-reference';
- versions.innerHTML='<summary>兩版俯視圖參考</summary><p>拍照使用上方新版俯視圖與既有站號；區位依舊校方標註概略對照，待現場核對。下方可比較兩張圖，不變更拍照目標、GPS 或既有照片。</p><label>參考底圖<select class="reference-version"><option value="original">新版：實拍重繪・北朝大門左下</option><option value="north">舊版參考：正北朝上立體圖</option></select></label><div class="reference-map"><img alt="校方校對版大門進入視角校園圖" src="./assets/campus-base-v3-20261111.png"></div>';
+ versions.innerHTML='<summary>兩版俯視圖參考</summary><p>上方的校樹站點圖共用全站設定，雜草背景為 AI 示意，站點待現場核對。下方可比較兩張圖，不變更拍照目標、GPS 或既有照片。</p><label>參考底圖<select class="reference-version"><option value="original">新版：實拍重繪・北朝大門左下</option><option value="north">舊版參考：正北朝上立體圖</option></select></label><div class="reference-map"><img alt="校方校對版大門進入視角校園圖" src="./assets/campus-base-v3-20261111.png"></div>';
  $('.space-map').after(versions);const reference=versions.querySelector('.reference-map');addCampusBrand(reference);
  versions.querySelector('select').onchange=e=>{const north=e.target.value==='north';reference.querySelector('img').src=north?'./assets/campus-overview-3d-north-v4.png':'./assets/campus-base-v3-20261111.png';reference.querySelector('img').alt=north?'新版正北朝上立體校園示意圖':'校方校對版大門進入視角校園示意圖';if(!north)applyCampusBase(reference.querySelector('img'));reference.querySelector('.map-north').hidden=north;reference.querySelector('.campus-region-layer').hidden=north;reference.querySelector('.campus-slope-layer').hidden=north;};
 
@@ -42,7 +43,10 @@ export function mountSpaceCapture({getUser,isAdmin,compress,store,renderDrafts,s
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopStationSpeech();});
  const originalRequested=new URLSearchParams(location.search).get('station'),requested=resolveStationId(originalRequested);
  const notice=stationChangeNotice(originalRequested);if(notice){const p=document.createElement('p');p.setAttribute('role','status');p.textContent=notice;section.prepend(p);}
- for(const s of stations){const o=document.createElement('option');o.value=s.id;o.textContent=`${s.id} ${s.name}`;$('#space-station').append(o);const b=document.createElement('button');b.type='button';b.textContent=s.id;b.style.left=`${s.x}%`;b.style.top=`${s.y}%`;b.onclick=()=>select(s.id,true);$('#space-pins').append(b);}
+ for(const s of stations){const o=document.createElement('option');o.value=s.id;o.textContent=`${s.id} ${s.name}`;$('#space-station').append(o);const b=document.createElement('button');b.type='button';b.textContent=s.id;b.dataset.station=s.id;b.style.left=`${s.x}%`;b.style.top=`${s.y}%`;b.onclick=()=>select(s.id,true);$('#space-pins').append(b);}
+ const toggle=document.createElement('button');
+ toggle.type='button';toggle.hidden=true;$('.space-map').before(toggle);
+ mountLayerView($('.space-map'),$('#space-pins'),{toggle});
  if(stations.some(s=>s.id===requested))$('#space-station').value=requested;
  for(const [value,label] of directions){const o=document.createElement('option');o.value=value;o.textContent=label;$('#space-kind').append(o);}
  function stop(){readRequest++;if(watch!==undefined)navigator.geolocation?.clearWatch(watch);watch=undefined;$('#space-locate').disabled=false;$('#space-stop').disabled=true;}

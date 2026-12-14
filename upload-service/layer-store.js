@@ -2,7 +2,11 @@ import {validateSettings} from '../dist/tree/layer-state.js';
 import {TREE_IDS} from '../dist/tree/layer-inventory.js';
 import {STATIONS} from '../dist/tree/station-data.js';
 import {DEFAULT_SHARED_SETTINGS} from '../dist/tree/layer-published-default.js';
-export const validSharedSettings=value=>validateSettings(value,new Set(TREE_IDS),2004,1745,STATIONS);
+export function validSharedSettings(value){
+ const settings=validateSettings(value,new Set(TREE_IDS),2004,1745,STATIONS);
+ if(!settings.stationState)throw Error('缺少拍攝站點圖層');
+ return settings;
+}
 const publicState=value=>({revision:value.revision,settings:value.settings,updatedAt:value.updatedAt});
 export class CampusLayerStore {
  constructor(ctx){this.storage=ctx.storage;}
