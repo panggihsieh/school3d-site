@@ -13,6 +13,20 @@ async function start(){
  const base='https://www.gstatic.com/firebasejs/13.2.0/';
  const [app,api]=await Promise.all([import(`${base}firebase-app.js`),import(`${base}firebase-auth.js`)]);
  const auth=api.getAuth(app.getApps().length?app.getApp():app.initializeApp(firebaseConfig));
+ login.addEventListener('click',async event=>{
+  event.preventDefault();
+  if(isAuthorizedAdmin(auth.currentUser)){location.assign('./field.html');return;}
+  if(login.getAttribute('aria-busy')==='true')return;
+  login.setAttribute('aria-busy','true');
+  const status=document.querySelector('#schooliam-status');status.textContent='請在 Google 視窗中完成教師登入。';
+  try{
+   const provider=new api.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
+   const {user}=await api.signInWithPopup(auth,provider);
+   if(!isAuthorizedAdmin(user)){await api.signOut(auth);status.textContent='此帳號沒有教師後台權限，請使用指定管理員帳號。';return;}
+   location.assign('./field.html');
+  }catch{status.textContent='登入未完成，請允許彈出視窗後再試。';}
+  finally{login.removeAttribute('aria-busy');}
+ });
  const announce=()=>document.dispatchEvent(new CustomEvent('campus-admin-change',{detail:{user:isAuthorizedAdmin(auth.currentUser)?auth.currentUser:null}}));document.addEventListener('campus-admin-request',announce);
  let check=0;
  api.onIdTokenChanged(auth,async user=>{
