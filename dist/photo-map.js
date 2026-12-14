@@ -21,10 +21,7 @@ const places=[
 const panel=document.querySelector('.map-panel');
 const sidebar=document.querySelector('.sidebar');
 const toolbar=document.querySelector('.map-toolbar');
-const viewButton=document.createElement('button');
-viewButton.textContent='3D 視角';viewButton.id='photo-view-toggle';
-toolbar.prepend(viewButton);
-const spaceCaptureLink=document.createElement('a');spaceCaptureLink.href='./field.html?mode=space';spaceCaptureLink.textContent='空間定位拍照';spaceCaptureLink.className='space-capture-link';viewButton.after(spaceCaptureLink);
+const spaceCaptureLink=document.createElement('a');spaceCaptureLink.href='./field.html?mode=space';spaceCaptureLink.textContent='空間定位拍照';spaceCaptureLink.className='space-capture-link';toolbar.prepend(spaceCaptureLink);
 const photo=document.createElement('div');photo.id='photo-map';photo.hidden=true;
 const image=document.createElement('img');image.src=campusMapImage;image.alt='大南國小校方校對版校園俯視示意圖，北朝左下；非測繪圖。';
 const stage=document.createElement('div');stage.className='photo-stage';stage.append(image);addCampusBrand(stage);
@@ -42,7 +39,7 @@ guide.innerHTML='<p class="intro">校方檢核版保留 15 個拍攝站點；點
 const list=document.createElement('div');guide.append(list);
 const tourLink=document.createElement('a');tourLink.href='./tour.html';tourLink.textContent='進入 3D／四向實景校園導覽 →';tourLink.style.cssText='display:block;padding:14px;background:#173f32;color:white;border-radius:10px';guide.prepend(tourLink);
 const detail=document.createElement('div');detail.setAttribute('aria-live','polite');guide.append(detail);sidebar.append(guide);
-let active=true,currentTopic=new URLSearchParams(location.search).get('topic')||'campus';
+let currentTopic=new URLSearchParams(location.search).get('topic')||'campus';
 const plantLayer=document.createElement('div');plantLayer.className='photo-plants';stage.append(plantLayer);
 const plantNote=document.createElement('p');plantNote.className='photo-plant-note';plantNote.textContent='新版重繪底圖：植物點位需重新對照，舊版圖片標點仍保留於原瀏覽器資料。';photo.append(plantNote);
 const placePlant=document.createElement('button');placePlant.textContent=currentTopic==='carbon'?'標示選取植物':'標示選取地點';toolbar.append(placePlant);
@@ -78,7 +75,7 @@ places.forEach((p,i)=>{
  const item=document.createElement('button');item.className='point-row';item.innerHTML=`<span class="point-number">${String(i+1).padStart(2,'0')}</span><span class="point-label">${p.name}</span><span class="point-arrow">↗</span>`;item.onclick=()=>selectPlace(i);list.append(item);
 });
 function show(){
- const visible=active&&['campus','carbon','birds','ecology'].includes(currentTopic);spaceCaptureLink.hidden=currentTopic!=='campus';
+ const visible=['campus','carbon','birds','ecology'].includes(currentTopic);spaceCaptureLink.hidden=currentTopic!=='campus';
  photo.hidden=!visible;guide.hidden=!(visible&&currentTopic==='campus');panel.classList.toggle('photo-mode',visible);sidebar.classList.toggle('photo-mode',visible&&currentTopic==='campus');sidebar.classList.toggle('photo-carbon',visible&&currentTopic==='carbon');
  const overlay=['birds','ecology'].includes(currentTopic);
  panel.classList.toggle('topic-photo-overlay',visible&&overlay);
@@ -88,9 +85,8 @@ function show(){
  plantNote.textContent=overlay?'深色標記為建議觀察／景點位置，非目擊紀錄或實測座標；可選取清單後按「標示選取地點」手動校正。':'新版重繪底圖：植物點位需重新對照，舊版圖片標點仍保留於原瀏覽器資料。';
  if(currentTopic==='ecology')plantNote.textContent='生態主題尚未定位時不放置標記；教師可登入後點圖放置或拖曳標記。';
  positioning=false;placePlant.textContent=currentTopic==='carbon'?'標示選取植物':'標示選取地點';
- viewButton.hidden=false;viewButton.textContent=visible?'3D 視角':'圖片俯視圖';viewButton.setAttribute('aria-pressed',String(visible));drawPlants();fitPhoto();
+ drawPlants();fitPhoto();
 }
-viewButton.onclick=()=>{active=!active;show();};
 document.querySelectorAll('.topic').forEach(b=>b.addEventListener('click',()=>{currentTopic=b.dataset.topic;show();}));
-// In photo mode the complete image remains fitted in view; 3D controls stay available after switching.
+// Keep the complete campus image fitted in view.
 selectPlace(0);show();
