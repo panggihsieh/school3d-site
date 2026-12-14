@@ -99,7 +99,7 @@ function share(lesson){
 }
 const student=location.hash.startsWith('#find=');
 window.addEventListener('hashchange',()=>location.reload());
-import('./aerial-trees.js?v=admin6').then(async m=>{
+import('./aerial-trees.js?v=admin7').then(async m=>{
  const module=await m.editorReady;
  if(!student){attach(module);await connect();}
 }).catch(()=>{el('access').textContent = student?'找樹連結無法開啟，請向老師索取新連結。':'無法連線，請重新整理。';});

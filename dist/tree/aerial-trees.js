@@ -47,7 +47,9 @@ async function init(){
   const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(scene.getScreenCTM().inverse());
   return {x:p.x*600/1460,y:12+p.y*485/1179};
  }
+ let lastTap=null;
  function toggleName(id){
+  lastTap=null;
   if(selected.has(id))selected.delete(id);else selected.add(id);
  }
  map.addEventListener('pointerdown',e=>{
@@ -73,9 +75,13 @@ async function init(){
   if(!drag)return;
   const d=drag,next=controls;drag=null;controls=d.old;
   if(map.hasPointerCapture(d.pointer))map.releasePointerCapture(d.pointer);
-  if(!cancel&&!d.moved){
-   toggleName(d.t.id);
-   if(!selected.has(d.t.id))picker.value='';
+  if(cancel||d.moved)lastTap=null;
+  else {
+   const id=d.t.id,now=performance.now();
+   if(lastTap?.id===id&&now-lastTap.time<=400){
+    toggleName(id);
+    if(!selected.has(id))picker.value='';
+   }else lastTap={id,time:now};
   }
   if(d.moved&&d.duplicate)notice='已有相同 GPS 的基準樹，請先解除固定。';
   if(!cancel&&d.moved&&!d.invalid)commit(next);else render();
@@ -134,7 +140,7 @@ async function init(){
   get('undo').disabled||=locked;
   if(locked)get('status').textContent='位置已鎖定，可選樹、縮放與列印';
   for(const [id,b] of items)b.setAttribute('aria-pressed',selected.has(id));
-  get('selected-count').textContent='已選 '+selected.size+' / '+valid.length+' 棵';
+  get('selected-count').textContent='已保留 '+selected.size+' / '+valid.length+' 棵';
   get('treeNames').checked=selected.size===valid.length;
   get('treeNames').indeterminate=selected.size>0&&selected.size<valid.length;
   layer.classList.toggle('locked',locked);
@@ -188,7 +194,7 @@ async function init(){
  };
  get('print-now').onclick=()=>window.print();
  get('back-map').onclick=()=>{get('paper').hidden=true;get('workspace').hidden=false;get('zoom-bar').scrollIntoView();};
- get('treeNames').onchange=()=>{selected.clear();if(get('treeNames').checked)valid.forEach(t=>selected.add(t.id));};
+ get('treeNames').onchange=()=>{picker.value='';lastTap=null;selected.clear();if(get('treeNames').checked)valid.forEach(t=>selected.add(t.id));};
 
  function render(){
   fit=fitTrees(controls);
@@ -225,7 +231,7 @@ async function init(){
    if(priority(t))svg('circle',{r:r+3,fill:'transparent',stroke:controls.some(p=>p.id===t.id)?'#ff8034':'#ffdf49','stroke-width':4},g);
   }
   if(active)svg('circle',{cx:active.x,cy:active.y,r:29,fill:'none',stroke:'#ffba26','stroke-width':6,'pointer-events':'none'},layer);
-  drawLabels(layer,ordered.filter(t=>selected.has(t.id)),w,h,false,true);
+  drawLabels(layer,ordered.filter(t=>t===active||selected.has(t.id)),w,h,false,true);
  }
  for(const id of ['frame','showTrees','treeNames','pick'])get(id).addEventListener('change',()=>{if(id==='pick'||(id==='treeNames'&&get(id).checked))get('showTrees').checked=true;render();});
  render();
