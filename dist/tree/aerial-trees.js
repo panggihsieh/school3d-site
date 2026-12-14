@@ -69,7 +69,10 @@ async function init(){
   if(!drag)return;
   const d=drag,next=controls;drag=null;controls=d.old;
   if(map.hasPointerCapture(d.pointer))map.releasePointerCapture(d.pointer);
-  if(!cancel&&!d.moved)toggleName(d.t.id);
+  if(!cancel&&!d.moved){
+   toggleName(d.t.id);
+   if(!selected.has(d.t.id))picker.value='';
+  }
   if(d.moved&&d.duplicate)notice='已有相同 GPS 的基準樹，請先解除固定。';
   if(!cancel&&d.moved&&!d.invalid)commit(next);else render();
  }
@@ -94,7 +97,7 @@ async function init(){
  }
  const valid=plants.filter(t=>Number.isFinite(t.latitude)&&Number.isFinite(t.longitude));
  for(const t of valid)picker.add(new Option(t.label+' '+t.species,t.id));
- const selected=new Set(valid.filter(t=>focus.includes(t.label)).map(t=>t.id));
+ const selected=new Set();
  let locked=false;
  const items=new Map(),list=get('tree-list'),search=get('find-tree');
  const sorted=[...valid].sort((a,b)=>a.label.localeCompare(b.label,'en',{numeric:true}));
@@ -210,7 +213,7 @@ async function init(){
    const v=t.sourceStockCO2e,missing=!Number.isFinite(v);
    const r=missing?8:6+18*Math.sqrt(v/12565);
    const g=svg('g',{transform:'translate('+t.x+' '+t.y+')',opacity:active&&active.id!==t.id ? .42 : 1,'data-drag':t.id,style:'cursor:grab;touch-action:none'},layer);
-   svg('title',{},g,t.label+' '+t.species+' · '+family(t)+' · '+amount(t));
+   g.setAttribute('aria-label',t.label+' '+t.species+' · '+family(t)+' · '+amount(t));
    svg('circle',{r:r+1,cy:2,fill:'#12372e',opacity:.7},g);
    svg('circle',{r,fill:color(t),stroke:'#fffddd','stroke-width':1.8},g);
    svg('circle',{cx:-r*.24,cy:-r*.28,r:r*.52,fill:'white',opacity:.22},g);
@@ -229,7 +232,7 @@ async function init(){
    const next=validateView(v,valid);
    locked=v.locked===true;
    selected.clear();
-   for(const t of valid)if(v.selected?v.selected.includes(t.id):v.treeNames||focus.includes(t.label))selected.add(t.id);
+   for(const t of valid)if(v.selected?v.selected.includes(t.id):v.treeNames)selected.add(t.id);
    picker.value='';get('frame').selectedIndex=v.frame;get('alpha').value=v.alpha;
    for(const id of ['names','showTrees','treeNames'])get(id).checked=v[id];
    get('frame').dispatchEvent(new Event('change'));
