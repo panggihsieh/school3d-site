@@ -36,6 +36,8 @@ jobs:
           node --check dist/seasonal-birds.js
           node --check dist/tree/app.js
           node --check dist/tree/carbon.js
+          node --check dist/tree/layer-adjust.js
+          node --check dist/tree/layer-data.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

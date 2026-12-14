@@ -4,7 +4,7 @@ body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{di
 #quick,#actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding:2px 12px;font-size:14px}#quick button,#actions button{padding:4px 8px}button:disabled{opacity:.45;cursor:default}svg{user-select:none}#summary{font-size:13px;flex-basis:100%;height:21px;white-space:nowrap;overflow:auto}nav{padding:4px 12px;gap:7px}
 #zoom-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 10px;background:#e2eddf}#zoom-bar button{padding:4px 10px}#zoom{width:140px}#map-pane{height:calc(100dvh - 66px);overflow:auto;display:flex;background:#e3e9dc;cursor:grab;overscroll-behavior-x:contain}#map-pane svg{flex:none;border-radius:0}#map-pane:active{cursor:grabbing}
 </style><link rel="stylesheet" href="atlas-print.css?v=family-20261214">
-<body><header><h1>校樹互動定位</h1><a href="../field.html">教師後台</a><span id="access">正在確認管理權限…</span><button hidden id="logout-admin">登出</button></header>
+<body><header><h1>校樹互動定位</h1><a href="../field.html">教師後台</a><a href="./layer-adjust.html">校樹原始影像圖層</a><span id="access">正在確認管理權限…</span><button hidden id="logout-admin">登出</button></header>
 <main id="workspace" hidden>
 <nav id="lesson"><span>在地圖上連點兩下保留上課要找的樹名，再按「儲存互動圖」。每次更新後請分享新連結。</span>
 <a id="student-link" hidden target="_blank" rel="noopener">預覽學生地圖</a>
@@ -83,7 +83,7 @@ const el=id=>document.getElementById(id);
 el('frame').onchange=layout;layout();
 function update(){const n=+el('alpha').value;el('drawing').setAttribute('opacity',n/100);el('pct').value=n+'%';el('labels').style.display=n&&el('names').checked?'':'none';document.querySelectorAll('button[data-a]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===n))}
 document.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>{el('alpha').value=b.dataset.a;update()});el('alpha').oninput=el('names').onchange=update;update();
-</script></main><section id="paper" hidden><nav><button id="back-map">回到地圖</button><button id="print-now">列印地圖</button></nav><h2>大南國小｜校樹分布圖</h2><p id="paper-info"></p><div id="paper-map"></div><div id="paper-legend" class="families"></div><div id="paper-index"></div></section><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.131 ｜ 最後修改：2026/12/14 21:24（臺灣時間）</footer><!-- project-version:end -->
+</script></main><section id="paper" hidden><nav><button id="back-map">回到地圖</button><button id="print-now">列印地圖</button></nav><h2>大南國小｜校樹分布圖</h2><p id="paper-info"></p><div id="paper-map"></div><div id="paper-legend" class="families"></div><div id="paper-index"></div></section><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.132 ｜ 最後修改：2026/12/14 21:54（臺灣時間）</footer><!-- project-version:end -->
 </body></html>
 
 
