@@ -1,5 +1,11 @@
 # 大南國小 3D 生態導覽
 
+## 統一維護入口（2026/12/14）
+
+「校樹碳匯探險隊」已由 school3d 整合至本倉庫的 `dist/tree/`，正式入口為 https://panggihsieh.github.io/school3d-site/tree/ 。量樹高、iPad 現勘、碳儲量估算、校樹地圖、課堂觀察與報表均在本專案維護；原年度維護排碳計算保留於 `dist/tree/maintenance.html`。
+
+校樹主資料共用 `dist/data.json`；`dist/tree/plants.json` 為載入失敗時的備份。Firebase 沿用 school3d-site 專案與原有課堂資料，規則維護於 `firebase/firestore.rules`。此次僅整合網站原始碼，不改動雲端資料或重新部署 Firebase 規則。新來源與檢查方式見 [整合紀錄](docs/TREE-INTEGRATION.md)。以下舊功能說明保留作為歷史脈絡，以此段與整合紀錄為現行入口。
+
 網站首頁最上方靠左顯示版本編號與最後修改時間，其他頁面顯示於下方。每次更新時執行 `node scripts/stamp-version.mjs` 產生並提交頁面標示；時間採 Asia/Taipei，記錄產生標示的時間，版本格式為 `v0.3.<下一筆提交次數>`。重複執行不會新增重複標示，所有標示直接包含於 HTML，不依賴網路查詢。
 
 `dist/tour.html` 提供獨立 3D 模型、公開 360° 環景切換、站點選擇、全螢幕及支援裝置的 WebXR 沉浸式 VR。iPhone 使用觸控環視。沒有環景時顯示待補，不將普通照片冒充環景。`field.html` 可為 P01–P18 上傳六個方向／細節照片或完整球面環景，補拍清單顯示已發布數量；單株卡片自動顯示 GitHub 已發布照片與公開說明。環景縮至最長邊 4096、最多 2.6 MB，普通照片最多 650 KB；請另留原圖。所有上傳仍須完成 Worker 的 GITHUB_TOKEN Secret 設定才能寫入。

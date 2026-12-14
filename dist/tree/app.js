@@ -1,3 +1,4 @@
+import {loadPlants} from './tree-source.js?v=integrated-20261214';
 import {calculateCarbon} from './carbon.js';
 const $=s=>document.querySelector(s),fmt=n=>new Intl.NumberFormat('zh-TW',{maximumFractionDigits:3}).format(n);
 let plants=[],result=null,nextId=0;
@@ -36,4 +37,4 @@ $('#calculator').onsubmit=e=>{
 $('#calculator').onreset=()=>setTimeout(()=>{$('#activities').replaceChildren();addActivity();updatePlant();},0);
 $('#download').onclick=()=>{if(!result)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));a.download=`${result.plant.label}_${result.year}_植物碳計算.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
 addActivity();
-try{const response=await fetch('./plants.json');if(!response.ok)throw Error();plants=await response.json();if(!plants.length)throw Error();$('#plant').replaceChildren();for(const p of plants){const option=document.createElement('option');option.value=p.id;option.textContent=p.label+'｜'+p.species;$('#plant').append(option);}$('#plant').disabled=false;$('#calculate').disabled=false;updatePlant();}catch{$('#plant-info').textContent='植物資料載入失敗，請重新整理頁面。';}
+try{({plants}=await loadPlants());if(!plants.length)throw Error();$('#plant').replaceChildren();for(const p of plants){const option=document.createElement('option');option.value=p.id;option.textContent=p.label+'｜'+p.species;$('#plant').append(option);}$('#plant').disabled=false;$('#calculate').disabled=false;updatePlant();}catch{$('#plant-info').textContent='植物資料載入失敗，請重新整理頁面。';}

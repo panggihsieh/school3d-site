@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {calculateCarbon} from '../dist/tree/carbon.js';
+const activity={name:'澆灌',quantity:10,unit:'kWh',factor:.5,source:'介面測試係數，非實際公告'};
+const base={year:2026,uptake:12,uptakeSource:'測試用吸碳報告',activities:[activity]};
+assert.equal(calculateCarbon(base).emissions,5);
+assert.equal(calculateCarbon(base).difference,-7);
+assert.equal(calculateCarbon({...base,uptake:null,uptakeSource:''}).difference,null);
+assert.equal(calculateCarbon({...base,uptake:0,activities:[{...activity,quantity:0}]}).difference,0);
+assert.equal(calculateCarbon({...base,activities:[activity,activity]}).emissions,10);
+assert.throws(()=>calculateCarbon({...base,uptakeSource:''}),/來源/);
+assert.throws(()=>calculateCarbon({...base,activities:[]}),/至少/);
+assert.throws(()=>calculateCarbon({...base,activities:[{...activity,factor:null}]}),/數值/);
+assert.throws(()=>calculateCarbon({...base,activities:[{...activity,quantity:-1}]}),/數值/);
+assert.throws(()=>calculateCarbon({...base,activities:[{...activity,source:''}]}),/來源/);
+console.log('PASS: maintenance activity calculation, missing uptake, zero values, provenance and invalid inputs.');
