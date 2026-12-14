@@ -15,7 +15,7 @@ function openSaved(snapshot){
  if(!snapshot)return false;
  const v=JSON.parse(snapshot);
  if(editor.hasDraft()&&JSON.stringify(editor.read().anchors)!==JSON.stringify(v.anchors))return false;
- editor.restore(v);return true;
+ editor.restore(v);share(editor.lesson());return true;
 }
 async function connect(){
  if(local){
@@ -49,18 +49,18 @@ async function connect(){
  });
 }
 el('save-map').onclick=async()=>{
- const snapshot=JSON.stringify(editor.read());
+ const snapshot=JSON.stringify(editor.read()),lesson=editor.lesson();
  el('restore-map').disabled=true;
  el('save-map').disabled=true;
  try{
-  if(local){localStorage.setItem(backup,snapshot);say('已儲存本機互動圖 · '+new Date().toLocaleTimeString());return;}
+  if(local){localStorage.setItem(backup,snapshot);share(lesson);say('已儲存本機互動圖 · '+new Date().toLocaleTimeString());return;}
   const expected=revision,next=expected+1;
   await api.runTransaction(db,async tx=>{
    const prior=await tx.get(doc);
    if((prior.data()?.revision||0)!==expected)throw Error('conflict');
    tx.set(doc,{snapshot,revision:next,updatedBy:apiUser(),updatedAt:api.serverTimestamp()});
   });
-  revision=next;say('已儲存雲端第 '+revision+' 版 · '+new Date().toLocaleTimeString());
+  revision=next;share(lesson);say('已儲存雲端第 '+revision+' 版 · '+new Date().toLocaleTimeString());
  }catch(e){say(e.message==='conflict'?'其他裝置已更新。請先匯出草稿，再載入最新存檔。':'儲存失敗，請檢查連線或匯出備份。');}
  finally{el('save-map').disabled=false;el('restore-map').disabled=false;}
 };
@@ -69,7 +69,7 @@ el('restore-map').onclick=async()=>{
   const data=local?{snapshot:localStorage.getItem(backup)}:(await api.getDocFromServer(doc)).data();
   if(!data?.snapshot){say('尚無存檔');return;}
   if(!confirm('載入存檔會取代本機目前的調整，繼續嗎？'))return;
-  editor.restore(JSON.parse(data.snapshot));revision=data.revision||0;say('已載入'+(local?'本機存檔':'雲端第 '+revision+' 版'));
+  editor.restore(JSON.parse(data.snapshot));share(editor.lesson());revision=data.revision||0;say('已載入'+(local?'本機存檔':'雲端第 '+revision+' 版'));
  }catch{say('無法載入，請確認存檔與網路。');}
 };
 el('export-map').onclick=()=>{
@@ -84,5 +84,23 @@ el('import-map').onchange=async e=>{
  e.target.value='';
 };
 let apiUser;
-import('./aerial-trees.js?v=admin5').then(async m=>{attach(await m.editorReady);await connect();}).catch(()=>{el('access').textContent='無法連線，請重新整理。';});
+function share(lesson){
+ const link=el('student-link'),copy=el('copy-lesson'),count=lesson.points.length;
+ link.hidden=copy.hidden=!count;
+ el('lesson-state').textContent=count?'已存 '+count+' 棵 · 連結只包含本次存檔':'尚未選取上課用樹木';
+ if(!count){link.removeAttribute('href');return;}
+ const url=new URL(location.href);
+ url.hash='find='+btoa(JSON.stringify(lesson));
+ link.href=url.href;
+ copy.onclick=async()=>{
+  try{await navigator.clipboard.writeText(link.href);el('lesson-state').textContent='已複製 '+count+' 棵樹的學生連結';}
+  catch{prompt('請複製學生連結',link.href);}
+ };
+}
+const student=location.hash.startsWith('#find=');
+window.addEventListener('hashchange',()=>location.reload());
+import('./aerial-trees.js?v=admin6').then(async m=>{
+ const module=await m.editorReady;
+ if(!student){attach(module);await connect();}
+}).catch(()=>{el('access').textContent = student?'找樹連結無法開啟，請向老師索取新連結。':'無法連線，請重新整理。';});
 

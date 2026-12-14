@@ -13,6 +13,10 @@ const picker=get('pick'),layer=get('trees'),summary=get('summary');
 const short=p=>p.species.split('/')[0];
 const amount=p=>Number.isFinite(p.sourceStockCO2e)?p.sourceStockCO2e.toLocaleString('zh-TW')+' kg CO₂e':'碳儲量待補';
 async function init(){
+ if(location.hash.startsWith('#find=')){
+  const {showLesson}=await import('./atlas-lesson.js');
+  return showLesson(await loadPlants(),drawLabels,svg);
+ }
  const {plants}=await loadPlants();
  let controls=[];
  try{controls=JSON.parse(localStorage.getItem('danan-aerial-20261214-anchors-v1')||'[]').flatMap(a=>{
@@ -226,6 +230,10 @@ async function init(){
  for(const id of ['frame','showTrees','treeNames','pick'])get(id).addEventListener('change',()=>{if(id==='pick'||(id==='treeNames'&&get(id).checked))get('showTrees').checked=true;render();});
  render();
  return {
+  lesson(){
+   const points=rows.filter(t=>selected.has(t.id)).map(t=>[t.id,...t.xy.map(Math.round)]);
+   return {points,frame:get('frame').selectedIndex,alpha:+get('alpha').value,names:get('names').checked};
+  },
   hasDraft:()=>controls.length>0,
   read:()=>({image:'campus-aerial-20261214',anchors:controls.map(({id,x,y})=>({id,x,y})),frame:get('frame').selectedIndex,alpha:+get('alpha').value,names:get('names').checked,showTrees:get('showTrees').checked,treeNames:get('treeNames').checked,selected:[...selected],locked}),
   restore(v){
