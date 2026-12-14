@@ -5,6 +5,11 @@ const say=text=>el('save-state').textContent=text;
 const local=['localhost','127.0.0.1'].includes(location.hostname);
 let editor,revision=null,doc,db,api,ready=false;
 const backup='danan-atlas-saved-v1';
+function goToLogin(){
+ el('workspace').hidden=true;
+ el('paper').hidden=true;
+ location.replace('./atlas-login.html');
+}
 function enable(){
  if(!ready||!editor)return;
  el('workspace').hidden=false;
@@ -26,23 +31,16 @@ async function connect(){
  const [app,auth,fire]=await Promise.all(['app','auth','firestore'].map(n=>import(base+'firebase-'+n+'.js')));
  const instance=app.initializeApp(firebaseConfig),session=auth.getAuth(instance);
  apiUser=()=>session.currentUser.uid;api=fire;db=fire.getFirestore(instance);doc=fire.doc(db,'treeAtlas','aerial20261214');
- el('login-admin').hidden=false;
- el('login-admin').onclick=async()=>{try{await auth.signInWithPopup(session,new auth.GoogleAuthProvider());}catch{el('access').textContent='登入未完成，請再試一次。';}};
  el('logout-admin').onclick=()=>auth.signOut(session);
  let generation=0,owner;
  auth.onIdTokenChanged(session,async user=>{
   const check=++generation;
-  if(ready&&(!user||user.uid!==owner)){
-   el('workspace').hidden=true;
-   el('paper').hidden=true;
-   location.reload();return;
-  }
-  el('logout-admin').hidden=!user;el('login-admin').hidden=!!user;
-  if(!user){el('access').textContent='請使用管理員帳號登入';return;}
+  if(!user||(ready&&user.uid!==owner))return goToLogin();
+  el('logout-admin').hidden=false;
   try{
    const claims=(await user.getIdTokenResult()).claims;
-   if(!isAtlasAdmin(claims))throw Error();
    if(check!==generation||session.currentUser!==user)return;
+   if(!isAtlasAdmin(claims))return goToLogin();
    if(ready)return;
    owner=user.uid;
    editor=await loadMap();
