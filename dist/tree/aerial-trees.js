@@ -110,8 +110,13 @@ async function init(){
  for(const t of valid)picker.add(new Option(t.label+' '+t.species,t.id));
  const selected=new Set();
  let locked=false;
- const items=new Map(),list=get('tree-list'),search=get('find-tree');
+ const items=new Map(),list=get('tree-list'),search=get('find-tree'),familyFilter=get('find-family'),sections=new Map();
  const sorted=[...valid].sort((a,b)=>a.label.localeCompare(b.label,'en',{numeric:true}));
+ const families=[...new Set(sorted.map(family))].sort((a,b)=>a.localeCompare(b,'zh-TW'));
+ for(const name of families){
+  const trees=sorted.filter(t=>family(t)===name),section=document.createElement('section'),heading=document.createElement('h3'),grid=document.createElement('div');
+  section.className='tree-family';grid.className='tree-family-items';heading.textContent=name+' · '+trees.length+' 株';section.append(heading,grid);list.append(section);sections.set(name,{section,heading,grid,total:trees.length});familyFilter.add(new Option(name+'（'+trees.length+' 株）',name));
+ }
  for(const t of sorted){
   const button=document.createElement('button');
   button.textContent=t.label+' '+t.species+' · '+family(t);
@@ -120,14 +125,20 @@ async function init(){
    toggleName(t.id);
    get('showTrees').checked=true;picker.value='';render();
   };
-  list.append(button);items.set(t.id,button);
+  button.dataset.family=family(t);sections.get(family(t)).grid.append(button);items.set(t.id,button);
  }
  for(const [name,hex] of Object.entries(palette)){
   if(!valid.some(t=>group(t)===name))continue;
   const item=document.createElement('span');item.style.setProperty('--species',hex);
   item.textContent=name;get('legend').append(item);
  }
- search.oninput=()=>{for(const b of items.values())b.hidden=!b.textContent.toLowerCase().includes(search.value.trim().toLowerCase());};
+ function filterList(){
+  const query=search.value.trim().toLowerCase();let count=0;
+  for(const b of items.values()){b.hidden=!!(familyFilter.value&&b.dataset.family!==familyFilter.value)||!b.textContent.toLowerCase().includes(query);if(!b.hidden)count++;}
+  for(const [name,{section,heading,grid,total}] of sections){const n=[...grid.children].filter(b=>!b.hidden).length;section.hidden=!n;heading.textContent=name+' · '+(n===total?total:n+' / '+total)+' 株';}
+  get('tree-results').textContent=count?'顯示 '+count+' / '+valid.length+' 株':'沒有符合的校樹，請調整科別或搜尋文字。';
+ }
+ search.oninput=familyFilter.onchange=filterList;filterList();
  for(const [id,on] of [['select-trees',true],['clear-trees',false]])get(id).onclick=()=>{
   for(const [key,b] of items)if(!b.hidden)on?selected.add(key):selected.delete(key);
   picker.value='';get('showTrees').checked=true;render();

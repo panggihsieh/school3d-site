@@ -1,6 +1,6 @@
 .families{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:14px;padding:8px 12px}
 .families span:before,#tree-list button:before,#paper-index div:before{content:'';display:inline-block;width:.8em;height:.8em;border-radius:50%;margin-right:5px;background:var(--species);outline:1px solid #fff}
-#tree-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(212px,1fr));gap:6px;padding:10px}
+#tree-list{display:block;padding:10px}.tree-family{margin:0 0 20px}.tree-family h3{font-size:17px;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid #b4c7bc}.tree-family-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,212px),1fr));gap:6px}.tree-family[hidden],.tree-family-items button[hidden]{display:none}
 #tree-list button{text-align:left;font-size:14px}
 #tree-list button[aria-pressed=true]:after{content:' ✓'}
 #trees.locked [data-drag]{cursor:default!important;touch-action:auto!important}
