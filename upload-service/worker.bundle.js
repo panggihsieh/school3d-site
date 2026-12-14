@@ -872,7 +872,10 @@ function validSharedSettings(value) {
   if (!settings.stationState) throw Error("\u7F3A\u5C11\u62CD\u651D\u7AD9\u9EDE\u5716\u5C64");
   return settings;
 }
-var publicState = (value) => ({ revision: value.revision, settings: value.settings, updatedAt: value.updatedAt });
+function publicState({ revision, settings, updatedAt }) {
+  const stationState = { labelMode: "id", ...settings.stationState };
+  return { revision, settings: { ...settings, stationState }, updatedAt };
+}
 var CampusLayerStore = class {
   constructor(ctx) {
     this.storage = ctx.storage;

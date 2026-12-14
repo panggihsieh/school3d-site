@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {fingerprint,shouldFollow} from '../dist/tree/layer-cloud.js';
+import {fingerprint,shouldFollow,verifyPublishedSettings} from '../dist/tree/layer-cloud.js';
 import {validatePublication} from '../dist/tree/layer-feed.js';
 import {DEFAULT_SHARED_SETTINGS as seed} from '../dist/tree/layer-published-default.js';
 import {TREE_IDS} from '../dist/tree/layer-inventory.js';
@@ -124,6 +124,15 @@ test('all modes stay separate on the editor, public and capture maps without cha
   }
  }
  assert.deepEqual(seed.stationState,before);
+});
+test('publishing requires a matching readback including the label mode and locked boundary',()=>{
+ const saved=structuredClone(seed);
+ assert.doesNotThrow(()=>verifyPublishedSettings(seed,saved));
+ delete saved.stationState.labelMode;
+ assert.throws(()=>verifyPublishedSettings(seed,saved),/不一致/);
+ saved.stationState.labelMode='name';
+ saved.boundarySegments[1][1][0]+=1;
+ assert.throws(()=>verifyPublishedSettings(seed,saved),/不一致/);
 });
 test('devices follow remote revisions unless an actual local edit or a saved draft differs',()=>{
  const s={remote:'next',current,initial:current,lastApplied:null};

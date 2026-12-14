@@ -1,4 +1,4 @@
-import {connectLayerCloud,fingerprint} from './layer-cloud.js?v=4';
+import {connectLayerCloud,fingerprint} from './layer-cloud.js?v=5';
 import {W,H,PAD,offset,TREE_MARGIN,treeRadius,treeCoverage,createRenderer,loadImages,boundarySvg} from './layer-renderer.js?v=2';
 import {createStationEditor,setupLabelSelect} from './station-editor.js?v=3';
 import {STATIONS} from './station-data.js?v=1';

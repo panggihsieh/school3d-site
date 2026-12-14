@@ -7,7 +7,12 @@ export function validSharedSettings(value){
  if(!settings.stationState)throw Error('缺少拍攝站點圖層');
  return settings;
 }
-const publicState=value=>({revision:value.revision,settings:value.settings,updatedAt:value.updatedAt});
+// Older publications only displayed IDs. Make the mode explicit on a read so
+// the editor can tell when the storage service supports the new field.
+function publicState({revision,settings,updatedAt}){
+ const stationState={labelMode:'id',...settings.stationState};
+ return {revision,settings:{...settings,stationState},updatedAt};
+}
 export class CampusLayerStore {
  constructor(ctx){this.storage=ctx.storage;}
  async fetch(request){

@@ -8,6 +8,15 @@ const req=(revision,settings=DEFAULT_SHARED_SETTINGS,uid='admin-uid')=>new Reque
 test('all readers see the same seeded 23-node published mask',async()=>{
  const store=state(),data=await(await store.fetch(new Request('https://internal/published'))).json();assert.equal(data.revision,0);assert.equal(data.settings.boundarySegments.length,23);assert.equal(data.settings.locked,true);assert.equal(data.settings.stationState.points.length,15);
 });
+test('a legacy publication advertises the current ID mode without rewriting stored data',async()=>{
+ const settings=structuredClone(DEFAULT_SHARED_SETTINGS);
+ delete settings.stationState.labelMode;
+ const store=new CampusLayerStore({storage:{get:async()=>({settings,revision:1,updatedAt:null})}});
+ const published=await(await store.fetch(new Request('https://internal/published'))).json();
+ assert.equal(published.revision,1);
+ assert.equal(published.settings.stationState.labelMode,'id');
+ assert.equal(settings.stationState.labelMode,undefined);
+});
 test('publish updates the shared revision and stale devices cannot overwrite it',async()=>{
  const store=state();const first=await store.fetch(req(0));assert.equal(first.status,200);assert.equal((await first.json()).revision,1);
  assert.equal((await store.fetch(req(0))).status,409);

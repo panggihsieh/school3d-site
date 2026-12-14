@@ -22,11 +22,16 @@ export function shouldFollow({current,remote,lastApplied,initial,restored}){
  if(current!==initial)return false;
  return !restored||restored.synced===true||(restored.synced===undefined&&current===oldSeed);
 }
+export function verifyPublishedSettings(sent,received){
+ if(fingerprint(sent)!==fingerprint(received)){
+  throw Error('雲端回傳的設定與送出內容不一致，請保留草稿並稍後再試');
+ }
+}
 export async function connectLayerCloud(adapter){
  const el=id=>document.getElementById(id),say=text=>el('cloud-status').textContent=text;
  let revision=null,lastApplied=null,latest=null,user=null,busy=false,refreshing=false,disconnected=false;
  const update=()=>{
-  el('publishGlobal').disabled=busy||!user||revision===null||latest?.revision!==revision;
+  el('publishGlobal').disabled=busy||!user||revision===null||latest?.revision!==revision||!latest?.settings.stationState.labelMode;
   el('loadGlobal').disabled=busy||!latest;
  };
  const normalize=value=>adapter.validate(value);
@@ -63,7 +68,8 @@ export async function connectLayerCloud(adapter){
    }else if(disconnected){
     if(current===remote)synced();else say('已重新連線到全站第 '+revision+' 版，保留本機草稿。');
    }
-   disconnected=false;
+   disconnected=!data.settings.stationState.labelMode;
+   if(disconnected)say('雲端尚未支援站點標籤，暫停發布。可先儲存到此裝置。');
   }catch(error){
    if(!busy){disconnected=true;say('全局同步尚未連線，'+error.message+'。本機調整仍保留。');}
   }finally{refreshing=false;update();}
@@ -79,12 +85,20 @@ export async function connectLayerCloud(adapter){
   busy=true;update();say('正在發布到全站…');
   try{
    const settings=normalize(adapter.read());
+   // A legacy JSON import is shown as IDs in the editor. Send that explicit
+   // choice so the server need not infer it from another device's last edit.
+   settings.stationState.labelMode??='id';
    if(adapter.beforePublish&&!adapter.beforePublish(settings)){say('已取消發布，保留本機調整。');return;}
    const token=await user.getIdToken();
    const response=await fetch(endpoint,{method:'POST',credentials:'omit',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({expectedRevision:revision,settings}),signal:AbortSignal.timeout(20000)});
    const data=await response.json();
    if(!response.ok)throw Error(data.error||'全站發布失敗');
-   latest=validatePublication(data);
+   const posted=validatePublication(data);
+   say('正在核對全站設定…');
+   const saved=await readPublication();
+   if(saved.revision!==posted.revision||posted.revision!==revision+1)throw Error('全站版本已變更，請先確認最新版');
+   latest=saved;
+   verifyPublishedSettings(settings,saved.settings);
    const unchanged=currentKey()===fingerprint(settings);
    accept(latest,{apply:false,explicit:unchanged});
    say('已發布全站第 '+revision+' 版。'+(unchanged?'其他裝置會在約 5 秒內讀取。':'發布期間的新調整仍保留在本頁，尚未發布。'));
