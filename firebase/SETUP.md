@@ -19,3 +19,9 @@
 - https://firebase.google.com/docs/rules/rules-and-auth
 - https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024
 
+
+## 2026-12-14：共用課堂觀察資料庫
+
+Firebase 專案 school3d-site 已由校樹課堂工具共用。完整規則新增 treeLessons、私人學生名冊、只能新增的 treeObservations，以及老師確認鎖定的 treeMapPositions；原照片權限保留。學生使用 Anonymous，管理老師僅接受 teacher.hsieh@gmail.com 的已驗證 Google 登入。課堂以伺服器時間限制 1～8 小時。
+
+此規則檔與 panggihsieh/school3d 的 firebase/firestore.rules 同步。往後更新照片後台權限，須保留並合併課堂規則，不可將學生觀察改為公開讀寫。課堂入口：https://panggihsieh.github.io/school3d/tree/#classroom 。
