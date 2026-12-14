@@ -1,4 +1,4 @@
-import {createBoundaryEditor} from './boundary-editor.js?v=1';
+import {createBoundaryEditor} from './boundary-editor.js?v=2';
 
 const DATA=window.CAMPUS_TREE_LAYER_DATA;
 const $=id=>document.getElementById(id),images={},individual={},MW=1604,MH=1345,PAD=200,W=MW+PAD*2,H=MH+PAD*2,offset=20+PAD;
@@ -10,11 +10,12 @@ const boundary=createBoundaryEditor($('boundary-editor'),initialBoundary,schedul
 
 for(const t of DATA.trees){const option=document.createElement('option');option.value=t.id;option.textContent=(t.label||t.name)+' '+t.species.split('/')[0];$('tree').append(option)}
 for(const [name,color] of Object.entries(DATA.palette)){const s=document.createElement('span');const d=document.createElement('i');d.className='dot';d.style.background=color;s.append(d,document.createTextNode(name));$('legend').append(s)}
-function settings(){return {size:+$('size').value,minimum:+$('minimum').value,feather:+$('feather').value,individual:{...individual},boundarySegments:boundary.getSegments(),protectTrees:$('protectTrees').checked}}
+function settings(){return {size:+$('size').value,minimum:+$('minimum').value,feather:+$('feather').value,individual:{...individual},boundarySegments:boundary.getSegments(),protectTrees:$('protectTrees').checked,smoothHandles:$('smoothHandles').checked}}
 function radius(t){return Math.max(+$('minimum').value,t.radius*+$('size').value+8)*(individual[t.id]||1)}
 function schedule(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;render()})}
 function render(){
  if(!images.base||!images.aerial||!images.stations)return;
+ const selection=boundary.getSelection();$('node-status').textContent=selection.adding?'新增模式：請點選曲線上的位置。':`共 ${selection.count} 個節點｜${selection.active<0?'請點選白色節點':`已選第 ${selection.active+1} 點`}`;$('splitBoundaryPoint').disabled=selection.active<0;$('deleteBoundaryPoint').disabled=selection.active<0||selection.count<=3;$('smoothBoundaryPoint').disabled=selection.active<0;
  const state=settings();$('sizeValue').value=state.size.toFixed(1)+' 倍';$('minimumValue').value=state.minimum+' px';$('featherValue').value=state.feather+'%';$('individualValue').value=(+$('individual').value).toFixed(1)+' 倍';
  const lc=layer.getContext('2d');lc.clearRect(0,0,W,H);lc.drawImage(images.aerial,PAD,PAD,MW,MH);
  const mc=mask.getContext('2d');mc.clearRect(0,0,W,H);mc.globalCompositeOperation='lighten';
@@ -43,3 +44,9 @@ $('exportBoundary').onclick=()=>{
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><title>可編輯校園邊界遮罩（待現勘）</title><desc>修改 defs 中 boundary-curve 的貝茲節點。校樹保護圈為獨立群組，可於向量編輯器另行編輯。</desc><defs><path id="boundary-curve" d="${boundary.getPath()}"/><mask id="outside-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}" style="mask-type:luminance"><rect width="${W}" height="${H}" fill="white"/><use href="#boundary-curve" fill="black"/><g id="tree-safety" fill="black">${guard}</g></mask></defs><rect id="outside-cover" width="${W}" height="${H}" fill="#fffdf8" mask="url(#outside-mask)"/><use id="boundary-outline" href="#boundary-curve" fill="none" stroke="#007d92" stroke-width="3"/></svg>`;
  const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));download(url,'editable-campus-boundary.svg');setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
+
+$('smoothHandles').onchange=()=>boundary.setSmooth($('smoothHandles').checked);
+$('addBoundaryPoint').onclick=()=>{$('editBoundary').checked=true;boundary.startAdd();};
+$('splitBoundaryPoint').onclick=()=>boundary.addAfter();
+$('deleteBoundaryPoint').onclick=()=>boundary.deleteSelected();
+$('smoothBoundaryPoint').onclick=()=>boundary.smoothSelected();
