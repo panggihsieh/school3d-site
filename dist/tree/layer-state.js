@@ -1,5 +1,6 @@
+import {validateStationState} from './station-editor.js?v=1';
 export const STATE_KEY='danan-tree-layer-editor-v1';
-export function validateSettings(input,treeIds,width,height){
+export function validateSettings(input,treeIds,width,height,stations=[]){
  if(!input||typeof input!=='object'||Array.isArray(input))throw Error('設定格式錯誤');
  if(input.schemaVersion!==undefined&&input.schemaVersion!==1)throw Error('不支援的設定版本');
  if(input.canvas&&(input.canvas[0]!==width||input.canvas[1]!==height))throw Error('設定的畫布尺寸不同');
@@ -13,5 +14,5 @@ export function validateSettings(input,treeIds,width,height){
  segments.forEach((s,i)=>{const next=segments[(i+1)%segments.length];if(Math.hypot(s[3][0]-next[0][0],s[3][1]-next[0][1])>.01)throw Error('邊界曲線未連接閉合');});
  for(const key of ['protectTrees','smoothHandles','locked'])if(input[key]!==undefined&&typeof input[key]!=='boolean')throw Error('鎖定或控制模式格式錯誤');
  const visibility={};for(const key of ['showTrees','showStations','showColors','showMask']){const value=input.visibility?.[key];if(value!==undefined&&typeof value!=='boolean')throw Error('圖層顯示設定錯誤');visibility[key]=value??true;}
- return {schemaVersion:1,canvas:[width,height],size:number('size',1,6),minimum:number('minimum',12,70),feather:number('feather',0,65),individual,boundarySegments:structuredClone(segments),protectTrees:input.protectTrees??true,smoothHandles:input.smoothHandles??true,locked:input.locked??false,visibility};
+ return {schemaVersion:1,canvas:[width,height],size:number('size',1,6),minimum:number('minimum',12,70),feather:number('feather',0,65),individual,boundarySegments:structuredClone(segments),protectTrees:input.protectTrees??true,smoothHandles:input.smoothHandles??true,locked:input.locked??false,visibility,...(input.stationState?{stationState:validateStationState(input.stationState,stations,width,height)}:{})};
 }

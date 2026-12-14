@@ -1,6 +1,7 @@
 import {validEcologyId,validateEcologyPosition} from '../dist/ecology-position-core.js';
 import {createRemoteJWKSet, jwtVerify} from 'jose';
 import {handleAI} from './ai.js';
+export {CampusLayerStore} from './layer-store.js';
 const keys=createRemoteJWKSet(new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'));
 const MAX_IMAGE=650000;
 export async function verifyTeacher(token,env,keySet=keys){
@@ -78,7 +79,27 @@ export default {async fetch(request,env){
  const origin=request.headers.get('Origin');const headers={'Content-Type':'application/json','Access-Control-Allow-Origin':env.ALLOWED_ORIGIN,'Vary':'Origin','Cache-Control':'no-store'};
  const reply=(value,status=200)=>new Response(JSON.stringify(value),{status,headers});
  if(origin!==env.ALLOWED_ORIGIN)return reply({error:'來源網域不允許'},403);
- if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Max-Age':'3600'}});
+ if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Max-Age':'3600'}});
+ if(new URL(request.url).pathname==='/campus/layers'){
+  if(!env.CAMPUS_LAYERS)return reply({error:'全局圖層服務尚未啟用'},503);
+  if(!['GET','POST'].includes(request.method))return reply({error:'Method not allowed'},405);
+  let uid='';
+  if(request.method==='POST'){
+   try{uid=(await verifyTeacher((request.headers.get('Authorization')||'').replace(/^Bearer /,''),env)).sub;}catch{return reply({error:'僅限已驗證管理員發布全站設定'},401);}
+  }
+  try{
+   let text;
+   if(request.method==='POST'){
+    const reader=request.body?.getReader();if(!reader)return reply({error:'缺少設定'},400);
+    let size=0;const chunks=[];
+    while(true){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>200000){await reader.cancel();return reply({error:'設定過大'},413);}chunks.push(value);}
+    const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}text=new TextDecoder().decode(bytes);
+   }
+   const stub=env.CAMPUS_LAYERS.get(env.CAMPUS_LAYERS.idFromName('campus-layer-settings-v1'));
+   const response=await stub.fetch(new Request('https://layers.internal/published',{method:request.method,headers:{'Content-Type':'application/json',...(uid?{'X-Verified-Uid':uid}:{})},body:text}));
+   return reply(await response.json(),response.status);
+  }catch{return reply({error:'全局圖層服務暫時無法連線'},503);}
+ }
  if(new URL(request.url).pathname==='/ai/chat'&&request.method==='POST'){
   try{await verifyTeacher((request.headers.get('Authorization')||'').replace(/^Bearer /,''),env);}catch{return reply({error:'僅限已驗證的管理員登入。'},401);}
   return handleAI(request,env,headers);

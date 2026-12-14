@@ -13,3 +13,11 @@ ALLOWED_ORIGIN = "https://panggihsieh.github.io"
 GITHUB_REPO = "panggihsieh/school3d-site"
 GITHUB_BRANCH = "main"
 # GITHUB_TOKEN 必須透過 Cloudflare Secret 設定，不能放在此檔。
+
+[[durable_objects.bindings]]
+name = "CAMPUS_LAYERS"
+class_name = "CampusLayerStore"
+
+[[migrations]]
+tag = "campus-layers-v1"
+new_sqlite_classes = ["CampusLayerStore"]

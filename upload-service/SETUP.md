@@ -23,3 +23,8 @@ Worker 免費額度超過時應停止服務，請維持 Free 方案。GitHub 公
 ## 生態景點位置與照片
 
 新增受相同管理員JWT保護的 POST /ecology/position，僅接受EC01–EC11及0–100%的圖片位置，單次更新 dist/ecology-positions.json 的一筆資料；比對舊值、非強制Git更新，衝突不覆寫。此為圖片百分比，非GPS。原有 /upload 同時接受EC01–EC11的四向照、入口、細節與完整環景，沿用相同大小限制、固定照片路徑及公開相簿清單。
+
+## 全站校樹／站點／遮罩動態設定
+新增 `GET/POST /campus/layers` 與 `CampusLayerStore` SQLite Durable Object，綁定 `CAMPUS_LAYERS`，遷移 `campus-layers-v1`。GET 公開唯讀，POST 必須由現有 Firebase 管理員 JWT 驗證；不接受用戶自報身分。完整驗證 127 校樹 ID、15 站點、3～500 節點曲線閉合性與樣式／範圍。公開回應不包含管理員 UID。交易比對版本避免覆寫。
+
+執行 `npm test --prefix upload-service` 與 `npm run build --prefix upload-service` 後，用已登入的 Wrangler 執行 `npx wrangler deploy --config upload-service/wrangler.toml`。保留既有 GITHUB_TOKEN secret 與所有上傳功能，僅新增免費 SQLite DO 綁定。後端未部署時前端會明確顯示服務尚未啟用，草稿繼續可本機保存。

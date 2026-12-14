@@ -795,6 +795,106 @@ async function handleAI(request, env, headers) {
   }
 }
 
+// ../dist/tree/station-editor.js?v=1
+var limits = { fontSize: [10, 60], boxScale: [0.6, 3], strokeWidth: [0, 8] };
+function validateStationState(value, defaults, width, height) {
+  if (!value || !Array.isArray(value.points) || value.points.length !== defaults.length) throw Error("\u62CD\u651D\u7AD9\u9EDE\u6578\u91CF\u4E0D\u6B63\u78BA");
+  const style = (s) => {
+    if (!s || typeof s !== "object") throw Error("\u7AD9\u9EDE\u6A23\u5F0F\u683C\u5F0F\u932F\u8AA4");
+    const out = {};
+    for (const [key, [min, max]] of Object.entries(limits)) {
+      const n = s[key];
+      if (typeof n !== "number" || !Number.isFinite(n) || n < min || n > max) throw Error("\u7AD9\u9EDE\u5B57\u9AD4\u6216\u6846\u7DDA\u8D85\u51FA\u7BC4\u570D");
+      out[key] = n;
+    }
+    return out;
+  };
+  const globalStyle = style(value.style), seen = /* @__PURE__ */ new Set(), ids = new Set(defaults.map((p) => p.id));
+  const points = value.points.map((p) => {
+    if (!ids.has(p.id) || seen.has(p.id) || !Number.isFinite(p.x) || !Number.isFinite(p.y) || p.x < 0 || p.y < 0 || p.x > width || p.y > height) throw Error("\u7AD9\u9EDE\u4F4D\u7F6E\u6216\u7DE8\u865F\u7121\u6548");
+    if (p.style !== void 0 && (!p.style || typeof p.style !== "object" || Array.isArray(p.style))) throw Error("\u55AE\u7AD9\u6A23\u5F0F\u683C\u5F0F\u932F\u8AA4");
+    seen.add(p.id);
+    return { id: p.id, x: p.x, y: p.y, ...p.style ? { style: style({ ...globalStyle, ...p.style }) } : {} };
+  });
+  return { style: globalStyle, points };
+}
+
+// ../dist/tree/layer-state.js
+function validateSettings(input, treeIds, width, height, stations = []) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw Error("\u8A2D\u5B9A\u683C\u5F0F\u932F\u8AA4");
+  if (input.schemaVersion !== void 0 && input.schemaVersion !== 1) throw Error("\u4E0D\u652F\u63F4\u7684\u8A2D\u5B9A\u7248\u672C");
+  if (input.canvas && (input.canvas[0] !== width || input.canvas[1] !== height)) throw Error("\u8A2D\u5B9A\u7684\u756B\u5E03\u5C3A\u5BF8\u4E0D\u540C");
+  const number = (key, min, max) => {
+    const n = input[key];
+    if (typeof n !== "number" || !Number.isFinite(n) || n < min || n > max) throw Error(`${key} \u8D85\u51FA\u7BC4\u570D`);
+    return n;
+  };
+  const individual = {};
+  if (!input.individual || typeof input.individual !== "object" || Array.isArray(input.individual)) throw Error("\u55AE\u68F5\u6821\u6A39\u8A2D\u5B9A\u932F\u8AA4");
+  for (const [id, value] of Object.entries(input.individual)) {
+    if (!treeIds.has(id) || typeof value !== "number" || !Number.isFinite(value) || value < 0.5 || value > 3) throw Error("\u55AE\u68F5\u6821\u6A39\u8A2D\u5B9A\u7121\u6548");
+    individual[id] = value;
+  }
+  const segments = input.boundarySegments;
+  if (!Array.isArray(segments) || segments.length < 3 || segments.length > 500) throw Error("\u908A\u754C\u7BC0\u9EDE\u6578\u9808\u4ECB\u65BC 3 \u81F3 500");
+  for (const s of segments) {
+    if (!Array.isArray(s) || s.length !== 4) throw Error("\u8C9D\u8332\u63A7\u5236\u9EDE\u4E0D\u5B8C\u6574");
+    for (const p of s) if (!Array.isArray(p) || p.length !== 2 || p.some((v) => typeof v !== "number" || !Number.isFinite(v)) || p[0] < -width || p[0] > width * 2 || p[1] < -height || p[1] > height * 2) throw Error("\u908A\u754C\u5EA7\u6A19\u7121\u6548");
+  }
+  segments.forEach((s, i) => {
+    const next = segments[(i + 1) % segments.length];
+    if (Math.hypot(s[3][0] - next[0][0], s[3][1] - next[0][1]) > 0.01) throw Error("\u908A\u754C\u66F2\u7DDA\u672A\u9023\u63A5\u9589\u5408");
+  });
+  for (const key of ["protectTrees", "smoothHandles", "locked"]) if (input[key] !== void 0 && typeof input[key] !== "boolean") throw Error("\u9396\u5B9A\u6216\u63A7\u5236\u6A21\u5F0F\u683C\u5F0F\u932F\u8AA4");
+  const visibility = {};
+  for (const key of ["showTrees", "showStations", "showColors", "showMask"]) {
+    const value = input.visibility?.[key];
+    if (value !== void 0 && typeof value !== "boolean") throw Error("\u5716\u5C64\u986F\u793A\u8A2D\u5B9A\u932F\u8AA4");
+    visibility[key] = value ?? true;
+  }
+  return { schemaVersion: 1, canvas: [width, height], size: number("size", 1, 6), minimum: number("minimum", 12, 70), feather: number("feather", 0, 65), individual, boundarySegments: structuredClone(segments), protectTrees: input.protectTrees ?? true, smoothHandles: input.smoothHandles ?? true, locked: input.locked ?? false, visibility, ...input.stationState ? { stationState: validateStationState(input.stationState, stations, width, height) } : {} };
+}
+
+// ../dist/tree/layer-inventory.js
+var TREE_IDS = ["MOE212344", "MOE212347", "MOE212349", "MOE212351", "MOE212354", "MOE212355", "MOE212357", "MOE212358", "MOE212359", "MOE212360", "MOE212361", "MOE212363", "MOE212365", "MOE212368", "MOE212369", "MOE212372", "MOE212374", "MOE212376", "MOE212377", "MOE212379", "MOE212380", "MOE212382", "MOE212383", "MOE212384", "MOE212385", "MOE212386", "MOE212387", "MOE212388", "MOE212389", "MOE212391", "MOE212396", "MOE212399", "MOE212401", "MOE212403", "MOE212404", "MOE212406", "MOE212407", "MOE212408", "MOE212412", "MOE212414", "MOE212415", "MOE212417", "MOE212419", "MOE212420", "MOE212422", "MOE212424", "MOE212425", "MOE212427", "MOE212428", "MOE212430", "MOE212432", "MOE212435", "MOE212437", "MOE212440", "MOE212444", "MOE212447", "MOE212450", "MOE212453", "MOE212456", "MOE212459", "MOE212464", "MOE212466", "MOE212470", "MOE212473", "MOE212478", "MOE212485", "MOE212487", "MOE212493", "MOE212502", "MOE212503", "MOE212511", "MOE212512", "MOE212518", "MOE212519", "MOE212523", "MOE212525", "MOE212529", "MOE212537", "MOE212544", "MOE212564", "MOE212571", "MOE212574", "MOE212582", "MOE212590", "MOE212591", "MOE212617", "MOE212633", "MOE212657", "MOE212667", "MOE212677", "MOE212684", "MOE212694", "MOE212695", "MOE212710", "MOE212717", "MOE212727", "MOE212733", "MOE212751", "MOE212812", "MOE212819", "MOE212828", "MOE212837", "MOE212838", "MOE841517", "MOE841521", "MOE841522", "MOE841523", "MOE841524", "MOE841525", "MOE841526", "MOE841527", "MOE841528", "MOE841529", "MOE841530", "MOE841531", "MOE841532", "MOE841533", "MOE841534", "MOE841535", "MOE841536", "MOE841537", "MOE841538", "MOE841539", "MOE841540", "MOE841541", "MOE841542", "MOE841543"];
+
+// ../dist/tree/station-data.js
+var STATIONS = [{ "id": "P01", "name": "\u524D\u9580\u5916\u5074", "x": 535, "y": 1390 }, { "id": "P02", "name": "\u524D\u9580\u5167\u5074", "x": 560, "y": 1330 }, { "id": "P03", "name": "\u5165\u53E3\u8292\u679C\u6A39", "x": 580, "y": 1290 }, { "id": "P04", "name": "\u4E2D\u9593\u5EAD\u9662", "x": 740, "y": 1220 }, { "id": "P05", "name": "\u5DDD\u5802\u5165\u53E3", "x": 840, "y": 1180 }, { "id": "P06", "name": "\u53F8\u4EE4\u53F0\u9644\u8FD1", "x": 850, "y": 1040 }, { "id": "P07", "name": "\u64CD\u5834\u4E2D\u592E", "x": 900, "y": 840 }, { "id": "P08", "name": "\u64CD\u5834\u8207\u7D9C\u5408\u7403\u5834\u9023\u63A5\u8655", "x": 920, "y": 650 }, { "id": "P09", "name": "\u7D9C\u5408\u7403\u5834", "x": 870, "y": 490 }, { "id": "P10", "name": "\u904A\u6232\u5340\uFF08\u7D9C\u5408\u7403\u5834\u65C1\uFF09", "x": 1190, "y": 550 }, { "id": "P11", "name": "\u8996\u807D\u5927\u6A13\uFF0F\u5E7C\u5152\u5712\u5165\u53E3", "x": 1250, "y": 780 }, { "id": "P12", "name": "\u8996\u807D\u5927\u6A13\uFF0F\u5E7C\u5152\u5712\u8D70\u5ECA", "x": 1255, "y": 685 }, { "id": "P13", "name": "\u9F13\u968A\u7DF4\u7FD2\u5BA4\u5916\u5074", "x": 1200, "y": 1e3 }, { "id": "P14", "name": "\u5716\u66F8\u9928\u6A13\u68AF\u53E3", "x": 1210, "y": 940 }, { "id": "P16", "name": "\u5F8C\u9580\u5167\u5074", "x": 1220, "y": 1350 }];
+
+// ../dist/tree/layer-published-default.js
+var DEFAULT_SHARED_SETTINGS = { "schemaVersion": 1, "canvas": [2004, 1745], "locked": true, "visibility": { "showTrees": true, "showStations": true, "showColors": true, "showMask": true }, "size": 3, "minimum": 30, "feather": 28, "individual": {}, "boundarySegments": [[[439.28467620386067, 479.5648873976346], [426.4513428705274, 500.0648873976346], [402.75002512813984, 556.372504707975], [396.1317379561681, 576.227631317672]], [[396.1317379561681, 576.227631317672], [382.3229194008111, 617.6546400924004], [384.0488488737753, 610.7500925375576], [359.66666666666663, 700.6666666666667]], [[359.66666666666663, 700.6666666666667], [337.3542593803505, 782.9503280189302], [328.33333333333337, 925.6666666666666], [310.8333333333333, 1062.3333333333335]], [[310.8333333333333, 1062.3333333333335], [293.3333333333333, 1199], [279.6666666666667, 1332], [274.3333333333333, 1402.6666666666667]], [[274.3333333333333, 1402.6666666666667], [269, 1473.3333333333333], [272, 1481.6666666666667], [294.6666666666667, 1486.3333333333333]], [[294.6666666666667, 1486.3333333333333], [317.3333333333333, 1491], [359.66666666666663, 1492], [560, 1482.1666666666667]], [[560, 1482.1666666666667], [760.3333333333334, 1472.3333333333333], [1124.5743329447155, 1487.5905825198306], [1330.1666666666667, 1435.3333333333333]], [[1330.1666666666667, 1435.3333333333333], [1531.9191633861612, 1384.0520899902458], [1603.4504034993463, 1357.6369865383413], [1644.117070166013, 1347.803653205008]], [[1644.117070166013, 1347.803653205008], [1684.7837368326798, 1337.9703198716745], [1789, 1272.3333333333333], [1796, 1220.3333333333335]], [[1796, 1220.3333333333335], [1803, 1168.3333333333335], [1803, 1095.6666666666665], [1801, 1042.1666666666665]], [[1801, 1042.1666666666665], [1799, 988.6666666666666], [1795, 954.3333333333334], [1787.5, 919.5]], [[1787.5, 919.5], [1780, 884.6666666666666], [1769, 849.3333333333334], [1750.3333333333333, 817.5]], [[1750.3333333333333, 817.5], [1731.6666666666667, 785.6666666666666], [1705.3333333333333, 757.3333333333334], [1678.6666666666667, 734.8333333333334]], [[1678.6666666666667, 734.8333333333334], [1652, 712.3333333333334], [1625, 695.6666666666667], [1537.6666666666667, 655.5]], [[1537.6666666666667, 655.5], [1450.3333333333333, 615.3333333333333], [1302.6666666666667, 551.6666666666667], [1223.3333333333335, 507.3333333333333]], [[1223.3333333333335, 507.3333333333333], [1144, 463], [1129.4241141060638, 454.24535162185754], [1115.9241141060638, 436.41201828852417]], [[1115.9241141060638, 436.41201828852417], [1102.4241141060638, 418.5786849551909], [1016.4886029923647, 392.5326205054041], [996.8219363256978, 391.5326205054041]], [[996.8219363256978, 391.5326205054041], [977.1552696590312, 390.5326205054041], [923.3333333333334, 364.33333333333337], [897.3333333333334, 360.66666666666663]], [[897.3333333333334, 360.66666666666663], [871.3333333333334, 357], [835.6666666666666, 355], [796.1666666666666, 349.16666666666663]], [[796.1666666666666, 349.16666666666663], [756.6666666666666, 343.33333333333337], [713.3333333333334, 333.66666666666663], [679, 328.66666666666663]], [[679, 328.66666666666663], [644.6666666666667, 323.6666666666667], [619.3333333333333, 323.3333333333333], [593, 327.8333333333333]], [[593, 327.8333333333333], [566.6666666666667, 332.33333333333337], [539.3333333333333, 341.66666666666663], [517, 354]], [[517, 354], [494.6666666666667, 366.33333333333337], [452.11800953719404, 459.06488739763466], [439.28467620386067, 479.5648873976346]]], "protectTrees": true, "smoothHandles": true, "stationState": { "style": { "fontSize": 16, "boxScale": 1, "strokeWidth": 2 }, "points": [{ "id": "P01", "x": 535, "y": 1390 }, { "id": "P02", "x": 560, "y": 1330 }, { "id": "P03", "x": 580, "y": 1290 }, { "id": "P04", "x": 740, "y": 1220 }, { "id": "P05", "x": 840, "y": 1180 }, { "id": "P06", "x": 850, "y": 1040 }, { "id": "P07", "x": 900, "y": 840 }, { "id": "P08", "x": 920, "y": 650 }, { "id": "P09", "x": 870, "y": 490 }, { "id": "P10", "x": 1190, "y": 550 }, { "id": "P11", "x": 1250, "y": 780 }, { "id": "P12", "x": 1255, "y": 685 }, { "id": "P13", "x": 1200, "y": 1e3 }, { "id": "P14", "x": 1210, "y": 940 }, { "id": "P16", "x": 1220, "y": 1350 }] } };
+
+// layer-store.js
+var validSharedSettings = (value) => validateSettings(value, new Set(TREE_IDS), 2004, 1745, STATIONS);
+var publicState = (value) => ({ revision: value.revision, settings: value.settings, updatedAt: value.updatedAt });
+var CampusLayerStore = class {
+  constructor(ctx) {
+    this.storage = ctx.storage;
+  }
+  async fetch(request) {
+    const initial = () => ({ revision: 0, settings: validSharedSettings(DEFAULT_SHARED_SETTINGS), updatedAt: null });
+    if (request.method === "GET") return Response.json(publicState(await this.storage.get("published") || initial()));
+    if (request.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });
+    try {
+      const uid = request.headers.get("X-Verified-Uid");
+      if (!uid) return Response.json({ error: "Unauthorized" }, { status: 401 });
+      const body = await request.json();
+      if (!Number.isSafeInteger(body.expectedRevision) || body.expectedRevision < 0) return Response.json({ error: "\u7248\u672C\u7121\u6548" }, { status: 400 });
+      const settings = validSharedSettings(body.settings);
+      const result = await this.storage.transaction(async (tx) => {
+        const prior = await tx.get("published") || initial();
+        if (prior.revision !== body.expectedRevision) return null;
+        const next = { revision: prior.revision + 1, settings, updatedAt: (/* @__PURE__ */ new Date()).toISOString(), updatedBy: uid };
+        await tx.put("published", next);
+        return next;
+      });
+      return result ? Response.json(publicState(result)) : Response.json({ error: "\u5176\u4ED6\u88DD\u7F6E\u5DF2\u66F4\u65B0\uFF0C\u8ACB\u5148\u532F\u51FA\u8349\u7A3F\uFF0C\u518D\u8F09\u5165\u5168\u7AD9\u6700\u65B0\u7248\u3002" }, { status: 409 });
+    } catch (error) {
+      return Response.json({ error: error.message || "\u683C\u5F0F\u932F\u8AA4" }, { status: 400 });
+    }
+  }
+};
+
 // worker.js
 var keys = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
 var MAX_IMAGE = 65e4;
@@ -965,7 +1065,50 @@ var worker_default = { async fetch(request, env) {
   const headers = { "Content-Type": "application/json", "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN, "Vary": "Origin", "Cache-Control": "no-store" };
   const reply = (value, status = 200) => new Response(JSON.stringify(value), { status, headers });
   if (origin !== env.ALLOWED_ORIGIN) return reply({ error: "\u4F86\u6E90\u7DB2\u57DF\u4E0D\u5141\u8A31" }, 403);
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...headers, "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "3600" } });
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...headers, "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "3600" } });
+  if (new URL(request.url).pathname === "/campus/layers") {
+    if (!env.CAMPUS_LAYERS) return reply({ error: "\u5168\u5C40\u5716\u5C64\u670D\u52D9\u5C1A\u672A\u555F\u7528" }, 503);
+    if (!["GET", "POST"].includes(request.method)) return reply({ error: "Method not allowed" }, 405);
+    let uid = "";
+    if (request.method === "POST") {
+      try {
+        uid = (await verifyTeacher((request.headers.get("Authorization") || "").replace(/^Bearer /, ""), env)).sub;
+      } catch {
+        return reply({ error: "\u50C5\u9650\u5DF2\u9A57\u8B49\u7BA1\u7406\u54E1\u767C\u5E03\u5168\u7AD9\u8A2D\u5B9A" }, 401);
+      }
+    }
+    try {
+      let text;
+      if (request.method === "POST") {
+        const reader = request.body?.getReader();
+        if (!reader) return reply({ error: "\u7F3A\u5C11\u8A2D\u5B9A" }, 400);
+        let size = 0;
+        const chunks = [];
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          size += value.length;
+          if (size > 2e5) {
+            await reader.cancel();
+            return reply({ error: "\u8A2D\u5B9A\u904E\u5927" }, 413);
+          }
+          chunks.push(value);
+        }
+        const bytes = new Uint8Array(size);
+        let offset = 0;
+        for (const chunk of chunks) {
+          bytes.set(chunk, offset);
+          offset += chunk.length;
+        }
+        text = new TextDecoder().decode(bytes);
+      }
+      const stub = env.CAMPUS_LAYERS.get(env.CAMPUS_LAYERS.idFromName("campus-layer-settings-v1"));
+      const response = await stub.fetch(new Request("https://layers.internal/published", { method: request.method, headers: { "Content-Type": "application/json", ...uid ? { "X-Verified-Uid": uid } : {} }, body: text }));
+      return reply(await response.json(), response.status);
+    } catch {
+      return reply({ error: "\u5168\u5C40\u5716\u5C64\u670D\u52D9\u66AB\u6642\u7121\u6CD5\u9023\u7DDA" }, 503);
+    }
+  }
   if (new URL(request.url).pathname === "/ai/chat" && request.method === "POST") {
     try {
       await verifyTeacher((request.headers.get("Authorization") || "").replace(/^Bearer /, ""), env);
@@ -1105,6 +1248,7 @@ var worker_default = { async fetch(request, env) {
   }
 } };
 export {
+  CampusLayerStore,
   worker_default as default,
   publishCampusBase,
   publishEcologyPosition,
