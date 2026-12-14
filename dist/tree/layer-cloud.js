@@ -30,9 +30,12 @@ export function verifyPublishedSettings(sent,received){
 export async function connectLayerCloud(adapter){
  const el=id=>document.getElementById(id),say=text=>el('cloud-status').textContent=text;
  let revision=null,lastApplied=null,latest=null,user=null,busy=false,refreshing=false,disconnected=false;
+ const canLoad=()=>!!user&&!busy&&!!latest;
+ const canPublish=()=>canLoad()&&revision!==null&&latest.revision===revision&&!!latest.settings.stationState.labelMode;
  const update=()=>{
-  el('publishGlobal').disabled=busy||!user||revision===null||latest?.revision!==revision||!latest?.settings.stationState.labelMode;
-  el('loadGlobal').disabled=busy||!latest;
+  el('cloud').dataset.admin=String(!!user);
+  el('publishGlobal').disabled=!canPublish();
+  el('loadGlobal').disabled=!canLoad();
  };
  const normalize=value=>adapter.validate(value);
  const currentKey=()=>fingerprint(normalize(adapter.read()));
@@ -61,27 +64,27 @@ export async function connectLayerCloud(adapter){
      lastApplied=remote;
      adapter.remember(data,{draftBase:revision});
      say('已讀取全站第 '+data.revision+' 版，已保留本機草稿。'+
-      (revision===data.revision?'可發布草稿或載入全站最新版。':'草稿來自較舊版本，請先匯出草稿，再載入最新版。'));
+      (revision===data.revision?'管理員可發布草稿或載入全站最新版。':'草稿來自較舊版本，請先匯出備份。'));
     }else{
-     say('全站已更新至第 '+data.revision+' 版，已保留未發布調整。請先匯出草稿，再載入最新版。');
+     say('全站已更新至第 '+data.revision+' 版，已保留本機調整。可下載 JSON 備份。');
     }
    }else if(disconnected){
     if(current===remote)synced();else say('已重新連線到全站第 '+revision+' 版，保留本機草稿。');
    }
    disconnected=!data.settings.stationState.labelMode;
-   if(disconnected)say('雲端尚未支援站點標籤，暫停發布。可先儲存到此裝置。');
+   if(disconnected)say('雲端尚未支援站點標籤，暫停發布。可先儲存到本機。');
   }catch(error){
    if(!busy){disconnected=true;say('全局同步尚未連線，'+error.message+'。本機調整仍保留。');}
   }finally{refreshing=false;update();}
  }
  el('loadGlobal').onclick=()=>{
-  if(!latest||busy)return;
+  if(!canLoad())return;
   if(currentKey()!==lastApplied&&!confirm('載入全站最新版會取代目前未發布調整。已匯出備份，繼續？'))return;
   accept(latest,{apply:true,explicit:true});
   say('已載入全站第 '+revision+' 版。');update();
  };
  el('publishGlobal').onclick=async()=>{
-  if(!user||revision===null||busy||revision!==latest?.revision)return;
+  if(!canPublish())return;
   busy=true;update();say('正在發布到全站…');
   try{
    const settings=normalize(adapter.read());
@@ -112,12 +115,23 @@ export async function connectLayerCloud(adapter){
   const [app,auth]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js')]);
   const session=auth.getAuth(app.getApps().length?app.getApp():app.initializeApp(firebaseConfig));
   auth.onIdTokenChanged(session,async next=>{
-   user=null;el('cloudLogin').textContent='管理員登入';update();if(!next)return;
-   try{const {claims}=await next.getIdTokenResult();if(session.currentUser!==next)return;if(isAtlasAdmin(claims)){user=next;el('cloudLogin').textContent='管理員已登入';}else el('cloudLogin').textContent='此帳號無全站發布權限';}catch{el('cloudLogin').textContent='請重新登入管理員';}update();
+   const label=el('cloudLoginLabel');
+   user=null;label.textContent='管理員登入';update();if(!next)return;
+   try{
+    const {claims}=await next.getIdTokenResult();
+    if(session.currentUser!==next)return;
+    if(isAtlasAdmin(claims)){user=next;label.textContent='管理員已登入';}
+    else label.textContent='切換管理員帳號';
+   }catch{
+    if(session.currentUser!==next)return;
+    label.textContent='請重新登入管理員';
+   }
+   update();
   });
   el('cloudLogin').onclick=async()=>{
    try{const provider=new auth.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});await auth.signInWithPopup(session,provider);}
    catch{say('管理員登入未完成，請允許登入視窗後重試。');}
   };
+  el('cloudLogin').disabled=false;
  }catch{say('管理員登入服務無法載入；仍可讀取全站與保存本機草稿。');}
 }

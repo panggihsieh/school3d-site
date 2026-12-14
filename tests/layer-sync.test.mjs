@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {adminEmail} from '../dist/firebase-config.js';
+import {isAtlasAdmin} from '../dist/admin-auth.js';
 import {fingerprint,shouldFollow,verifyPublishedSettings} from '../dist/tree/layer-cloud.js';
 import {validatePublication} from '../dist/tree/layer-feed.js';
 import {DEFAULT_SHARED_SETTINGS as seed} from '../dist/tree/layer-published-default.js';
@@ -15,6 +18,41 @@ import {stations} from '../dist/space-domain.js';
 const raw=readFileSync(new URL('../dist/tree/layer-data.js',import.meta.url),'utf8');
 const {trees}=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));
 const current=fingerprint(seed);
+test('automatic reads continue for students, manual layer actions require a verified admin',async()=>{
+ const elements={},session={},saved=[];
+ let authChanged,poll;
+ const el=id=>elements[id]??={dataset:{},disabled:false};
+ const auth={getAuth:()=>session,onIdTokenChanged:(_,fn)=>{authChanged=fn;}};
+ const source=readFileSync(new URL('../dist/tree/layer-cloud.js',import.meta.url),'utf8')
+  .replace(/^import .*;\r?$/gm,'').replaceAll('export function','function').replace('export async function','async function')
+  .replace(/const \[app,auth\]=await Promise\.all\(.*\);/,'');
+ const connect=vm.runInNewContext(source+'\nconnectLayerCloud',{
+  document:{getElementById:el},structuredClone,DEFAULT_SHARED_SETTINGS:seed,isAtlasAdmin,
+  app:{getApps:()=>[{}],getApp:()=>({})},auth,isPreview:()=>false,
+  pollLayers:fn=>{poll=fn;},readPublication:async()=>({revision:4,settings:seed})
+ });
+ await connect({read:()=>seed,validate:x=>x,initial:current,remember:(_,opts)=>saved.push(opts)});
+ const signIn=async email=>{
+  session.currentUser=email?{getIdTokenResult:async()=>({claims:{email,email_verified:true,firebase:{sign_in_provider:'google.com'}}})}:null;
+  await authChanged(session.currentUser);
+ };
+ const checkAccess=admin=>{
+  assert.equal(el('cloud').dataset.admin,String(admin));
+  assert.equal(el('cloudLogin').disabled,false);
+  assert.equal(el('loadGlobal').disabled,!admin);
+  assert.equal(el('publishGlobal').disabled,!admin);
+  assert.equal(el('saveLocal').disabled,false);
+ };
+ await signIn(null);await poll();checkAccess(false);
+ assert.equal(saved.length,1);
+ await signIn('student@example.org');checkAccess(false);
+ el('loadGlobal').onclick();await el('publishGlobal').onclick();
+ assert.equal(saved.length,1);
+ await signIn(adminEmail);checkAccess(true);
+ el('loadGlobal').onclick();assert.equal(saved.at(-1).explicit,true);
+ await signIn(null);checkAccess(false);
+ el('loadGlobal').onclick();assert.equal(saved.length,2);
+});
 test('published view and camera links use all official IDs and the locked 23-node mask',()=>{
  assert.deepEqual(seed.stationState.style,{fontSize:36,strokeWidth:2,boxScale:1});
  assert.equal(seed.boundarySegments.length,23);

@@ -1,4 +1,4 @@
-import {connectLayerCloud,fingerprint} from './layer-cloud.js?v=5';
+import {connectLayerCloud,fingerprint} from './layer-cloud.js?v=6';
 import {W,H,PAD,offset,TREE_MARGIN,treeRadius,treeCoverage,createRenderer,loadImages,boundarySvg} from './layer-renderer.js?v=2';
 import {createStationEditor,setupLabelSelect} from './station-editor.js?v=3';
 import {STATIONS} from './station-data.js?v=1';
@@ -38,7 +38,7 @@ function render({exporting=false}={}){
  syncLock();
  const state=settings(),current=fingerprint(state);
  $('dirty-note').textContent=current===publishedFingerprint?'目前畫面與全站第 '+publishedRevision+' 版一致。':
-  current===savedFingerprint?'草稿已存在此裝置，尚未發布到全站。':'目前變更尚未儲存。';
+  current===savedFingerprint?'':'目前變更尚未儲存。';
  $('sizeValue').value=state.size.toFixed(1)+' 倍';$('minimumValue').value=state.minimum+' px';$('featherValue').value=state.feather+'%';$('individualValue').value=(+$('individual').value).toFixed(1)+' 倍';
  renderer.render(images,state);
  const coverage=treeCoverage(ctx,DATA.trees,state);
@@ -90,7 +90,7 @@ function syncLock(){
  for(const id of ['editBoundary','smoothHandles','protectTrees','addBoundaryPoint','undoBoundary','resetBoundary'])$(id).disabled=boundaryLocked;
  if(boundaryLocked)$('editBoundary').checked=false;
 }
-function saveLocal(message='已儲存到此裝置'){
+function saveLocal(message='已儲存到本機'){
  const state=settings(),key=fingerprint(state);
  try{
   const record=JSON.stringify({...state,savedAt:new Date().toISOString(),baseRevision:draftBase,
@@ -131,7 +131,7 @@ $('lockBoundary').onclick=()=>{boundaryLocked=!boundaryLocked;boundary.setLocked
 $('importSettings').onclick=()=>$('settingsFile').click();
 $('settingsFile').onchange=async()=>{
  const file=$('settingsFile').files[0];if(!file)return;
- try{if(file.size>2*1024*1024)throw Error('設定檔超過 2 MB');applySettings(JSON.parse(await file.text()));$('save-note').textContent='已匯入設定，請按「儲存到此裝置」保存。';}
+ try{if(file.size>2*1024*1024)throw Error('設定檔超過 2 MB');applySettings(JSON.parse(await file.text()));$('save-note').textContent='已匯入設定，請按「學生儲存到本機」保存。';}
  catch(error){$('save-note').textContent='無法匯入：'+error.message;}
  $('settingsFile').value='';
 };
