@@ -1,4 +1,5 @@
 import {firebaseConfig,adminEmail} from '../firebase-config.js';
+import {isAtlasAdmin} from '../admin-auth.js?v=atlas1';
 const el=id=>document.getElementById(id);
 const say=text=>el('save-state').textContent=text;
 const local=['localhost','127.0.0.1'].includes(location.hostname);
@@ -36,8 +37,7 @@ async function connect(){
   if(!user){el('access').textContent='請使用管理員帳號登入';return;}
   try{
    const claims=(await user.getIdTokenResult()).claims;
-   const provider=claims.firebase?.sign_in_provider;
-   if(claims.email!==adminEmail||claims.email_verified!==true||!(provider==='google.com'||(provider==='custom'&&claims.schooliam==='school3d-admin')))throw Error();
+   if(!isAtlasAdmin(claims))throw Error();
    const snap=await fire.getDocFromServer(doc);
    if(session.currentUser!==user)return;
    revision=snap.data()?.revision||0;
