@@ -9,7 +9,7 @@ import {STATIONS} from '../dist/tree/station-data.js';
 import {viewBounds,viewStations} from '../dist/tree/layer-view.js';
 import {W,H,offset,treeRadius,treeCoverage,boundarySvg,createRenderer} from '../dist/tree/layer-renderer.js';
 import {pathData,movePoint} from '../dist/tree/boundary-editor.js';
-import {stationBoxes} from '../dist/tree/station-editor.js';
+import {stationBoxes,labelLines} from '../dist/tree/station-editor.js';
 import {stations} from '../dist/space-domain.js';
 
 const raw=readFileSync(new URL('../dist/tree/layer-data.js',import.meta.url),'utf8');
@@ -89,12 +89,35 @@ test('tree warnings distinguish missing margin, clipped crown and outside centre
  assert.equal(treeCoverage(ctx,samples,{...seed,visibility:{showMask:false}}),null);
  assert.deepEqual(seed,before);
 });
-test('labels at the gate stay separate on the editor, public and capture maps, without changing anchors',()=>{
+test('all three label modes keep official names, station IDs, and photo counts distinct',()=>{
+ assert.equal(seed.stationState.labelMode,'name');
+ for(const s of stations){
+  assert.equal(labelLines(s.id,'id').join(''),s.id);
+  assert.equal(labelLines(s.id,'name').join(''),s.name);
+  for(const count of [1,4]){
+   assert.equal(labelLines(s.id,'name',count).join(''),s.name+' ×'+count);
+   assert.equal(labelLines(s.id,'both',count).join('').replaceAll(' ',''),s.id+s.name+'×'+count);
+   assert.deepEqual(labelLines(s.id,'id',count),[s.id+' ×'+count]);
+  }
+ }
+ const legacy=structuredClone(seed);
+ delete legacy.stationState.labelMode;
+ assert.equal(fingerprint(legacy),fingerprint({...legacy,stationState:{...legacy.stationState,labelMode:'id'}}));
+ assert.notEqual(fingerprint(legacy),fingerprint(seed));
+ assert.throws(()=>validatePublication({revision:2,settings:{...seed,stationState:{...seed.stationState,labelMode:'bad'}}}));
+});
+test('all modes stay separate on the editor, public and capture maps without changing anchors',()=>{
  const before=structuredClone(seed.stationState),v=viewBounds(seed);
- const layouts=[stationBoxes(seed.stationState,W,H),
-  ...[320,720,1080].flatMap(w=>[false,true].map(count=>viewStations(seed.stationState,v,w,count)))];
+ const layouts=['id','name','both'].flatMap(labelMode=>{
+  const state={...seed.stationState,labelMode};
+  return [stationBoxes(state,W,H),
+   ...[280,320,375,720,850,1080].flatMap(w=>[0,1,4].map(count=>viewStations(state,v,w,count)))];
+ });
  for(const boxes of layouts){
   assert.equal(boxes.size,15);
+  for(const [upper,lower] of [['P03','P02'],['P02','P01'],['P12','P11'],['P14','P13']]){
+   assert.ok(boxes.get(upper).y<boxes.get(lower).y,upper+' should stay above '+lower);
+  }
   for(const [id,a] of boxes)for(const [other,b] of boxes){
    if(id===other)continue;
    assert.ok(Math.abs(a.x-b.x)>=(a.width+b.width)/2||Math.abs(a.y-b.y)>=(a.height+b.height)/2,id+' overlaps '+other);
@@ -112,6 +135,7 @@ test('devices follow remote revisions unless an actual local edit or a saved dra
  assert.ok(!shouldFollow({...s,current:'changed while loading'}));
  assert.ok(shouldFollow({...s,current:'next',restored:{synced:false}}));
  const legacy=structuredClone(seed);
+ delete legacy.stationState.labelMode;
  legacy.stationState.style.fontSize=16;
  const legacyKey=fingerprint(legacy);
  assert.ok(shouldFollow({...s,initial:legacyKey,current:legacyKey,restored:legacy}));

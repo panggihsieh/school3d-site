@@ -1,4 +1,4 @@
-import {mountLayerView} from './tree/layer-view.js?v=2';
+import {mountLayerView} from './tree/layer-view.js?v=3';
 import {addCampusBrand} from './campus-map.js?v=base-upload-20261111';
 // 百分比依既有俯視示意圖估計；出入口與植物群需現場確認。
 import {stations,resolveStationId,stationChangeNotice} from './space-domain.js?v=base-upload-20261111';
@@ -35,6 +35,6 @@ function render(){
 }
 addCampusBrand($('#capture-map'));
 $('#route').innerHTML=`<polyline points="${stations.map(s=>`${s.x},${s.y}`).join(' ')}"/>`;
-publishedMap=mountLayerView($('#capture-map'),$('#pins'),{route:$('#route polyline'),toggle:$('#toggle-map')});
+publishedMap=mountLayerView($('#capture-map'),$('#pins'),{route:$('#route polyline'),toggle:$('#toggle-map'),count});
 $('#mode').onchange=e=>{mode=e.target.value;render();};$('#print').onclick=()=>window.print();render();
 fetch('./public-photos.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(items=>{published=items;render();}).catch(()=>{});

@@ -22,6 +22,27 @@ test('invalid settings and missing verified identities never update the publishe
  assert.equal((await store.fetch(req(0,incomplete))).status,400);
  assert.equal((await(await store.fetch(new Request('https://internal/published'))).json()).revision,0);
 });
+test('station label mode persists across devices and old clients cannot erase it',async()=>{
+ const store=state(),settings=structuredClone(DEFAULT_SHARED_SETTINGS);
+ const read=async()=>await(await store.fetch(new Request('https://internal/published'))).json();
+ assert.equal((await read()).settings.stationState.labelMode,'name');
+ let revision=0;
+ for(const mode of ['id','name','both']){
+  settings.stationState.labelMode=mode;
+  assert.equal((await store.fetch(req(revision++,settings))).status,200);
+  assert.equal((await read()).settings.stationState.labelMode,mode);
+ }
+ delete settings.stationState.labelMode;
+ settings.stationState.style.fontSize=34;
+ assert.equal((await store.fetch(req(revision++,settings))).status,200);
+ const persisted=(await read()).settings.stationState;
+ assert.equal(persisted.labelMode,'both');
+ assert.equal(persisted.style.fontSize,34);
+ assert.deepEqual(persisted.points,DEFAULT_SHARED_SETTINGS.stationState.points);
+ settings.stationState.labelMode='other';
+ assert.equal((await store.fetch(req(revision,settings))).status,400);
+ assert.equal((await read()).revision,revision);
+});
 test('public read works but public write is rejected by Firebase auth before storage',async()=>{
  let calls=0;const env={ALLOWED_ORIGIN:'https://panggihsieh.github.io',CAMPUS_LAYERS:{idFromName:n=>n,get:()=>({fetch:async()=>{calls++;return Response.json({revision:0});}})}};
  const read=await worker.fetch(new Request('https://worker/campus/layers',{headers:{Origin:env.ALLOWED_ORIGIN}}),env);assert.equal(read.status,200);assert.equal(calls,1);

@@ -1,4 +1,4 @@
-import {mountLayerView} from './tree/layer-view.js?v=2';
+import {mountLayerView} from './tree/layer-view.js?v=3';
 import {campusMapImage,addCampusBrand} from './campus-map.js?v=base-upload-20261111';
 import {stations} from './space-domain.js?v=base-upload-20261111';
 // Photo positions are percentages of the supplied image, not survey coordinates.
@@ -39,9 +39,9 @@ function fitPhoto(){
  const width=Math.min(photo.clientWidth,photo.clientHeight*ratio);stage.style.width=`${width}px`;stage.style.height=`${width/ratio}px`;stage.style.aspectRatio=String(ratio);}
 image.addEventListener('load',fitPhoto);
 new ResizeObserver(fitPhoto).observe(photo);
-const publishedMap=mountLayerView(stage,stationLayer,{onLayout:fitPhoto});
+const publishedMap=mountLayerView(stage,stationLayer,{onLayout:fitPhoto,controls:stationToggle});
 const guide=document.createElement('section');guide.id='photo-guide';guide.hidden=true;
-guide.innerHTML='<p class="intro">點選站號查看拍照說明。關閉「拍攝站點（15 站）」可切回校舍區域圖。空拍圖的雜草背景為 AI 示意，校樹與站點待現場核對。</p><p class="coverage">北 ↙ 指向前門方向；東 ↖、南 ↗、西 ↘。圖中上下左右不等於東西南北；東邊／西邊校舍沿用校方名稱。站點為新版圖片概略對照，待現場核對，非 GPS 或測量座標。</p>';
+guide.innerHTML='<p class="intro">點選地圖上的站點查看拍照說明。可用「站點標籤」切換編號與地點。關閉「拍攝站點（15 站）」可切回校舍區域圖。空拍圖的雜草背景為 AI 示意，校樹與站點待現場核對。</p><p class="coverage">北 ↙ 指向前門方向；東 ↖、南 ↗、西 ↘。圖中上下左右不等於東西南北；東邊／西邊校舍沿用校方名稱。站點為新版圖片概略對照，待現場核對，非 GPS 或測量座標。</p>';
 const list=document.createElement('div');guide.append(list);
 const tourLink=document.createElement('a');tourLink.href='./tour.html';tourLink.textContent='進入 3D／四向實景校園導覽 →';tourLink.style.cssText='display:block;padding:14px;background:#173f32;color:white;border-radius:10px';guide.prepend(tourLink);
 const detail=document.createElement('div');detail.setAttribute('aria-live','polite');guide.append(detail);sidebar.append(guide);

@@ -1,13 +1,14 @@
-import {connectLayerCloud,fingerprint} from './layer-cloud.js?v=3';
+import {connectLayerCloud,fingerprint} from './layer-cloud.js?v=4';
 import {W,H,PAD,offset,TREE_MARGIN,treeRadius,treeCoverage,createRenderer,loadImages,boundarySvg} from './layer-renderer.js?v=2';
-import {createStationEditor} from './station-editor.js?v=2';
+import {createStationEditor,setupLabelSelect} from './station-editor.js?v=3';
 import {STATIONS} from './station-data.js?v=1';
-import {STATE_KEY,validateSettings} from './layer-state.js?v=3';
+import {STATE_KEY,validateSettings} from './layer-state.js?v=4';
 import {createBoundaryEditor} from './boundary-editor.js?v=3';
 
 const DATA=window.CAMPUS_TREE_LAYER_DATA;
 const $=id=>document.getElementById(id),images={},individual={};
 const map=$('map'),ctx=map.getContext('2d');map.width=W;map.height=H;
+const labels=$('station-labels'),labelCtx=labels.getContext('2d');labels.width=W;labels.height=H;
 const renderer=createRenderer(DATA.trees),{layer,merged}=renderer;
 let pending=false,boundaryLocked=DATA.defaultLocked??false,savedFingerprint=null;
 let localRecord=null,publishedFingerprint=null,publishedRevision=null,draftBase=null;
@@ -15,6 +16,7 @@ const initialBoundary=DATA.segments.map(segment=>segment.map(([x,y])=>[x+PAD,y+P
 const boundary=createBoundaryEditor($('boundary-editor'),initialBoundary,schedule);
 boundary.setLocked(boundaryLocked);
 const stationEditor=createStationEditor($('station-editor'),STATIONS,W,H,schedule,id=>{$('stationTarget').value=id;updateStationControls();});
+setupLabelSelect($('stationLabelMode'),mode=>stationEditor.setLabelMode(mode));
 for(const station of STATIONS){const option=document.createElement('option');option.value=station.id;option.textContent=station.id+' '+station.name;$('stationTarget').append(option);}
 
 for(const t of DATA.trees){const option=document.createElement('option');option.value=t.id;option.textContent=(t.label||t.name)+' '+t.species.split('/')[0];$('tree').append(option)}
@@ -29,7 +31,7 @@ function coverageMessage(state,coverage){
  return '樹冠全數在青線內。'+(near.length?`${near.length} 棵餘裕不足 ${TREE_MARGIN} px。`:`每棵至少保留 ${TREE_MARGIN} px。`);
 }
 function schedule(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;render()})}
-function render({highlight=true}={}){
+function render({exporting=false}={}){
  if(!images.base||!images.aerial)return;
  stationEditor.setEnabled($('editStations').checked&&$('showStations').checked);updateStationControls();
  const selection=boundary.getSelection();$('node-status').textContent=selection.adding?'新增模式：請點選曲線上的位置。':`共 ${selection.count} 個節點｜${selection.active<0?'請點選白色節點':`已選第 ${selection.active+1} 點`}`;$('splitBoundaryPoint').disabled=boundaryLocked||selection.active<0;$('deleteBoundaryPoint').disabled=boundaryLocked||selection.active<0||selection.count<=3;$('smoothBoundaryPoint').disabled=boundaryLocked||selection.active<0;
@@ -40,9 +42,13 @@ function render({highlight=true}={}){
  $('sizeValue').value=state.size.toFixed(1)+' 倍';$('minimumValue').value=state.minimum+' px';$('featherValue').value=state.feather+'%';$('individualValue').value=(+$('individual').value).toFixed(1)+' 倍';
  renderer.render(images,state);
  const coverage=treeCoverage(ctx,DATA.trees,state);
- if(state.visibility.showStations)stationEditor.draw(merged.getContext('2d'));
+ // Keep the cyan editor outline behind station text. Compose labels into
+ // the downloaded PNG only, without the selection ring or editing handles.
+ labelCtx.clearRect(0,0,W,H);
+ if(state.visibility.showStations)stationEditor.draw(labelCtx);
  ctx.fillStyle='#fffdf8';ctx.fillRect(0,0,W,H);ctx.drawImage(merged,0,0);
- if(highlight&&$('tree').value){
+ if(exporting)ctx.drawImage(labels,0,0);
+ else if($('tree').value){
   const t=DATA.trees.find(t=>t.id===$('tree').value);
   ctx.save();
   if(state.visibility.showMask)ctx.clip(new Path2D(boundary.getPath()));
@@ -58,7 +64,7 @@ function render({highlight=true}={}){
 for(const id of ['size','minimum','feather','showTrees','showStations','showColors','showMask'])$(id).addEventListener('input',schedule);
 $('tree').onchange=()=>{$('individual').disabled=!$('tree').value;$('individual').value=individual[$('tree').value]||1;schedule()};$('individual').oninput=()=>{individual[$('tree').value]=+$('individual').value;schedule()};
 function download(url,name){const a=document.createElement('a');a.href=url;a.download=name;a.click()}
-$('export').onclick=()=>{render({highlight:false});download(map.toDataURL('image/png'),'campus-adjusted-preview.png');schedule()};
+$('export').onclick=()=>{render({exporting:true});download(map.toDataURL('image/png'),'campus-adjusted-preview.png');schedule()};
 $('exportTrees').onclick=()=>{render();download(layer.toDataURL('image/png'),'original-tree-layer-adjusted.png')};
 $('save').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(settings(),null,2)],{type:'application/json'}));download(url,'tree-layer-settings.json');setTimeout(()=>URL.revokeObjectURL(url),1000)};
 $('reset').onclick=()=>{$('size').value=3;$('minimum').value=30;$('feather').value=28;for(const k of Object.keys(individual))delete individual[k];$('individual').value=1;schedule()};
@@ -142,6 +148,7 @@ catch{$('save-note').textContent='無法還原此裝置的設定；目前使用�
 syncLock();
 
 function updateStationControls(){
+ $('stationLabelMode').value=stationEditor.getLabelMode();
  const style=stationEditor.getStyle($('stationTarget').value);
  for(const [id,key,suffix]of [['stationFont','fontSize',' px'],['stationBox','boxScale',' 倍'],['stationStroke','strokeWidth',' px']]){$(id).value=style[key];$(id+'Value').value=style[key]+suffix;}
 }

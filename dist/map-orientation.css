@@ -29,6 +29,23 @@
 .using-layers .campus-station-layer[hidden]{display:none}
 .map-scroll:has(.using-layers),.space-map.using-layers{background:#fffdf8}
 .controls button[hidden]{display:none}
+.station-label-control:not([hidden]){
+ display:inline-flex;align-items:center;gap:8px;color:#24483c;font-size:14px;
+ font-weight:600;white-space:nowrap;margin:0;vertical-align:middle
+}
+.station-label-control select{
+ width:auto;margin:0;padding:9px 10px;font:inherit;border:1px solid #96b2a4;
+ border-radius:8px;background:#fffdf8;color:#184c3c;cursor:pointer
+}
+.map-toolbar .station-label-control{font-size:12px;margin-left:6px}
+.field-main .station-label-control{margin:6px 8px}
+@media(max-width:960px){
+ .map-panel.photo-mode .map-toolbar:has(.station-label-control:not([hidden])){
+  right:10px;bottom:10px;align-items:center;flex-wrap:wrap
+ }
+ .map-panel.photo-mode:has(.station-label-control:not([hidden])) #photo-map{bottom:100px}
+}
+@media print{.station-label-control:not([hidden]){display:none}}
 @media(max-width:600px){
  .using-layers>.map-north{font-size:12px;width:18%}
  .using-layers>.map-north span{font-size:20px}

@@ -21,6 +21,9 @@ export class CampusLayerStore {
    const result=await this.storage.transaction(async tx=>{
     const prior=await tx.get('published')||initial();
     if(prior.revision!==body.expectedRevision)return null;
+    // Editors predating the label switch cannot send a mode. Keep the last
+    // published choice when such an editor moves a point or changes a style.
+    settings.stationState.labelMode??=prior.settings.stationState.labelMode??'id';
     const next={revision:prior.revision+1,settings,updatedAt:new Date().toISOString(),updatedBy:uid};
     await tx.put('published',next);return next;
    });

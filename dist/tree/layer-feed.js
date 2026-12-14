@@ -1,5 +1,5 @@
 import {uploadServiceURL} from '../field-config.js';
-import {validateSettings} from './layer-state.js?v=3';
+import {validateSettings} from './layer-state.js?v=4';
 import {STATIONS} from './station-data.js?v=1';
 import {TREE_IDS} from './layer-inventory.js';
 import {W,H} from './layer-renderer.js?v=2';
@@ -15,7 +15,7 @@ export function validatePublication(data){
 }
 export async function readPublication(){
  if(isPreview()){
-  const {DEFAULT_SHARED_SETTINGS}=await import('./layer-published-default.js?v=2');
+  const {DEFAULT_SHARED_SETTINGS}=await import('./layer-published-default.js?v=3');
   return validatePublication({revision:0,settings:DEFAULT_SHARED_SETTINGS});
  }
  const response=await fetch(endpoint,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000)});

@@ -1,4 +1,4 @@
-import {validateStationState} from './station-editor.js?v=2';
+import {validateStationState} from './station-editor.js?v=3';
 export const STATE_KEY='danan-tree-layer-editor-v1';
 export function validateSettings(input,treeIds,width,height,stations=[]){
  if(!input||typeof input!=='object'||Array.isArray(input))throw Error('設定格式錯誤');

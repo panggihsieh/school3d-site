@@ -1,6 +1,6 @@
-import {readPublication,pollLayers,isPreview} from './layer-feed.js?v=2';
+import {readPublication,pollLayers,isPreview} from './layer-feed.js?v=3';
 import {createRenderer,loadImages,W,H} from './layer-renderer.js?v=2';
-import {stationBoxes} from './station-editor.js?v=2';
+import {stationBoxes,setupLabelSelect} from './station-editor.js?v=3';
 
 // Changing a crown radius or a warning threshold must not move the map.
 export function viewBounds(settings){
@@ -16,14 +16,14 @@ export function viewBounds(settings){
  const width=Math.min(W,Math.ceil(right)+32)-x,height=Math.min(H,Math.ceil(bottom)+32)-y;
  return width>0&&height>0?{x,y,width,height}:{x:0,y:0,width:W,height:H};
 }
-export function viewStations(state,view,pixelWidth,withCount=false){
+export function viewStations(state,view,pixelWidth,count=0){
  const scale=pixelWidth/view.width;
  const points=state.points.map(p=>({...p,x:p.x-view.x,y:p.y-view.y}));
  // Keep the 36 px source size proportional to the image, with readable text on phones.
  const minFont=Math.min(62,11/scale);
- return stationBoxes({...state,points},view.width,view.height,{minFont,withCount});
+ return stationBoxes({...state,points},view.width,view.height,{minFont,count});
 }
-export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null}={}){
+export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null,controls=toggle,count=()=>0}={}){
  let data,images,publication,view,loading=false,enabled=true,visible=false,offline=false;
  const canvas=document.createElement('canvas');
  canvas.className='published-campus';
@@ -32,28 +32,40 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null}
  const badge=document.createElement('span');
  badge.className='published-version';
  map.prepend(canvas);map.append(badge);
- const pinStyles=new WeakMap();
+ const originalPins=new WeakMap();
  const originalRoute=route?.getAttribute('points');
+ const labels=document.createElement('label'),select=document.createElement('select');
+ labels.className='station-label-control';
+ labels.hidden=true;
+ labels.append('站點標籤',select);
+ controls.after(labels);
+ // A reader can preview any mode without changing the administrator's setting.
+ setupLabelSelect(select,layoutPins);
 
  function layoutPins(){
   const active=map.classList.contains('using-layers');
   const width=map.getBoundingClientRect().width;
   if(active&&!width)return;
   const state=publication?.settings;
-  const boxes=active&&viewStations(state.stationState,view,width,!!route);
+  const boxes=active&&viewStations({...state.stationState,labelMode:select.value},view,width,count());
   const anchors=[];
   pins.classList.toggle('published-hidden',active&&!state.visibility.showStations);
   for(const pin of pins.children){
-   if(!pinStyles.has(pin))pinStyles.set(pin,pin.style.cssText);
-   if(!active){pin.style.cssText=pinStyles.get(pin);continue;}
+   if(!originalPins.has(pin))originalPins.set(pin,{style:pin.style.cssText,text:pin.textContent});
+   if(!active){
+    const original=originalPins.get(pin);
+    pin.style.cssText=original.style;pin.textContent=original.text;continue;
+   }
    const box=boxes.get(pin.dataset.station);
    if(!box)continue;
    const x=box.x/view.width*100,y=box.y/view.height*100;
    const scale=width/view.width;
+   const text=box.lines.join('\n');
+   if(pin.textContent!==text)pin.textContent=text;
    Object.assign(pin.style,{
     left:x+'%',top:y+'%',width:box.width/view.width*100+'%',height:box.height/view.height*100+'%',
     fontSize:box.style.fontSize*scale+'px',borderWidth:box.style.strokeWidth*scale+'px',
-    borderRadius:Math.max(3,8*scale)+'px'
+    borderRadius:Math.max(3,8*scale)+'px',whiteSpace:'pre',textAlign:'center',lineHeight:'1.15'
    });
    anchors.push(x+','+y);
   }
@@ -65,6 +77,7 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null}
  function layout(){
   const active=!!publication&&enabled;
   map.classList.toggle('using-layers',active);
+  labels.hidden=!active||!publication.settings.visibility.showStations;
   badge.hidden=!enabled;
   if(toggle){
    toggle.hidden=!publication;
@@ -79,6 +92,7 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null}
   renderer.render(images,settings);
   canvas.width=view.width;canvas.height=view.height;
   canvas.getContext('2d').drawImage(renderer.merged,-view.x,-view.y);
+  select.value=settings.stationState.labelMode??'id';
   publication=next;
   canvas.dataset.revision=String(next.revision);
   layout();
