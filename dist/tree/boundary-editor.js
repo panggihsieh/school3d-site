@@ -34,13 +34,13 @@ export function smoothNode(segments,index){
 }
 const ns='http://www.w3.org/2000/svg';
 export function createBoundaryEditor(svg,initial,onChange){
- let segments=cloneSegments(initial),history=[],drag=null,active=-1,enabled=false,smooth=true,adding=false;
+ let segments=cloneSegments(initial),history=[],drag=null,active=-1,enabled=false,smooth=true,adding=false,locked=false;
  const remember=()=>{history.push({segments:cloneSegments(segments),active});if(history.length>100)history.shift();};
  const make=(tag,attributes)=>{const e=document.createElementNS(ns,tag);for(const [k,v]of Object.entries(attributes))e.setAttribute(k,v);svg.append(e);return e;};
  function draw(){
   svg.replaceChildren();svg.style.pointerEvents=enabled?'auto':'none';
   make('path',{d:pathData(segments),fill:'none',stroke:'#007d92','stroke-width':3,'vector-effect':'non-scaling-stroke','pointer-events':'none'});
-  if(!enabled)return;
+  if(!enabled||locked)return;
   make('path',{d:pathData(segments),fill:'none',stroke:'transparent','stroke-width':28,'vector-effect':'non-scaling-stroke','pointer-events':'stroke','data-curve':'true',style:adding?'cursor:crosshair':'cursor:pointer'});
   segments.forEach((s,i)=>{
    if(i===active||((i+1)%segments.length)===active){
@@ -54,7 +54,7 @@ export function createBoundaryEditor(svg,initial,onChange){
  }
  function point(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());}
  svg.addEventListener('pointerdown',e=>{
-  if(!enabled)return;
+  if(!enabled||locked)return;
   if(adding&&e.target.closest('[data-curve]')){
    e.preventDefault();const p=point(e);let best={distance:Infinity,index:0,t:.5};
    segments.forEach((s,index)=>{for(let k=1;k<200;k++){const t=k/200,u=1-t,x=u*u*u*s[0][0]+3*u*u*t*s[1][0]+3*u*t*t*s[2][0]+t*t*t*s[3][0],y=u*u*u*s[0][1]+3*u*u*t*s[1][1]+3*u*t*t*s[2][1]+t*t*t*s[3][1],distance=Math.hypot(x-p.x,y-p.y);if(distance<best.distance)best={distance,index,t};}});
@@ -67,13 +67,15 @@ export function createBoundaryEditor(svg,initial,onChange){
  svg.addEventListener('keydown',e=>{const el=e.target.closest('[data-index]'),directions={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};if(!enabled||!el||!directions[e.key])return;e.preventDefault();const i=+el.dataset.index,k=+el.dataset.part,p=segments[i][k],d=directions[e.key],step=e.shiftKey?10:1;remember();active=k===2?(i+1)%segments.length:i;movePoint(segments,i,k,p[0]+d[0]*step,p[1]+d[1]*step,smooth);draw();onChange();svg.querySelector(`[data-index="${i}"][data-part="${k}"]`)?.focus();});
  draw();return {
   getSegments:()=>cloneSegments(segments),getPath:()=>pathData(segments),getSelection:()=>({active,count:segments.length,adding}),
-  setEnabled(value){enabled=value;if(!value)adding=false;draw();},
-  setSmooth(value){smooth=value;if(value&&active>=0){remember();smoothNode(segments,active);}draw();onChange();},
-  startAdd(){enabled=true;adding=!adding;draw();onChange();},
-  addAfter(){if(active<0)return false;remember();active=splitSegment(segments,active);draw();onChange();return true;},
-  deleteSelected(){if(active<0||segments.length<=3)return false;remember();removeNode(segments,active);active=-1;draw();onChange();return true;},
-  smoothSelected(){if(active<0)return false;remember();smoothNode(segments,active);draw();onChange();return true;},
-  undo(){if(history.length){const previous=history.pop();segments=previous.segments;active=previous.active;}adding=false;draw();onChange();},
-  reset(){remember();segments=cloneSegments(initial);active=-1;adding=false;draw();onChange();}
+  setEnabled(value){enabled=value&&!locked;if(!value)adding=false;draw();},
+  setLocked(value){locked=value;if(value){enabled=false;adding=false;drag=null;}draw();},
+  restore(next,mode=true){segments=cloneSegments(next);smooth=mode;history=[];active=-1;adding=false;drag=null;draw();onChange();},
+  setSmooth(value){if(locked)return;smooth=value;if(value&&active>=0){remember();smoothNode(segments,active);}draw();onChange();},
+  startAdd(){if(locked)return;enabled=true;adding=!adding;draw();onChange();},
+  addAfter(){if(locked||active<0)return false;remember();active=splitSegment(segments,active);draw();onChange();return true;},
+  deleteSelected(){if(locked||active<0||segments.length<=3)return false;remember();removeNode(segments,active);active=-1;draw();onChange();return true;},
+  smoothSelected(){if(locked||active<0)return false;remember();smoothNode(segments,active);draw();onChange();return true;},
+  undo(){if(locked)return;if(history.length){const previous=history.pop();segments=previous.segments;active=previous.active;}adding=false;draw();onChange();},
+  reset(){if(locked)return;remember();segments=cloneSegments(initial);active=-1;adding=false;draw();onChange();}
  };
 }

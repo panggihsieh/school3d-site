@@ -39,7 +39,8 @@ jobs:
           node --check dist/tree/layer-adjust.js
           node --check dist/tree/layer-data.js
           node --check dist/tree/boundary-editor.js
-          node --test tests/boundary-editor.test.mjs
+          node --check dist/tree/layer-state.js
+          node --test tests/boundary-editor.test.mjs tests/layer-state.test.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

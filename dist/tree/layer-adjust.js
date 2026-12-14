@@ -1,21 +1,23 @@
-import {createBoundaryEditor} from './boundary-editor.js?v=2';
+import {STATE_KEY,validateSettings} from './layer-state.js?v=1';
+import {createBoundaryEditor} from './boundary-editor.js?v=3';
 
 const DATA=window.CAMPUS_TREE_LAYER_DATA;
 const $=id=>document.getElementById(id),images={},individual={},MW=1604,MH=1345,PAD=200,W=MW+PAD*2,H=MH+PAD*2,offset=20+PAD;
 const map=$('map'),ctx=map.getContext('2d');map.width=W;map.height=H;
 const layer=document.createElement('canvas'),mask=document.createElement('canvas'),merged=document.createElement('canvas');for(const c of [layer,mask,merged]){c.width=W;c.height=H}
-let pending=false,currentLayer=null;
+let pending=false,currentLayer=null,boundaryLocked=false,savedFingerprint=null;
 const initialBoundary=DATA.segments.map(segment=>segment.map(([x,y])=>[x+PAD,y+PAD]));
 const boundary=createBoundaryEditor($('boundary-editor'),initialBoundary,schedule);
 
 for(const t of DATA.trees){const option=document.createElement('option');option.value=t.id;option.textContent=(t.label||t.name)+' '+t.species.split('/')[0];$('tree').append(option)}
 for(const [name,color] of Object.entries(DATA.palette)){const s=document.createElement('span');const d=document.createElement('i');d.className='dot';d.style.background=color;s.append(d,document.createTextNode(name));$('legend').append(s)}
-function settings(){return {size:+$('size').value,minimum:+$('minimum').value,feather:+$('feather').value,individual:{...individual},boundarySegments:boundary.getSegments(),protectTrees:$('protectTrees').checked,smoothHandles:$('smoothHandles').checked}}
+function settings(){return {schemaVersion:1,canvas:[W,H],locked:boundaryLocked,visibility:Object.fromEntries(['showTrees','showStations','showColors','showMask'].map(id=>[id,$(id).checked])),size:+$('size').value,minimum:+$('minimum').value,feather:+$('feather').value,individual:{...individual},boundarySegments:boundary.getSegments(),protectTrees:$('protectTrees').checked,smoothHandles:$('smoothHandles').checked}}
 function radius(t){return Math.max(+$('minimum').value,t.radius*+$('size').value+8)*(individual[t.id]||1)}
 function schedule(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;render()})}
 function render(){
  if(!images.base||!images.aerial||!images.stations)return;
- const selection=boundary.getSelection();$('node-status').textContent=selection.adding?'新增模式：請點選曲線上的位置。':`共 ${selection.count} 個節點｜${selection.active<0?'請點選白色節點':`已選第 ${selection.active+1} 點`}`;$('splitBoundaryPoint').disabled=selection.active<0;$('deleteBoundaryPoint').disabled=selection.active<0||selection.count<=3;$('smoothBoundaryPoint').disabled=selection.active<0;
+ const selection=boundary.getSelection();$('node-status').textContent=selection.adding?'新增模式：請點選曲線上的位置。':`共 ${selection.count} 個節點｜${selection.active<0?'請點選白色節點':`已選第 ${selection.active+1} 點`}`;$('splitBoundaryPoint').disabled=boundaryLocked||selection.active<0;$('deleteBoundaryPoint').disabled=boundaryLocked||selection.active<0||selection.count<=3;$('smoothBoundaryPoint').disabled=boundaryLocked||selection.active<0;
+ syncLock();$('dirty-note').textContent=savedFingerprint===JSON.stringify(settings())?'已儲存的設定與目前一致。':'目前變更尚未儲存。';
  const state=settings();$('sizeValue').value=state.size.toFixed(1)+' 倍';$('minimumValue').value=state.minimum+' px';$('featherValue').value=state.feather+'%';$('individualValue').value=(+$('individual').value).toFixed(1)+' 倍';
  const lc=layer.getContext('2d');lc.clearRect(0,0,W,H);lc.drawImage(images.aerial,PAD,PAD,MW,MH);
  const mc=mask.getContext('2d');mc.clearRect(0,0,W,H);mc.globalCompositeOperation='lighten';
@@ -50,3 +52,34 @@ $('addBoundaryPoint').onclick=()=>{$('editBoundary').checked=true;boundary.start
 $('splitBoundaryPoint').onclick=()=>boundary.addAfter();
 $('deleteBoundaryPoint').onclick=()=>boundary.deleteSelected();
 $('smoothBoundaryPoint').onclick=()=>boundary.smoothSelected();
+
+function syncLock(){
+ $('lockBoundary').textContent=boundaryLocked?'🔒 Lock・解鎖邊界節點':'🔓 Unlock・鎖定邊界節點';$('lockBoundary').setAttribute('aria-pressed',String(boundaryLocked));
+ for(const id of ['editBoundary','smoothHandles','protectTrees','addBoundaryPoint','undoBoundary','resetBoundary'])$(id).disabled=boundaryLocked;
+ if(boundaryLocked)$('editBoundary').checked=false;
+}
+function saveLocal(message='已儲存到此裝置'){
+ try{localStorage.setItem(STATE_KEY,JSON.stringify({...settings(),savedAt:new Date().toISOString()}));savedFingerprint=JSON.stringify(settings());$('save-note').textContent=message+'・'+new Date().toLocaleString('zh-TW');schedule();return true;}
+ catch{$('save-note').textContent='此瀏覽器無法儲存。請下載設定 JSON 備份；目前調整仍保留在本頁。';return false;}
+}
+function applySettings(raw){
+ const state=validateSettings(raw,new Set(DATA.trees.map(t=>t.id)),W,H);
+ for(const id of ['size','minimum','feather'])$(id).value=state[id];
+ for(const id of Object.keys(individual))delete individual[id];Object.assign(individual,state.individual);
+ for(const [id,value]of Object.entries(state.visibility))$(id).checked=value;
+ $('protectTrees').checked=state.protectTrees;$('smoothHandles').checked=state.smoothHandles;
+ boundary.restore(state.boundarySegments,state.smoothHandles);boundaryLocked=state.locked;boundary.setLocked(boundaryLocked);$('editBoundary').checked=false;boundary.setEnabled(false);
+ $('individual').value=individual[$('tree').value]||1;syncLock();schedule();
+}
+$('saveLocal').onclick=()=>saveLocal();
+$('lockBoundary').onclick=()=>{boundaryLocked=!boundaryLocked;boundary.setLocked(boundaryLocked);syncLock();saveLocal(boundaryLocked?'已鎖定邊界節點並儲存到此裝置':'已解鎖邊界節點並儲存到此裝置');schedule();};
+$('importSettings').onclick=()=>$('settingsFile').click();
+$('settingsFile').onchange=async()=>{
+ const file=$('settingsFile').files[0];if(!file)return;
+ try{if(file.size>2*1024*1024)throw Error('設定檔超過 2 MB');applySettings(JSON.parse(await file.text()));$('save-note').textContent='已匯入設定，請按「儲存到此裝置」保存。';}
+ catch(error){$('save-note').textContent='無法匯入：'+error.message;}
+ $('settingsFile').value='';
+};
+try{const saved=localStorage.getItem(STATE_KEY);if(saved){applySettings(JSON.parse(saved));savedFingerprint=JSON.stringify(settings());$('save-note').textContent='已還原此瀏覽器儲存的設定與 Lock 狀態。';}}
+catch{$('save-note').textContent='無法還原此裝置的設定；目前使用原始設定，可匯入 JSON 備份。';}
+syncLock();
