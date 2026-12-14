@@ -3,6 +3,7 @@ export function validateView(v,trees){
  if(v?.image!=='campus-aerial-20261214'||!Array.isArray(v.anchors)||v.anchors.length>trees.length||
  ![0,1,2].includes(v.frame)||!Number.isFinite(v.alpha)||v.alpha<0||v.alpha>100||
  !['names','showTrees','treeNames'].every(k=>typeof v[k]==='boolean'))bad();
+ if(v.selected!==undefined&&(!Array.isArray(v.selected)||v.selected.some(id=>!trees.some(t=>t.id===id))))bad();
  const ids=new Set(),gps=new Set();
  return v.anchors.map(a=>{
   const p=trees.find(t=>t.id===a?.id);

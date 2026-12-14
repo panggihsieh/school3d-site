@@ -84,5 +84,5 @@ el('import-map').onchange=async e=>{
  e.target.value='';
 };
 let apiUser;
-import('./aerial-trees.js?v=admin1').then(async m=>{attach(await m.editorReady);await connect();}).catch(()=>{el('access').textContent='無法連線，請重新整理。';});
+import('./aerial-trees.js?v=admin3').then(async m=>{attach(await m.editorReady);await connect();}).catch(()=>{el('access').textContent='無法連線，請重新整理。';});
 

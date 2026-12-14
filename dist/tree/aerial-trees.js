@@ -1,4 +1,5 @@
-import {validateView} from './atlas-view.js';
+import {color,group,family,palette,slots} from './atlas-labels.js?v=4';
+import {validateView} from './atlas-view.js?v=4';
 import {loadPlants} from './tree-source.js';
 import {fitTrees} from './calibration.js';
 const get=id=>document.getElementById(id);
@@ -42,9 +43,13 @@ async function init(){
   const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(scene.getScreenCTM().inverse());
   return {x:p.x*600/1460,y:12+p.y*485/1179};
  }
+ map.addEventListener('click',e=>{
+  const id=e.target.closest('[data-drag]')?.dataset.drag;
+  if(locked&&id){picker.value=id;render();}
+ });
  map.addEventListener('pointerdown',e=>{
   const id=e.target.closest('[data-drag]')?.dataset.drag;
-  if(!id||drag||e.button!==0)return;
+  if(locked||!id||drag||e.button!==0)return;
   const t=plants.find(p=>p.id===id),others=controls.filter(p=>p.id!==id);
   if(others.some(p=>p.latitude===t.latitude&&p.longitude===t.longitude)){
    get('status').textContent='已有相同 GPS 的基準樹，請先解除固定。';return;
@@ -89,6 +94,95 @@ async function init(){
  }
  const valid=plants.filter(t=>Number.isFinite(t.latitude)&&Number.isFinite(t.longitude));
  for(const t of valid)picker.add(new Option(t.label+' '+t.species,t.id));
+ const selected=new Set(valid.filter(t=>focus.includes(t.label)).map(t=>t.id));
+ let locked=false;
+ const items=new Map(),list=get('tree-list'),search=get('find-tree');
+ const sorted=[...valid].sort((a,b)=>a.label.localeCompare(b.label,'en',{numeric:true}));
+ for(const t of sorted){
+  const button=document.createElement('button');
+  button.textContent=t.label+' '+t.species+' · '+family(t);
+  button.style.setProperty('--species',color(t));
+  button.onclick=()=>{
+   if(selected.has(t.id))selected.delete(t.id);else selected.add(t.id);
+   get('showTrees').checked=true;picker.value='';render();
+  };
+  list.append(button);items.set(t.id,button);
+ }
+ for(const [name,hex] of Object.entries(palette)){
+  if(!valid.some(t=>group(t)===name))continue;
+  const item=document.createElement('span');item.style.setProperty('--species',hex);
+  item.textContent=name;get('legend').append(item);
+ }
+ search.oninput=()=>{for(const b of items.values())b.hidden=!b.textContent.toLowerCase().includes(search.value.trim().toLowerCase());};
+ for(const [id,on] of [['select-trees',true],['clear-trees',false]])get(id).onclick=()=>{
+  for(const [key,b] of items)if(!b.hidden)on?selected.add(key):selected.delete(key);
+  picker.value='';get('showTrees').checked=true;render();
+ };
+ get('lock-map').onclick=()=>{end(true);locked=!locked;render();};
+ function updateLabels(){
+  if(drag)return;
+  get('lock-map').textContent=locked?'🔒 已鎖定 · 解鎖':'🔓 可拖曳 · 鎖定';
+  get('lock-map').setAttribute('aria-pressed',locked);
+  get('release').disabled||=locked;
+  get('undo').disabled||=locked;
+  if(locked)get('status').textContent='位置已鎖定，可選樹、縮放與列印';
+  for(const [id,b] of items)b.setAttribute('aria-pressed',selected.has(id));
+  get('selected-count').textContent='已選 '+selected.size+' / '+valid.length+' 棵';
+  get('treeNames').checked=selected.size===valid.length;
+  get('treeNames').indeterminate=selected.size>0&&selected.size<valid.length;
+  layer.classList.toggle('locked',locked);
+ }
+ function drawLabels(host,trees,w,h,numbers,interactive){
+  const positions=slots(trees,w,h,numbers);
+  for(const {t,x,y} of positions){
+   svg('path',{d:'M'+t.x+' '+t.y+'L'+x+' '+y,stroke:'#fff','stroke-width':3,'pointer-events':'none'},host);
+   svg('path',{d:'M'+t.x+' '+t.y+'L'+x+' '+y,stroke:'#123c32','stroke-width':1.3,'pointer-events':'none'},host);
+  }
+  for(const {t,x,y,font} of positions){
+   const title=numbers?t.label:t.label+' '+short(t);
+   const width=(numbers?2.7:3+short(t).length)*font+5;
+   const g=svg('g',interactive?{'data-drag':t.id,style:'cursor:grab;touch-action:none'}:{},host);
+   svg('rect',{x:x-width/2,y:y-font*.64,width,height:font*1.28,rx:5,fill:'#fffef6',stroke:color(t),'stroke-width':2},g);
+   svg('text',{x,y:y+font*.35,style:'font-size:'+font+'px;fill:#12352e;stroke:none'},g,title);
+  }
+ }
+ function preview(){
+  const numbers=get('print-type').value==='index';
+  const copy=map.cloneNode(true),host=copy.querySelector('#trees');
+  const {width:w,height:h}=map.viewBox.baseVal;
+  copy.removeAttribute('style');
+  copy.querySelectorAll('[id]').forEach(n=>n.id='paper-'+n.id);
+  copy.querySelectorAll('[fill^="url"]').forEach(n=>n.setAttribute('fill',n.getAttribute('fill').replace('url(#','url(#paper-')));
+  host.replaceChildren();
+  const index=get('paper-index');index.replaceChildren();
+  const targets=sorted.filter(t=>selected.has(t.id)).map(t=>{
+   const [a,b]=photo(t),p=new DOMPoint(a,b).matrixTransform(map.getScreenCTM().inverse().multiply(scene.getScreenCTM()));
+   return {...t,x:p.x,y:p.y};
+  });
+  const shown=targets.filter(t=>t.x>=0&&t.y>=0&&t.x<=w&&t.y<=h);
+  for(const t of shown){
+   svg('circle',{cx:t.x,cy:t.y,r:6+18*Math.sqrt((t.sourceStockCO2e||0)/12565),fill:color(t),stroke:'white','stroke-width':2},host);
+   if(numbers){
+    const entry=document.createElement('div');entry.textContent=t.label+' '+t.species;
+    entry.style.setProperty('--species',color(t));index.append(entry);
+   }
+  }
+  drawLabels(host,shown,w,h,numbers,false);
+  get('paper-map').replaceChildren(copy);get('paper-legend').replaceChildren(...Array.from(get('legend').children,n=>n.cloneNode(true)));
+  get('paper-info').textContent=(fit?'基準樹校準':'GPS 粗估，尚未校準')+' · '+shown.length+' 棵'+(targets.length!==shown.length?' · 圖外未列印 '+(targets.length-shown.length)+' 棵，請切換原始方向':'');
+  get('print-now').disabled=!shown.length;
+  get('paper').hidden=false;
+  get('workspace').hidden=true;
+  window.scrollTo(0,0);
+ }
+ get('preview').onclick=()=>{
+  if(!selected.size){get('selected-count').textContent='請先點選要列印的樹木';list.scrollIntoView({block:'center'});return;}
+  preview();
+ };
+ get('print-now').onclick=()=>window.print();
+ get('back-map').onclick=()=>{get('paper').hidden=true;get('workspace').hidden=false;get('zoom-bar').scrollIntoView();};
+ get('treeNames').onchange=()=>{selected.clear();if(get('treeNames').checked)valid.forEach(t=>selected.add(t.id));};
+
  function render(){
   fit=fitTrees(controls);
   rows=valid.map(t=>({...t,xy:photo(t)}));
@@ -96,7 +190,7 @@ async function init(){
   get('undo').disabled=!undo.length;
   get('release').disabled=!controls.some(p=>p.id===picker.value);
   get('status').textContent=notice||(controls.length===0?'拖曳樹冠，放開即固定':controls.length===1?'已平移，請再拖另一棵較遠的樹':fit?'已依 '+controls.length+' 棵基準樹對位':'基準樹過近，請改選較遠的樹');
-  layer.replaceChildren();
+  updateLabels();layer.replaceChildren();
   const mode=get('frame').selectedIndex,k=mode===0?740/1305:1;
   const [w,h]=mode===2?[1460,1179]:[1020,1305*k];
   const visible=rows.map(t=>{
@@ -108,7 +202,7 @@ async function init(){
   summary.textContent=chosen?chosen.label+' '+chosen.species+' · '+amount(chosen)+' · '+chosen.latitude+', '+chosen.longitude+(!active?'（圖外，請切換原始方向）':''):
    (fit?'依 '+controls.length+' 棵基準樹校準':'GPS 粗估 · 尚未校準')+' ｜ 圖內 '+visible.length+' / '+rows.length+' 棵';
   if(!get('showTrees').checked){summary.textContent='校樹圖層已隱藏';return;}
-  const occupied=[];
+
 
   const ordered=visible.sort((a,b)=>(b.sourceStockCO2e||0)-(a.sourceStockCO2e||0));
   const priority=t=>t===active?3:controls.some(p=>p.id===t.id)?2:focus.includes(t.label)?1:0;
@@ -116,34 +210,26 @@ async function init(){
    const v=t.sourceStockCO2e,missing=!Number.isFinite(v);
    const r=missing?8:6+18*Math.sqrt(v/12565);
    const g=svg('g',{transform:'translate('+t.x+' '+t.y+')',opacity:active&&active.id!==t.id ? .42 : 1,'data-drag':t.id,style:'cursor:grab;touch-action:none'},layer);
-   svg('title',{},g,t.label+' '+t.species+' · '+amount(t));
+   svg('title',{},g,t.label+' '+t.species+' · '+family(t)+' · '+amount(t));
    svg('circle',{r:r+1,cy:2,fill:'#12372e',opacity:.7},g);
-   svg('circle',{r,fill:missing?'#879399':v>=2000?'#006449':v>=500?'#25824a':'#69a432',stroke:'#fffddd','stroke-width':1.8},g);
-   svg('circle',{cx:-r*.24,cy:-r*.28,r:r*.52,fill:missing?'#cdd5d9':'#bcec57',opacity:.65},g);
+   svg('circle',{r,fill:color(t),stroke:'#fffddd','stroke-width':1.8},g);
+   svg('circle',{cx:-r*.24,cy:-r*.28,r:r*.52,fill:'white',opacity:.22},g);
    svg('circle',{r:1.8,fill:'#143b27'},g);
    if(priority(t))svg('circle',{r:r+3,fill:'transparent',stroke:controls.some(p=>p.id===t.id)?'#ff8034':'#ffdf49','stroke-width':4},g);
   }
   if(active)svg('circle',{cx:active.x,cy:active.y,r:29,fill:'none',stroke:'#ffba26','stroke-width':6,'pointer-events':'none'},layer);
-  for(const t of active?[active]:get('treeNames').checked?ordered:ordered.filter(t=>focus.includes(t.label)).sort((a,b)=>focus.indexOf(a.label)-focus.indexOf(b.label))){
-   if(!active&&occupied.length>=12)break;
-   const name=t.label+' '+short(t),width=65+short(t).length*20;
-   const x=Math.min(w-width/2-2,Math.max(width/2+2,t.x)),y=t.label==='T002'?t.y-70:t.y<55?t.y+44:t.y-40;
-   if(!active&&occupied.some(o=>Math.abs(o.x-x)<(o.width+width)/2+6&&Math.abs(o.y-y)<46))continue;
-   occupied.push({x,y,width});
-   const g=svg('g',{style:'cursor:pointer'},layer);
-   svg('path',{d:'M'+t.x+' '+t.y+'L'+x+' '+y,stroke:'#fff6bc','stroke-width':2},g);
-   svg('rect',{x:x-width/2,y:y-16,width,height:32,rx:9,fill:'#103e32',stroke:'#d1e8a8'},g);
-   svg('text',{x,y:y+7,style:'font-size:19px;fill:white;stroke:none'},g,name);
-   g.setAttribute('data-drag',t.id);g.style.touchAction='none';g.style.cursor='grab';
-  }
+  drawLabels(layer,ordered.filter(t=>selected.has(t.id)),w,h,false,true);
  }
  for(const id of ['frame','showTrees','treeNames','pick'])get(id).addEventListener('change',()=>{if(id==='pick'||(id==='treeNames'&&get(id).checked))get('showTrees').checked=true;render();});
  render();
  return {
   hasDraft:()=>controls.length>0,
-  read:()=>({image:'campus-aerial-20261214',anchors:controls.map(({id,x,y})=>({id,x,y})),frame:get('frame').selectedIndex,alpha:+get('alpha').value,names:get('names').checked,showTrees:get('showTrees').checked,treeNames:get('treeNames').checked}),
+  read:()=>({image:'campus-aerial-20261214',anchors:controls.map(({id,x,y})=>({id,x,y})),frame:get('frame').selectedIndex,alpha:+get('alpha').value,names:get('names').checked,showTrees:get('showTrees').checked,treeNames:get('treeNames').checked,selected:[...selected],locked}),
   restore(v){
    const next=validateView(v,valid);
+   locked=v.locked===true;
+   selected.clear();
+   for(const t of valid)if(v.selected?v.selected.includes(t.id):v.treeNames||focus.includes(t.label))selected.add(t.id);
    picker.value='';get('frame').selectedIndex=v.frame;get('alpha').value=v.alpha;
    for(const id of ['names','showTrees','treeNames'])get(id).checked=v[id];
    get('frame').dispatchEvent(new Event('change'));
