@@ -11,7 +11,10 @@ function enable(){
  el('save-map').disabled=false;
  el('restore-map').disabled=false;
 }
-function attach(module){editor=module;enable();}
+async function loadMap(){
+ const {editorReady}=await import('./aerial-trees.js?v=admin7');
+ return editorReady;
+}
 function openSaved(snapshot){
  if(!snapshot)return false;
  const v=JSON.parse(snapshot);
@@ -19,11 +22,6 @@ function openSaved(snapshot){
  editor.restore(v);share(editor.lesson());return true;
 }
 async function connect(){
- if(local){
-  el('access').textContent='本機預覽 · 不寫入雲端';
-  openSaved(localStorage.getItem(backup));
-  ready=true;say('儲存至此瀏覽器，可匯出檔案帶到正式後台。');enable();return;
- }
  const base='https://www.gstatic.com/firebasejs/13.2.0/';
  const [app,auth,fire]=await Promise.all(['app','auth','firestore'].map(n=>import(base+'firebase-'+n+'.js')));
  const instance=app.initializeApp(firebaseConfig),session=auth.getAuth(instance);
@@ -31,21 +29,43 @@ async function connect(){
  el('login-admin').hidden=false;
  el('login-admin').onclick=async()=>{try{await auth.signInWithPopup(session,new auth.GoogleAuthProvider());}catch{el('access').textContent='登入未完成，請再試一次。';}};
  el('logout-admin').onclick=()=>auth.signOut(session);
- auth.onAuthStateChanged(session,async user=>{
-  if(ready){location.reload();return;}
+ let generation=0,owner;
+ auth.onIdTokenChanged(session,async user=>{
+  const check=++generation;
+  if(ready&&(!user||user.uid!==owner)){
+   el('workspace').hidden=true;
+   el('paper').hidden=true;
+   location.reload();return;
+  }
   el('logout-admin').hidden=!user;el('login-admin').hidden=!!user;
   if(!user){el('access').textContent='請使用管理員帳號登入';return;}
   try{
    const claims=(await user.getIdTokenResult()).claims;
    if(!isAtlasAdmin(claims))throw Error();
+   if(check!==generation||session.currentUser!==user)return;
+   if(ready)return;
+   owner=user.uid;
+   editor=await loadMap();
+   if(check!==generation||session.currentUser!==user)return;
+   if(local){
+    el('access').textContent='本機預覽 · 不寫入雲端';
+    openSaved(localStorage.getItem(backup));
+    ready=true;say('儲存至此瀏覽器，可匯出檔案帶到正式後台。');enable();return;
+   }
    const snap=await fire.getDocFromServer(doc);
-   if(session.currentUser!==user)return;
+   if(check!==generation||session.currentUser!==user)return;
    revision=snap.data()?.revision||0;
    el('access').textContent='管理者 · '+adminEmail;
    ready=true;enable();
    const loaded=revision&&openSaved(snap.data().snapshot);
    say(revision?'雲端第 '+revision+' 版。'+(loaded?'已載入。':'目前顯示本機草稿，按「載入存檔」可還原雲端版。'):'尚未建立雲端存檔。');
-  }catch{el('access').textContent='無法開啟後台。請確認管理權限及網路後重新整理。';}
+  }catch{
+   if(check!==generation)return;
+   el('workspace').hidden=true;
+   el('paper').hidden=true;
+   ready=false;
+   el('access').textContent='無法開啟後台。請確認管理權限及網路後重新整理。';
+  }
  });
 }
 el('save-map').onclick=async()=>{
@@ -99,8 +119,13 @@ function share(lesson){
 }
 const student=location.hash.startsWith('#find=');
 window.addEventListener('hashchange',()=>location.reload());
-import('./aerial-trees.js?v=admin7').then(async m=>{
- const module=await m.editorReady;
- if(!student){attach(module);await connect();}
-}).catch(()=>{el('access').textContent = student?'找樹連結無法開啟，請向老師索取新連結。':'無法連線，請重新整理。';});
-
+if(!student)window.addEventListener('pageshow',event=>{
+ if(event.persisted){
+  el('workspace').hidden=true;
+  el('paper').hidden=true;
+  location.reload();
+ }
+});
+(student?loadMap():connect()).catch(()=>{
+ el('access').textContent=student?'找樹連結無法開啟，請向老師索取新連結。':'無法連線，請重新整理。';
+});
