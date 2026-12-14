@@ -1,0 +1,88 @@
+import {firebaseConfig,adminEmail} from '../firebase-config.js';
+const el=id=>document.getElementById(id);
+const say=text=>el('save-state').textContent=text;
+const local=['localhost','127.0.0.1'].includes(location.hostname);
+let editor,revision=null,doc,db,api,ready=false;
+const backup='danan-atlas-saved-v1';
+function enable(){
+ if(!ready||!editor)return;
+ el('workspace').hidden=false;
+ el('save-map').disabled=false;
+ el('restore-map').disabled=false;
+}
+function attach(module){editor=module;enable();}
+function openSaved(snapshot){
+ if(!snapshot)return false;
+ const v=JSON.parse(snapshot);
+ if(editor.hasDraft()&&JSON.stringify(editor.read().anchors)!==JSON.stringify(v.anchors))return false;
+ editor.restore(v);return true;
+}
+async function connect(){
+ if(local){
+  el('access').textContent='本機預覽 · 不寫入雲端';
+  openSaved(localStorage.getItem(backup));
+  ready=true;say('儲存至此瀏覽器，可匯出檔案帶到正式後台。');enable();return;
+ }
+ const base='https://www.gstatic.com/firebasejs/13.2.0/';
+ const [app,auth,fire]=await Promise.all(['app','auth','firestore'].map(n=>import(base+'firebase-'+n+'.js')));
+ const instance=app.initializeApp(firebaseConfig),session=auth.getAuth(instance);
+ apiUser=()=>session.currentUser.uid;api=fire;db=fire.getFirestore(instance);doc=fire.doc(db,'treeAtlas','aerial20261214');
+ el('login-admin').hidden=false;
+ el('login-admin').onclick=async()=>{try{await auth.signInWithPopup(session,new auth.GoogleAuthProvider());}catch{el('access').textContent='登入未完成，請再試一次。';}};
+ el('logout-admin').onclick=()=>auth.signOut(session);
+ auth.onAuthStateChanged(session,async user=>{
+  if(ready){location.reload();return;}
+  el('logout-admin').hidden=!user;el('login-admin').hidden=!!user;
+  if(!user){el('access').textContent='請使用管理員帳號登入';return;}
+  try{
+   const claims=(await user.getIdTokenResult()).claims;
+   const provider=claims.firebase?.sign_in_provider;
+   if(claims.email!==adminEmail||claims.email_verified!==true||!(provider==='google.com'||(provider==='custom'&&claims.schooliam==='school3d-admin')))throw Error();
+   const snap=await fire.getDocFromServer(doc);
+   if(session.currentUser!==user)return;
+   revision=snap.data()?.revision||0;
+   el('access').textContent='管理者 · '+adminEmail;
+   ready=true;enable();
+   const loaded=revision&&openSaved(snap.data().snapshot);
+   say(revision?'雲端第 '+revision+' 版。'+(loaded?'已載入。':'目前顯示本機草稿，按「載入存檔」可還原雲端版。'):'尚未建立雲端存檔。');
+  }catch{el('access').textContent='無法開啟後台。請確認管理權限及網路後重新整理。';}
+ });
+}
+el('save-map').onclick=async()=>{
+ const snapshot=JSON.stringify(editor.read());
+ el('restore-map').disabled=true;
+ el('save-map').disabled=true;
+ try{
+  if(local){localStorage.setItem(backup,snapshot);say('已儲存本機互動圖 · '+new Date().toLocaleTimeString());return;}
+  const expected=revision,next=expected+1;
+  await api.runTransaction(db,async tx=>{
+   const prior=await tx.get(doc);
+   if((prior.data()?.revision||0)!==expected)throw Error('conflict');
+   tx.set(doc,{snapshot,revision:next,updatedBy:apiUser(),updatedAt:api.serverTimestamp()});
+  });
+  revision=next;say('已儲存雲端第 '+revision+' 版 · '+new Date().toLocaleTimeString());
+ }catch(e){say(e.message==='conflict'?'其他裝置已更新。請先匯出草稿，再載入最新存檔。':'儲存失敗，請檢查連線或匯出備份。');}
+ finally{el('save-map').disabled=false;el('restore-map').disabled=false;}
+};
+el('restore-map').onclick=async()=>{
+ try{
+  const data=local?{snapshot:localStorage.getItem(backup)}:(await api.getDocFromServer(doc)).data();
+  if(!data?.snapshot){say('尚無存檔');return;}
+  if(!confirm('載入存檔會取代本機目前的調整，繼續嗎？'))return;
+  editor.restore(JSON.parse(data.snapshot));revision=data.revision||0;say('已載入'+(local?'本機存檔':'雲端第 '+revision+' 版'));
+ }catch{say('無法載入，請確認存檔與網路。');}
+};
+el('export-map').onclick=()=>{
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(editor.read(),null,2)],{type:'application/json'}));
+ link.download='school3d-atlas-'+Date.now()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+el('import-map').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{if(file.size>64000)throw Error();editor.restore(JSON.parse(await file.text()));say('已匯入草稿，確認後請按「儲存互動圖」。');}
+ catch{say('校準檔格式不符，請選擇本頁匯出的 JSON。');}
+ e.target.value='';
+};
+let apiUser;
+import('./aerial-trees.js?v=admin1').then(async m=>{attach(await m.editorReady);await connect();}).catch(()=>{el('access').textContent='無法連線，請重新整理。';});
+

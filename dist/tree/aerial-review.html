@@ -1,14 +1,16 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大南國小｜空拍描圖校對</title>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大南國小｜校樹互動定位</title>
 <style>
 body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px}h1{font-size:21px;margin:0 auto 0 0}button{font:inherit;border:1px solid #b4c7bc;border-radius:8px;background:white;padding:7px 13px;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#145848;color:white}input{accent-color:#14765b;vertical-align:middle;max-width:40vw;width:200px}output{display:inline-block;width:48px}svg{display:block;width:100%;margin:auto;height:auto;border-radius:16px;overflow:hidden;background:#193c32}text{font:bold 29px system-ui;fill:#143d37;text-anchor:middle;paint-order:stroke;stroke:#fffceb;stroke-width:10;stroke-linejoin:round}p{margin:10px 14px;font-size:14px}label{white-space:nowrap}input[type=checkbox]{width:auto}
 #quick,#actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding:2px 12px;font-size:14px}#quick button,#actions button{padding:4px 8px}button:disabled{opacity:.45;cursor:default}svg{user-select:none}#summary{font-size:13px;flex-basis:100%;height:21px;white-space:nowrap;overflow:auto}nav{padding:4px 12px;gap:7px}
 #zoom-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 10px;background:#e2eddf}#zoom-bar button{padding:4px 10px}#zoom{width:140px}#map-pane{height:calc(100dvh - 66px);overflow:auto;display:flex;background:#e3e9dc;cursor:grab;overscroll-behavior-x:contain}#map-pane svg{flex:none;border-radius:0}#map-pane:active{cursor:grabbing}
 </style>
-<body><header><h1>大南國小　空拍俯視圖</h1>位置校對稿 · 08</header>
+<body><header><h1>校樹互動定位</h1><a href="../field.html">教師後台</a><span id="access">正在確認管理權限…</span><button hidden id="login-admin">Google 登入</button><button hidden id="logout-admin">登出</button></header>
+<main id="workspace" hidden>
+<nav style="background:#e2eddf"><button disabled id="save-map" style="background:#145848;color:white">儲存互動圖</button><button disabled id="restore-map">載入存檔</button><button id="export-map">匯出 JSON</button><button onclick="document.getElementById('import-map').click()">匯入 JSON</button><input type="file" accept=".json" id="import-map" hidden><small id="save-state" role="status"></small></nav>
 <nav><label>構圖 <select id="frame" style="font:inherit;padding:6px"><option>舊圖橫式</option><option>等比例橫式</option><option>原始方向</option></select></label><button data-a="0">空拍</button><button data-a="55">疊圖</button><button data-a="100">重繪</button><label>圖層 α <input id="alpha" type="range" value="36"><output id="pct"></output></label><label><input type="checkbox" id="names"> 地名</label></nav>
 <nav style="padding-top:0"><label><input type="checkbox" id="showTrees" checked> 校樹</label><label><input type="checkbox" id="treeNames"> 代表樹名</label><select id="pick" aria-label="選擇校樹" style="font:inherit;max-width:200px;padding:5px"><option value="">全部校樹</option></select><strong id="summary" role="status">讀取校樹…</strong></nav>
 <div id="quick"></div><div id="actions"><button id="undo" disabled>復原</button><button id="release" disabled>解除固定</button><span id="status" role="status"></span></div>
-<script type="module" src="./aerial-trees.js?v=6"></script>
+<script type="module" src="./atlas-admin.js"></script>
 <div id="zoom-bar"><button id="zoom-out" aria-label="縮小">−</button><input type="range" id="zoom" aria-label="地圖縮放" min="50" max="400" value="100"><button id="zoom-in" aria-label="放大">＋</button><output id="zoom-level">100%</output><button id="zoom-fit">顯示全圖</button><button id="zoom-wide">滿寬</button><small>拖空白處平移</small></div>
 <div id="map-pane" tabindex="0" aria-label="校園地圖"><svg viewBox="0 0 1460 1179" aria-label="依實際空拍位置描繪的校園空間">
 <defs>
@@ -50,7 +52,7 @@ body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{di
 </g>
 </g>
 <g id="labels"></g><g id="trees"></g></svg></div><script type="module" src="./aerial-zoom.js?v=2"></script>
-<p>黃圈可優先拖曳，橘圈已固定。按 Esc 取消拖動。校準僅存本機瀏覽器，與同站 GPS 校準頁共用。</p><p>樹冠符號越大，碳儲量越高（kg CO₂e），灰色為缺值。點樹看數據，重疊時請從選單選樹。</p><p id="note"></p>
+<p>黃圈可優先拖曳，橘圈已固定。按 Esc 取消拖動。拖曳自動保留本機草稿，與同站 GPS 校準頁共用。按「儲存互動圖」保存基準樹、構圖和圖層設定。</p><p>樹冠符號越大，碳儲量越高（kg CO₂e），灰色為缺值。點樹看數據，重疊時請從選單選樹。</p><p id="note"></p>
 <script>
 const locations=[
  [721,615,'操場'],[454,662,'綜合球場'],[746,220,'2F 視聽大樓','1F 幼兒園'],
@@ -74,7 +76,7 @@ const el=id=>document.getElementById(id);
 el('frame').onchange=layout;layout();
 function update(){const n=+el('alpha').value;el('drawing').setAttribute('opacity',n/100);el('pct').value=n+'%';el('labels').style.display=n&&el('names').checked?'':'none';document.querySelectorAll('button[data-a]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===n))}
 document.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>{el('alpha').value=b.dataset.a;update()});el('alpha').oninput=el('names').onchange=update;update();
-</script><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.110 ｜ 最後修改：2026/12/14 14:35（臺灣時間）</footer><!-- project-version:end -->
+</script></main><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.111 ｜ 最後修改：2026/12/14 14:43（臺灣時間）</footer><!-- project-version:end -->
 </body></html>
 
 

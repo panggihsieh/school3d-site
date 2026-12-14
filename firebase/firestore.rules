@@ -91,6 +91,19 @@ service cloud.firestore {
         allow update, delete: if false;
       }
     }
+    match /treeAtlas/aerial20261214 {
+      allow get: if admin();
+      allow create: if validAtlas() && request.resource.data.revision == 1;
+      allow update: if validAtlas() && request.resource.data.revision == resource.data.revision + 1;
+      function validAtlas() { return admin()
+        && request.resource.data.keys().hasOnly(['snapshot','revision','updatedAt','updatedBy'])
+        && request.resource.data.snapshot is string
+        && request.resource.data.snapshot.size() <= 64000
+        && request.resource.data.revision is int
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      }
+    }
     match /treeMapPositions/{treeId} {
       allow read: if true;
       allow create, update: if notebookTeacher()

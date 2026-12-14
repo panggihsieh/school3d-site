@@ -1,3 +1,4 @@
+import {validateView} from './atlas-view.js';
 import {loadPlants} from './tree-source.js';
 import {fitTrees} from './calibration.js';
 const get=id=>document.getElementById(id);
@@ -138,6 +139,17 @@ async function init(){
  }
  for(const id of ['frame','showTrees','treeNames','pick'])get(id).addEventListener('change',()=>{if(id==='pick'||(id==='treeNames'&&get(id).checked))get('showTrees').checked=true;render();});
  render();
+ return {
+  hasDraft:()=>controls.length>0,
+  read:()=>({image:'campus-aerial-20261214',anchors:controls.map(({id,x,y})=>({id,x,y})),frame:get('frame').selectedIndex,alpha:+get('alpha').value,names:get('names').checked,showTrees:get('showTrees').checked,treeNames:get('treeNames').checked}),
+  restore(v){
+   const next=validateView(v,valid);
+   picker.value='';get('frame').selectedIndex=v.frame;get('alpha').value=v.alpha;
+   for(const id of ['names','showTrees','treeNames'])get(id).checked=v[id];
+   get('frame').dispatchEvent(new Event('change'));
+   get('alpha').dispatchEvent(new Event('input'));
+   commit(next);
+  }
+ };
 }
-init().catch(()=>{summary.textContent='校樹資料載入失敗，請重新整理。';});
-
+export const editorReady=init();

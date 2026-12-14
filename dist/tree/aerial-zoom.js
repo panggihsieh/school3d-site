@@ -4,6 +4,8 @@ const slider=document.getElementById('zoom');
 const frame=document.getElementById('frame');
 let zoom=1,pan=null;
 function resize(value,reset=false){
+ if(!pane.clientWidth)return;
+ reset=reset||!map.clientWidth;
  const x=(pane.scrollLeft+pane.clientWidth/2)/map.clientWidth;
  const y=(pane.scrollTop+pane.clientHeight/2)/map.clientHeight;
  zoom=Math.min(4,Math.max(.5,value));
