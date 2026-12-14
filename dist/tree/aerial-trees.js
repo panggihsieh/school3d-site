@@ -32,17 +32,17 @@ async function init(){
  for(const t of rows)picker.add(new Option(t.label+' '+t.species,t.id));
  function render(){
   layer.replaceChildren();
-  const mode=get('frame').selectedIndex,k=mode===0?737.4/1175:1;
-  const [w,h]=mode===2?[1460,1179]:[1179,1175*k];
+  const mode=get('frame').selectedIndex,k=mode===0?740/1305:1;
+  const [w,h]=mode===2?[1460,1179]:[1020,1305*k];
   const visible=rows.map(t=>{
    const [a,b]=t.xy;
-   return {...t,x:mode===2?a:1179-b,y:mode===2?b:(a-285)*k};
+   return {...t,x:mode===2?a:w-b,y:mode===2?b:(a-155)*k};
   }).filter(t=>t.x>=0&&t.x<=w&&t.y>=0&&t.y<=h);
   const chosen=rows.find(t=>t.id===picker.value);
   const active=visible.find(t=>t.id===picker.value);
   summary.textContent=chosen?chosen.label+' '+chosen.species+' · '+amount(chosen)+' · '+chosen.latitude+', '+chosen.longitude+(!active?'（圖外，請切換原始方向）':''):
    (fit?'依 '+controls.length+' 棵基準樹校準':'GPS 粗估 · 尚未校準')+' ｜ 圖內 '+visible.length+' / '+rows.length+' 棵';
-  if(!get('showTrees').checked)return;
+  if(!get('showTrees').checked){summary.textContent='校樹圖層已隱藏';return;}
   const occupied=[];
   const pick=t=>{picker.value=t.id;render();};
   const ordered=visible.sort((a,b)=>(b.sourceStockCO2e||0)-(a.sourceStockCO2e||0));
@@ -71,7 +71,7 @@ async function init(){
    g.onclick=()=>pick(t);
   }
  }
- for(const id of ['frame','showTrees','treeNames','pick'])get(id).addEventListener('change',()=>{if(id==='pick')get('showTrees').checked=true;render();});
+ for(const id of ['frame','showTrees','treeNames','pick'])get(id).addEventListener('change',()=>{if(id==='pick'||(id==='treeNames'&&get(id).checked))get('showTrees').checked=true;render();});
  render();
 }
 init().catch(()=>{summary.textContent='校樹資料載入失敗，請重新整理。';});
