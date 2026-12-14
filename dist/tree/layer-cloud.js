@@ -1,6 +1,6 @@
 import {firebaseConfig} from '../firebase-config.js';
 import {isAtlasAdmin} from '../admin-auth.js?v=atlas1';
-import {endpoint,isPreview,pollLayers,readPublication,validatePublication} from './layer-feed.js?v=1';
+import {endpoint,isPreview,pollLayers,readPublication,validatePublication} from './layer-feed.js?v=2';
 import {DEFAULT_SHARED_SETTINGS} from './layer-published-default.js?v=2';
 export function fingerprint(value){
  const sort=v=>Array.isArray(v)?v.map(sort):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,sort(v[k])])):v;
@@ -77,7 +77,9 @@ export async function connectLayerCloud(adapter){
   if(!user||revision===null||busy||revision!==latest?.revision)return;
   busy=true;update();say('正在發布到全站…');
   try{
-   const settings=normalize(adapter.read()),token=await user.getIdToken();
+   const settings=normalize(adapter.read());
+   if(adapter.beforePublish&&!adapter.beforePublish(settings)){say('已取消發布，保留本機調整。');return;}
+   const token=await user.getIdToken();
    const response=await fetch(endpoint,{method:'POST',credentials:'omit',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({expectedRevision:revision,settings}),signal:AbortSignal.timeout(20000)});
    const data=await response.json();
    if(!response.ok)throw Error(data.error||'全站發布失敗');

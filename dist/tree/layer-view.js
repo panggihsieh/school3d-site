@@ -1,10 +1,9 @@
-import {readPublication,pollLayers,isPreview} from './layer-feed.js?v=1';
-import {createRenderer,loadImages,treeRadius,offset,W,H} from './layer-renderer.js?v=1';
+import {readPublication,pollLayers,isPreview} from './layer-feed.js?v=2';
+import {createRenderer,loadImages,W,H} from './layer-renderer.js?v=2';
 import {stationBoxes} from './station-editor.js?v=2';
 
-// Trim only unused margins. The editor, tree protection and pins all use
-// the same source pixels, even when the boundary extends beyond the photo.
-export function viewBounds(settings,trees){
+// Changing a crown radius or a warning threshold must not move the map.
+export function viewBounds(settings){
  if(!settings.visibility.showMask)return {x:0,y:0,width:W,height:H};
  let left=W,top=H,right=0,bottom=0;
  function include(x,y,rx=0,ry=rx){
@@ -12,9 +11,6 @@ export function viewBounds(settings,trees){
   top=Math.min(top,y-ry);bottom=Math.max(bottom,y+ry);
  }
  for(const segment of settings.boundarySegments)for(const [x,y] of segment)include(x,y);
- if(settings.protectTrees)for(const tree of trees){
-  include(tree.px+offset,tree.py+offset,treeRadius(tree,settings)+48);
- }
  if(settings.visibility.showStations)for(const p of settings.stationState.points)include(p.x,p.y,80,48);
  const x=Math.max(0,Math.floor(left)-32),y=Math.max(0,Math.floor(top)-32);
  const width=Math.min(W,Math.ceil(right)+32)-x,height=Math.min(H,Math.ceil(bottom)+32)-y;
@@ -78,7 +74,7 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null}
  }
  function render(next){
   const settings=next.settings;
-  view=viewBounds(settings,data.trees);
+  view=viewBounds(settings);
   const renderer=createRenderer(data.trees);
   renderer.render(images,settings);
   canvas.width=view.width;canvas.height=view.height;

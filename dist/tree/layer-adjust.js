@@ -1,5 +1,5 @@
-import {connectLayerCloud,fingerprint} from './layer-cloud.js?v=2';
-import {W,H,PAD,offset,treeRadius,createRenderer,loadImages} from './layer-renderer.js?v=1';
+import {connectLayerCloud,fingerprint} from './layer-cloud.js?v=3';
+import {W,H,PAD,offset,TREE_MARGIN,treeRadius,treeCoverage,createRenderer,loadImages,boundarySvg} from './layer-renderer.js?v=2';
 import {createStationEditor} from './station-editor.js?v=2';
 import {STATIONS} from './station-data.js?v=1';
 import {STATE_KEY,validateSettings} from './layer-state.js?v=3';
@@ -21,8 +21,15 @@ for(const t of DATA.trees){const option=document.createElement('option');option.
 for(const [name,color] of Object.entries(DATA.palette)){const s=document.createElement('span');const d=document.createElement('i');d.className='dot';d.style.background=color;s.append(d,document.createTextNode(name));$('legend').append(s)}
 function settings(){return {stationState:stationEditor.getState(),schemaVersion:1,canvas:[W,H],locked:boundaryLocked,visibility:Object.fromEntries(['showTrees','showStations','showColors','showMask'].map(id=>[id,$(id).checked])),size:+$('size').value,minimum:+$('minimum').value,feather:+$('feather').value,individual:{...individual},boundarySegments:boundary.getSegments(),protectTrees:$('protectTrees').checked,smoothHandles:$('smoothHandles').checked}}
 function radius(t){return treeRadius(t,{minimum:+$('minimum').value,size:+$('size').value,individual})}
+function coverageMessage(state,coverage){
+ if(!state.visibility.showMask)return '邊界遮罩已關閉，顯示完整底圖。';
+ if(!coverage)return '沿青線裁切，已關閉樹冠餘裕檢查。';
+ const {clipped,near}=coverage;
+ if(clipped.length)return `青線會切到 ${clipped.length} 棵樹冠（${clipped.slice(0,5).join('、')}${clipped.length>5?'…':''}）。請調整邊界或縮小樹冠範圍。`;
+ return '樹冠全數在青線內。'+(near.length?`${near.length} 棵餘裕不足 ${TREE_MARGIN} px。`:`每棵至少保留 ${TREE_MARGIN} px。`);
+}
 function schedule(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;render()})}
-function render(){
+function render({highlight=true}={}){
  if(!images.base||!images.aerial)return;
  stationEditor.setEnabled($('editStations').checked&&$('showStations').checked);updateStationControls();
  const selection=boundary.getSelection();$('node-status').textContent=selection.adding?'新增模式：請點選曲線上的位置。':`共 ${selection.count} 個節點｜${selection.active<0?'請點選白色節點':`已選第 ${selection.active+1} 點`}`;$('splitBoundaryPoint').disabled=boundaryLocked||selection.active<0;$('deleteBoundaryPoint').disabled=boundaryLocked||selection.active<0||selection.count<=3;$('smoothBoundaryPoint').disabled=boundaryLocked||selection.active<0;
@@ -31,16 +38,29 @@ function render(){
  $('dirty-note').textContent=current===publishedFingerprint?'目前畫面與全站第 '+publishedRevision+' 版一致。':
   current===savedFingerprint?'草稿已存在此裝置，尚未發布到全站。':'目前變更尚未儲存。';
  $('sizeValue').value=state.size.toFixed(1)+' 倍';$('minimumValue').value=state.minimum+' px';$('featherValue').value=state.feather+'%';$('individualValue').value=(+$('individual').value).toFixed(1)+' 倍';
- const {protectedOutside,maxExtent}=renderer.render(images,state,{checkCoverage:true});
+ renderer.render(images,state);
+ const coverage=treeCoverage(ctx,DATA.trees,state);
  if(state.visibility.showStations)stationEditor.draw(merged.getContext('2d'));
- ctx.fillStyle='#fffdf8';ctx.fillRect(0,0,W,H);ctx.drawImage(merged,0,0);if($('tree').value){const t=DATA.trees.find(t=>t.id===$('tree').value);ctx.beginPath();ctx.arc(t.px+offset,t.py+offset,radius(t)+3,0,2*Math.PI);ctx.strokeStyle='#eeac1c';ctx.lineWidth=2;ctx.stroke()}
- $('curve-note').textContent=protectedOutside?`有 ${protectedOutside} 棵校樹的保護範圍超出青線，實際遮罩已保留該區。若要完全依青線裁切，解鎖後關閉校樹保護；可能切到校樹。`:'白點為節點、橘點為控制棒。曲線修改會即時套用遮罩，請按儲存保留；可增刪節點或平滑控制棒。';
- $('status').textContent='127 棵校樹 · 15 個站點｜'+(maxExtent>0?'部分保留範圍接近畫布邊緣，請降低倍率。':($('protectTrees').checked?'校樹範圍含 48 px 遮罩餘裕。':'已關閉校樹保護；編輯邊界可能裁切校樹。'));
+ ctx.fillStyle='#fffdf8';ctx.fillRect(0,0,W,H);ctx.drawImage(merged,0,0);
+ if(highlight&&$('tree').value){
+  const t=DATA.trees.find(t=>t.id===$('tree').value);
+  ctx.save();
+  if(state.visibility.showMask)ctx.clip(new Path2D(boundary.getPath()));
+  ctx.beginPath();ctx.arc(t.px+offset,t.py+offset,radius(t)+3,0,2*Math.PI);
+  ctx.strokeStyle='#eeac1c';ctx.lineWidth=2;ctx.stroke();ctx.restore();
+ }
+ const message=coverageMessage(state,coverage);
+ $('curve-note').textContent=coverage?.near.length?`餘裕不足 ${TREE_MARGIN} px 的校樹有 ${coverage.near.join('、')}。`:'白點是節點，橘點是控制把手。調整曲線可即時預覽裁切範圍。';
+ $('status').textContent=`${DATA.trees.length} 棵校樹 · ${STATIONS.length} 個站點｜`+message;
+ $('coverage-warning').hidden=!coverage?.clipped.length;
+ $('coverage-warning').textContent=coverage?.clipped.length?message:'';
 }
 for(const id of ['size','minimum','feather','showTrees','showStations','showColors','showMask'])$(id).addEventListener('input',schedule);
 $('tree').onchange=()=>{$('individual').disabled=!$('tree').value;$('individual').value=individual[$('tree').value]||1;schedule()};$('individual').oninput=()=>{individual[$('tree').value]=+$('individual').value;schedule()};
 function download(url,name){const a=document.createElement('a');a.href=url;a.download=name;a.click()}
-$('export').onclick=()=>{render();download(map.toDataURL('image/png'),'campus-adjusted-preview.png')};$('exportTrees').onclick=()=>{render();download(layer.toDataURL('image/png'),'original-tree-layer-adjusted.png')};$('save').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(settings(),null,2)],{type:'application/json'}));download(url,'tree-layer-settings.json');setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('export').onclick=()=>{render({highlight:false});download(map.toDataURL('image/png'),'campus-adjusted-preview.png');schedule()};
+$('exportTrees').onclick=()=>{render();download(layer.toDataURL('image/png'),'original-tree-layer-adjusted.png')};
+$('save').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(settings(),null,2)],{type:'application/json'}));download(url,'tree-layer-settings.json');setTimeout(()=>URL.revokeObjectURL(url),1000)};
 $('reset').onclick=()=>{$('size').value=3;$('minimum').value=30;$('feather').value=28;for(const k of Object.keys(individual))delete individual[k];$('individual').value=1;schedule()};
 loadImages(DATA).then(loaded=>{Object.assign(images,loaded);render();}).catch(()=>{$('status').textContent='圖層載入失敗，請重新開啟此 HTML。'});
 window.previewReady=()=>Object.keys(images).length===2;
@@ -49,8 +69,7 @@ $('editBoundary').onchange=()=>{if($('editBoundary').checked){$('editStations').
 $('protectTrees').onchange=schedule;
 $('undoBoundary').onclick=()=>boundary.undo();$('resetBoundary').onclick=()=>boundary.reset();
 $('exportBoundary').onclick=()=>{
- const guard=$('protectTrees').checked?DATA.trees.map(t=>`<circle cx="${t.px+offset}" cy="${t.py+offset}" r="${radius(t)+48}"/>`).join(''):'';
- const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><title>可編輯校園邊界遮罩（待現勘）</title><desc>修改 defs 中 boundary-curve 的貝茲節點。校樹保護圈為獨立群組，可於向量編輯器另行編輯。</desc><defs><path id="boundary-curve" d="${boundary.getPath()}"/><mask id="outside-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}" style="mask-type:luminance"><rect width="${W}" height="${H}" fill="white"/><use href="#boundary-curve" fill="black"/><g id="tree-safety" fill="black">${guard}</g></mask></defs><rect id="outside-cover" width="${W}" height="${H}" fill="#fffdf8" mask="url(#outside-mask)"/><use id="boundary-outline" href="#boundary-curve" fill="none" stroke="#007d92" stroke-width="3"/></svg>`;
+ const svg=boundarySvg(boundary.getSegments());
  const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));download(url,'editable-campus-boundary.svg');setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 
@@ -136,6 +155,10 @@ updateStationControls();
 const initialSettingsFingerprint=fingerprint(settings());
 connectLayerCloud({
  read:settings,validate:raw=>validateSettings(raw,new Set(DATA.trees.map(t=>t.id)),W,H,STATIONS),
+ beforePublish(state){
+  const coverage=treeCoverage(ctx,DATA.trees,state);
+  return !coverage?.clipped.length||confirm(coverageMessage(state,coverage)+'仍要發布這個裁切結果嗎？');
+ },
  remember:rememberPublication,
  initial:initialSettingsFingerprint,
  restored:savedFingerprint?restored:null
