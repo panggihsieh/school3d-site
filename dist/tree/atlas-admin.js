@@ -18,7 +18,7 @@ function enable(){
  el('restore-map').disabled=false;
 }
 async function loadMap(){
- const {editorReady}=await import('./aerial-trees.js?v=admin7');
+ const {editorReady}=await import('./aerial-trees.js?v=wall-strip-20261214');
  return editorReady;
 }
 function openSaved(snapshot){

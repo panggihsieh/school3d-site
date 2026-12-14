@@ -1,3 +1,4 @@
+import {projectAtlasPoint} from './atlas-frame.js?v=wall-strip-20261214';
 const get=id=>document.getElementById(id);
 export function showLesson({plants},drawLabels,svg){
  const {points,frame,alpha,names}=JSON.parse(atob(location.hash.slice(6)));
@@ -20,7 +21,7 @@ export function showLesson({plants},drawLabels,svg){
  opacity.value=alpha;buildings.checked=names===true;
  opacity.dispatchEvent(new Event('input'));
  function project(m){
-  return trees.map(t=>({...t,x:m===2?t.a:1020-t.b,y:m===2?t.b:(t.a-155)*(m===0?740/1305:1)}));
+  return trees.map(t=>({...t,...projectAtlasPoint(t.a,t.b,m)}));
  }
  const inside=t=>t.a>=0&&t.a<=1460&&t.b>=0&&t.b<=1179;
  const useFull=frame!==2&&project(frame).some(t=>inside(t)&&(t.x<0||t.y<0));

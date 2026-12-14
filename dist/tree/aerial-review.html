@@ -10,10 +10,10 @@ body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{di
 <a id="student-link" hidden target="_blank" rel="noopener">預覽學生地圖</a>
 <button id="copy-lesson" hidden>複製學生連結</button><small id="lesson-state" role="status"></small></nav>
 <nav style="background:#e2eddf"><button disabled id="save-map" style="background:#145848;color:white">儲存互動圖</button><button disabled id="restore-map">載入存檔</button><button id="export-map">匯出 JSON</button><button onclick="document.getElementById('import-map').click()">匯入 JSON</button><input type="file" accept=".json" id="import-map" hidden><small id="save-state" role="status"></small></nav>
-<nav><label>構圖 <select id="frame" style="font:inherit;padding:6px"><option>舊圖橫式</option><option>等比例橫式</option><option>原始方向</option></select></label><button data-a="0">空拍</button><button data-a="55">疊圖</button><button data-a="100">重繪</button><label>圖層 α <input id="alpha" type="range" value="36"><output id="pct"></output></label><label><input type="checkbox" id="names"> 地名</label></nav>
+<nav><label>構圖 <select id="frame" style="font:inherit;padding:6px"><option>橫式全寬</option><option>等比例橫式（含圍牆邊）</option><option>原始方向</option></select></label><button data-a="0">空拍</button><button data-a="55">疊圖</button><button data-a="100">重繪</button><label>圖層 α <input id="alpha" type="range" value="36"><output id="pct"></output></label><label><input type="checkbox" id="names"> 地名</label></nav>
 <nav style="padding-top:0"><label><input type="checkbox" id="showTrees" checked> 校樹</label><label><input type="checkbox" id="treeNames"> 全部樹名</label><select id="pick" aria-label="選擇校樹" style="font:inherit;max-width:200px;padding:5px"><option value="">全部校樹</option></select><strong id="summary" role="status">讀取校樹…</strong></nav>
 <div id="quick"></div><div id="actions"><button id="undo" disabled>復原</button><button id="release" disabled>解除固定</button><span id="status" role="status"></span></div>
-<script type="module" src="./atlas-admin.js?v=11"></script>
+<script type="module" src="./atlas-admin.js?v=wall-strip-20261214"></script>
 <div id="legend" class="families"></div><div id="zoom-bar"><button id="lock-map">鎖定</button><button id="zoom-out" aria-label="縮小">−</button><input type="range" id="zoom" aria-label="地圖縮放" min="50" max="400" value="100"><button id="zoom-in" aria-label="放大">＋</button><output id="zoom-level">100%</output><button id="zoom-fit">顯示全圖</button><button id="zoom-wide">滿寬</button><small>單點查看，雙點保留或取消樹名，拖空白處平移</small></div>
 <div id="map-pane" tabindex="0" aria-label="校園地圖"><svg viewBox="0 0 1460 1179" aria-label="依實際空拍位置描繪的校園空間">
 <defs>
@@ -59,7 +59,8 @@ body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{di
 <nav><strong id="selected-count"></strong><label>列印版面 <select id="print-type"><option value="map">1 · 圖上顯示樹名</option><option value="index">2 · 圖上編號，下方列樹名</option></select></label><button id="preview">列印預覽</button></nav>
 <nav><input id="find-tree" type="search" placeholder="搜尋樹號、樹名或科別" aria-label="搜尋校樹"><button id="select-trees">全選搜尋結果</button><button id="clear-trees">取消選取結果</button></nav>
 <p>點選下方樹木可切換圖上樹名，深色為已選。只列印已選且位於圖內的校樹。</p><div id="tree-list"></div></section><p>黃圈可優先拖曳，橘圈已固定。按 Esc 取消拖動。拖曳自動保留本機草稿，與同站 GPS 校準頁共用。按「儲存互動圖」保存基準樹、構圖和圖層設定。</p><p>樹冠符號越大，碳儲量越高（kg CO₂e），顏色依科別分組。單點查看編號和樹名，點另一棵時會隱藏上一棵的暫時標籤。雙點保留樹名，再雙點取消保留。只有保留的樹木會納入列印和學生連結，重疊時請從選單選樹。</p><p id="note"></p>
-<script>
+<script type="module">
+import {atlasFrame} from './atlas-frame.js?v=wall-strip-20261214';
 const locations=[
  [721,615,'操場'],[454,662,'綜合球場'],[746,220,'2F 視聽大樓','1F 幼兒園'],
  [982,223,'2F 圖書館'],[1190,191,'鼓隊練習室'],[956,798,'東邊校舍'],[970,611,'辦公室'],
@@ -67,7 +68,7 @@ const locations=[
 ];
 function layout(){
  const mode=el('frame').selectedIndex,svg=document.querySelector('svg');
- const w=mode===2?1460:1020,h=mode===0?740:mode===1?1305:1179,k=h/1305;
+ const {width:w,height:h,scale:k}=atlasFrame(mode);
  svg.setAttribute('viewBox','0 0 '+w+' '+h);
  el('scene').setAttribute('transform',mode===2?'':'matrix(0 '+k+' -1 0 '+w+' '+(-155*k)+')');
  el('labels').innerHTML=locations.map(([a,b,label,second])=>{
@@ -75,14 +76,14 @@ function layout(){
  const wide=Math.max(label.length,second?.length||0)*25+28;
  return '<g transform="translate('+x+' '+y+')"><rect x="'+(-wide/2)+'" y="'+(second?-33:-20)+'" width="'+wide+'" height="'+(second?66:40)+'" rx="17" fill="#fffae9" stroke="#77684d" stroke-width="1.5"/><text style="stroke:none;font-size:24px" y="'+(second?-5:8)+'">'+label+'</text>'+(second?'<text style="stroke:none;font-size:24px" y="23">'+second+'</text>':'')+'</g>';
  }).join('')+(mode===0?'<g transform="translate(12 14) scale(.82)"><rect width="272" height="88" rx="40" fill="#fffdf3" opacity=".95"/><text x="136" y="39" style="font-size:34px">大南國小</text><text x="136" y="70" style="font-size:22px;letter-spacing:4px">校園俯覽圖</text></g><g transform="translate(956 64)"><circle r="45" fill="#fffdf3"/><path d="M-28 22L-5 -12L-1 1L24 -18L30 -10L5 8L16 15Z" fill="#185744"/><text x="0" y="-18" style="font-size:18px">北</text></g>':'');
- el('note').textContent=['橫式取景保留後方林地，縱向壓縮以容納校區。北向依舊圖朝前門示意，不供量測。','順時針轉 90°，保留空拍比例，裁去校外民宅。','保留原始方向及比例。'][mode]+' 建物名稱待核對，樹冠大小非實測，位置待現場核對。';
+ el('note').textContent=['橫式取景恢復原圖圍牆邊，縱向壓縮以容納校區。北向依舊圖朝前門示意，不供量測。','順時針轉 90°，保留空拍比例與原圖完整橫向範圍（含圍牆邊）。','保留原始方向及比例。'][mode]+' 建物名稱待核對，樹冠大小非實測，位置待現場核對。';
 }
 
 const el=id=>document.getElementById(id);
 el('frame').onchange=layout;layout();
 function update(){const n=+el('alpha').value;el('drawing').setAttribute('opacity',n/100);el('pct').value=n+'%';el('labels').style.display=n&&el('names').checked?'':'none';document.querySelectorAll('button[data-a]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===n))}
 document.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>{el('alpha').value=b.dataset.a;update()});el('alpha').oninput=el('names').onchange=update;update();
-</script></main><section id="paper" hidden><nav><button id="back-map">回到地圖</button><button id="print-now">列印地圖</button></nav><h2>大南國小｜校樹分布圖</h2><p id="paper-info"></p><div id="paper-map"></div><div id="paper-legend" class="families"></div><div id="paper-index"></div></section><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.129 ｜ 最後修改：2026/12/14 20:31（臺灣時間）</footer><!-- project-version:end -->
+</script></main><section id="paper" hidden><nav><button id="back-map">回到地圖</button><button id="print-now">列印地圖</button></nav><h2>大南國小｜校樹分布圖</h2><p id="paper-info"></p><div id="paper-map"></div><div id="paper-legend" class="families"></div><div id="paper-index"></div></section><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.130 ｜ 最後修改：2026/12/14 20:45（臺灣時間）</footer><!-- project-version:end -->
 </body></html>
 
 

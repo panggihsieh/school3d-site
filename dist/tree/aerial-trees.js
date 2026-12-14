@@ -1,3 +1,4 @@
+import {atlasFrame,projectAtlasPoint} from './atlas-frame.js?v=wall-strip-20261214';
 import {color,group,family,palette,slots} from './atlas-labels.js?v=4';
 import {validateView} from './atlas-view.js?v=4';
 import {loadPlants} from './tree-source.js';
@@ -14,7 +15,7 @@ const short=p=>p.species.split('/')[0];
 const amount=p=>Number.isFinite(p.sourceStockCO2e)?p.sourceStockCO2e.toLocaleString('zh-TW')+' kg CO₂e':'碳儲量待補';
 async function init(){
  if(location.hash.startsWith('#find=')){
-  const {showLesson}=await import('./atlas-lesson.js');
+  const {showLesson}=await import('./atlas-lesson.js?v=wall-strip-20261214');
   return showLesson(await loadPlants(),drawLabels,svg);
  }
  const {plants}=await loadPlants();
@@ -204,11 +205,11 @@ async function init(){
   get('release').disabled=!controls.some(p=>p.id===picker.value);
   get('status').textContent=notice||(controls.length===0?'拖曳樹冠，放開即固定':controls.length===1?'已平移，請再拖另一棵較遠的樹':fit?'已依 '+controls.length+' 棵基準樹對位':'基準樹過近，請改選較遠的樹');
   updateLabels();layer.replaceChildren();
-  const mode=get('frame').selectedIndex,k=mode===0?740/1305:1;
-  const [w,h]=mode===2?[1460,1179]:[1020,1305*k];
+  const mode=get('frame').selectedIndex;
+  const {width:w,height:h}=atlasFrame(mode);
   const visible=rows.map(t=>{
    const [a,b]=t.xy;
-   return {...t,x:mode===2?a:w-b,y:mode===2?b:(a-155)*k};
+   return {...t,...projectAtlasPoint(a,b,mode)};
   }).filter(t=>t.x>=0&&t.x<=w&&t.y>=0&&t.y<=h);
   const chosen=rows.find(t=>t.id===picker.value);
   const active=visible.find(t=>t.id===picker.value);
