@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="1179" viewBox="0 0 1460 1179" role="img" aria-labelledby="title description">
+<title id="title">大南國小｜校園空拍重繪圖</title>
+<desc id="description">依圖層① campus-aerial-20261214.jpg 原始像素描繪。台 3 線在右側，綜合球場在操場左側。植被為可見樹叢，遮蔽處為推估。校樹清冊及地名另行疊加。</desc>
+<style>
+  /* The verification view strokes the very same edges used in the filled drawing. */
+  #outline:target .surface { display:none }
+  #outline:target .edge { fill:none;stroke:#7ffff7;stroke-width:2.4;stroke-opacity:1 }
+  #outline:target .paint { fill:none;stroke:#fff3a4;stroke-width:2.1 }
+  #outline:target #front-crossings { stroke-width:4.7 }
+  #outline:target .vegetation { fill:none;stroke:#c6ff89;stroke-width:1.8;stroke-dasharray:6 5 }
+  #outline:target .anchor { fill:none;stroke:#ffbe53;stroke-width:2.8 }
+</style>
+<defs>
+  <linearGradient id="turf" x2="1" y2=".3">
+    <stop stop-color="#7dab66"/><stop offset=".46" stop-color="#a7c774"/><stop offset="1" stop-color="#98bb65"/>
+  </linearGradient>
+  <linearGradient id="apron" x1="0" y1="0" x2=".86" y2=".6">
+    <stop stop-color="#a3ad9e"/><stop offset="1" stop-color="#d2c9af"/>
+  </linearGradient>
+  <linearGradient id="wood" x1="0" y1="0" x2=".9" y2=".8">
+    <stop stop-color="#376751"/><stop offset=".65" stop-color="#477755"/><stop offset="1" stop-color="#5e8952"/>
+  </linearGradient>
+  <pattern id="forest" width="151" height="137" patternUnits="userSpaceOnUse" patternTransform="rotate(21)">
+    <path fill="#2c624b" opacity=".72" d="M11 32Q12 18 30 20Q29 9 47 11Q68 11 68 31Q84 49 56 58Q44 77 28 63Q0 65 11 32ZM100 113Q88 88 106 81Q122 68 134 87Q155 101 139 116Q119 135 100 113Z"/>
+    <path fill="#699050" opacity=".76" d="M13 27Q14 14 28 14Q33 3 47 6Q64 6 65 24Q51 15 43 28Q26 20 18 43Q7 41 13 27ZM64 74Q60 56 79 55Q100 47 103 68Q105 87 89 85Q75 97 64 74ZM17 117Q5 89 31 89Q41 74 59 87Q78 101 67 121Q56 103 44 111Q26 101 17 117Z"/>
+    <path fill="#8fac62" opacity=".36" d="M107 38Q87 16 108 11Q126 7 141 20Q136 37 122 30ZM23 29Q18 17 30 17Q47 3 54 17Q38 15 36 24ZM95 115Q89 94 106 84Q118 78 123 89Q107 90 95 115Z"/>
+  </pattern>
+  <pattern id="crown" width="76" height="88" patternUnits="userSpaceOnUse" patternTransform="rotate(25)">
+    <rect width="76" height="88" fill="#47774a"/>
+    <path fill="#64954e" d="M0 0H53Q61 20 43 25Q19 58 0 34ZM76 8V70Q55 55 57 41Q45 14 76 8ZM15 88Q-4 59 21 52Q36 36 50 57Q78 75 53 88Z"/>
+    <path fill="#95b95f" d="M9 5H40Q35 24 14 19ZM76 34V58Q52 46 76 34M23 80Q16 63 34 58Q52 57 52 74Z"/>
+  </pattern>
+  <pattern id="pv" width="8" height="14" patternUnits="userSpaceOnUse" patternTransform="translate(939 401) rotate(3)">
+    <rect width="8" height="14" fill="#395b7b" stroke="#98b8c7" stroke-width=".9"/>
+  </pattern>
+  <pattern id="pv-wing" width="9.5" height="9.8" patternUnits="userSpaceOnUse" patternTransform="translate(1185 319) rotate(27.5)">
+    <rect width="9.5" height="9.8" fill="#3f5f7d" stroke="#b0c9d2" stroke-width="1.1"/>
+  </pattern>
+  <pattern id="pv-court" width="8.2" height="7.2" patternUnits="userSpaceOnUse" patternTransform="translate(699 150) rotate(1)">
+    <rect width="8.2" height="7.2" fill="#47657e" stroke="#c4d5d6" stroke-width=".95"/>
+  </pattern>
+  <pattern id="pavers" width="17" height="17" patternUnits="userSpaceOnUse" patternTransform="rotate(5)">
+    <rect width="17" height="17" fill="#ceb9a0" stroke="#bba88f"/>
+  </pattern>
+</defs>
+<!-- The registration origin is the top left of the unrotated photo. -->
+<g id="outline" stroke-linejoin="round" stroke-linecap="round">
+  <g id="surroundings" class="surface">
+    <rect width="1460" height="1179" fill="url(#wood)"/>
+    <path fill="#265844" opacity=".75" d="M0 58Q52 129 165 110T324 177Q401 237 555 198L521 253Q471 313 429 291T283 327Q198 412 130 365T0 377Z M0 585Q97 455 235 532T409 571L332 682Q208 617 139 711L0 774Z M484 0H841Q791 66 702 46T586 98Q497 158 413 82Z"/>
+    <path fill="#65964f" opacity=".66" d="M0 0H111Q70 51 171 71T369 160Q187 105 112 114T0 65Z M0 387Q121 349 187 405T346 392L388 431Q350 473 281 449T139 488T0 491Z M0 821Q54 781 80 813T214 756L198 842L86 937L0 963Z"/>
+    <rect width="1460" height="1179" fill="url(#forest)" opacity=".66"/>
+    <!-- 左下方農地及校外巷道 -->
+    <path fill="#899562" d="M29 1045L147 877L290 871L362 860L522 923L612 967L565 1093L323 1131L0 1120Z"/>
+    <path fill="#9fa970" d="M30 1062L149 879L197 875L61 1097ZM118 1104L278 877L308 882L178 1100ZM220 1098L365 868L401 888L270 1101ZM305 1103L454 897L493 914L373 1108ZM411 1105L545 939L581 956L474 1126Z"/>
+    <path fill="#a4ae7c" d="M651 1179L726 969L1160 1067L1337 1140L1408 1179Z"/>
+    <path fill="none" stroke="#c7bda1" stroke-width="31" d="M-14 1049Q74 929 150 861Q187 853 253 867Q292 872 369 853L462 890Q497 935 603 936L753 972L1267 1086Q1340 1112 1376 1179M732 966L662 1186"/>
+    <path fill="none" stroke="#828c80" stroke-width="19" d="M-14 1049Q74 929 150 861Q187 853 253 867Q292 872 369 853L462 890Q497 935 603 936L753 972L1267 1086Q1340 1112 1376 1179M732 966L662 1186"/>
+    <path fill="#bbb6a3" d="M706 944L1281 1042L1321 1101L1297 1133L714 1009Z"/>
+    <path fill="#79807c" d="M739 951L1266 1051L1318 1114L727 999Z"/>
+    <path fill="none" stroke="#ddd1b8" stroke-width="2.5" d="M755 981L1080 1044M779 1022L1290 1124"/>
+    <g stroke="#e9dcc6" stroke-width="2">
+      <path fill="#d0bfa2" d="M199 798L208 759L283 775L275 852L200 838Z"/>
+      <path fill="#f4eacf" d="M199 798L275 815L275 852L200 838Z"/>
+      <path fill="#dbceb3" d="M29 1119L287 1137L281 1179H25Z M777 1041L1292 1139L1350 1179H759Z"/>
+      <path fill="#a8715c" d="M777 1041L847 1056L834 1179H759Z M918 1070L985 1082L977 1179H904Z"/>
+      <path fill="#779698" d="M1147 1111L1300 1138L1350 1179H1131Z"/>
+      <path fill="#567979" d="M779 1024L1276 1114L1319 1137L776 1043Z"/>
+    </g>
+    <path fill="#799657" d="M534 214L697 113L865 117Q968 38 1060 0H1278L1304 226L1316 506L1311 901L1278 1034L1182 1012L916 951L696 907L395 813L380 554Z"/>
+    <path fill="#4c7846" d="M836 154L1001 40L1123 0H1279L1294 104L1164 150L911 177Z M986 227L1294 207L1312 508L1274 634L1282 814L1233 935L1136 925L1058 818L1017 575Z"/>
+    <path fill="#73944e" d="M1081 317L1080 251L1263 240L1263 372L1188 324Z M1275 543L1304 539L1301 905L1234 902L1252 838Z"/>
+    <path fill="none" stroke="#d4cdb0" stroke-width="4" d="M1081 287L1275 279L1271 370M1059 820L1059 906L1187 914M1058 599L1115 620L1157 690"/>
+    <path fill="#575e55" d="M1076 72L1250 36L1254 87L1084 123Z"/>
+  </g>
+  <g id="campus-roads">
+    <!-- 校舍後車道、坡道、圍牆邊及校門內側鋪面 -->
+    <path class="surface" fill="url(#apron)" d="M534 225L539 183L633 144L698 116L812 109L856 111L882 99Q947 35 1057 0H1120L1058 50L1053 136L1153 145L1174 139L1247 137L1295 120L1301 156L1245 171L1153 170L1154 206L962 208L965 267L932 267L932 307L905 308L900 277L859 283L748 272L674 265L626 239Z"/>
+    <path class="edge" fill="none" stroke="#dacfb5" stroke-width="2" d="M534 220L539 183L633 144L698 116L812 109L856 111L882 99M966 137L1053 136L1153 145L1174 139M1246 132L1295 120L1301 156L1245 169"/>
+    <path class="surface" fill="#84908c" d="M538 216L544 188L700 121L798 118L800 165L829 165L828 189L755 190L742 157L695 151L629 181L622 219Z M800 120L859 118L896 137L920 143L905 201L830 201L829 164L800 164Z"/>
+    <path class="edge" d="M865 116Q938 47 1057 0M968 134V82L1004 76L1049 75M963 137L1048 137" stroke="#65736d" fill="none" stroke-width="5"/>
+    <path class="surface" fill="#72905e" d="M995 94L1024 94L1025 136H995Z M1043 79L1044 133L1034 133L1034 78Z"/>
+    <path class="edge" fill="#b6b9ad" stroke="#f5f4df" stroke-width="2" d="M901 216L953 215L950 262L902 261Z"/>
+    <path class="paint" d="M919 247L932 221M919 256L932 230M922 261L932 240M920 216V262M933 216V262" fill="none" stroke="#fef9dc" stroke-width="1.5"/>
+    <path class="surface" fill="#d6cbb4" d="M856 401L934 407L905 918L1007 937L1077 972L1207 975L1269 990L1277 1040L1055 1001L925 963L792 945L796 909L853 918Z"/>
+    <path class="edge" stroke="#b9b19c" stroke-width="2" fill="none" d="M796 909L792 945L925 963L1043 995M863 436L860 640"/>
+    <path class="surface" d="M871 450L923 452L912 638L866 643Z" fill="#ece0c7"/>
+    <path class="surface" fill="url(#pavers)" stroke="#ad997d" stroke-width="2" d="M1062 878L1149 883L1229 896L1283 940L1316 956L1344 959L1346 1048L1284 1054L1279 1035L1136 1009L1111 976L1060 970Z"/>
+    <path id="front-gate" class="edge" fill="none" stroke="#ebe0c7" stroke-width="2" d="M1154 904L1230 909M1278 1014L1282 1053L1317 1062M1136 1007L1277 1034"/>
+    <path class="surface" fill="#959985" d="M1008 944L1140 968L1152 921L1231 937L1251 995L1284 1007L1281 1037L1005 975Z"/>
+    <path class="edge" stroke="#536d59" stroke-width="3" d="M1134 973L1159 979L1157 1009L1131 1007Z M1269 1016L1283 1019L1282 1048L1266 1043Z" fill="#718c53"/>
+    <!-- 台 3 線，斑馬線採用兩排各自的方向與間距 -->
+    <path id="highway" class="edge" fill="#555f69" d="M1272 0H1460V1179H1358L1339 1126L1322 1099L1315 1062L1344 1053L1342 956L1316 951L1308 900L1311 750L1312 584L1309 440L1307 293L1295 205L1298 158L1287 124Z"/>
+    <g fill="none" stroke="#efefda" stroke-width="1.8">
+      <path class="paint" d="M1287 0L1309 115M1298 184L1308 280L1323 434L1326 922M1307 0Q1346 207 1344 481L1345 937L1396 940M1375 0Q1415 237 1414 426L1411 937M1394 0Q1435 233 1433 448L1431 939M1444 0Q1457 158 1452 393L1450 939"/>
+      <path class="paint" d="M1307 279L1355 276L1460 272M1336 300L1363 297M1362 308L1362 938M1308 536L1347 547L1368 550M1309 790L1346 803L1369 806M1325 1086L1340 1118L1350 1128L1374 1134L1381 1179M1418 1113L1460 1111"/>
+      <path class="paint" d="M1347 0Q1390 258 1396 458L1396 932M1419 1112L1434 1179" stroke="#dfbc6e" stroke-width="2" stroke-dasharray="33 47"/>
+      <path id="front-crossings" class="paint" d="M1374 965L1377 991M1385 965L1388 991M1396 966L1399 992M1407 967L1410 992M1418 967L1421 993M1429 968L1432 993M1440 968L1443 993M1451 969L1454 994 M1327 1050L1330 1073M1338 1050L1341 1074M1349 1051L1352 1074M1360 1051L1363 1075M1371 1052L1374 1075M1382 1052L1385 1076M1393 1053L1396 1077M1404 1053L1407 1077M1415 1054L1418 1078M1426 1054L1429 1078M1437 1055L1440 1079M1448 1055L1451 1079" stroke="#fffced" stroke-width="4.7" stroke-linecap="butt"/>
+      <path class="paint" d="M1309 944L1309 816M1311 727L1309 495M1306 279L1296 207M1280 1016L1281 1046" stroke="#fbf0d7" stroke-width="4"/>
+    </g>
+  </g>
+  <g id="sports">
+    <!-- 外圍鋪面、草地、兩條直線與彎道，依各段可見線條描繪。 -->
+    <path class="surface" fill="#537f46" d="M387 537L569 523L621 334L691 302L804 303L891 316L860 432L855 774L806 910L695 908L594 864L496 823L376 791Z"/>
+    <path id="field-walk" class="edge" fill="url(#turf)" stroke="#dad9be" stroke-width="4" d="M589 395L595 392L613 364Q642 323 680 311Q702 305 730 305C779 304 814 319 842 360Q859 389 864 430L858 722L857 776Q848 831 805 862Q768 894 724 898Q679 898 647 875Q613 851 593 798L588 788L580 788Z"/>
+    <path class="surface" fill="#cccb79" opacity=".46" d="M805 443L860 442L856 738L802 762Z"/>
+    <path class="edge" fill="none" stroke="#dfdcc1" stroke-width="4" d="M590 395L574 376L560 348M582 788L549 783L524 775M585 516L548 502M862 518L918 520M859 643L882 649M599 379L574 371"/>
+    <path id="running-track" class="anchor" fill="#8ab961" stroke="#fff5d8" stroke-width="4" d="M643 441C644 398 678 360 722 360C768 360 804 397 804 444L800 756C800 802 768 841 721 841C673 841 634 800 635 753Z"/>
+    <g id="court" transform="translate(457 666) rotate(4)" stroke="#f2eacb" stroke-width="1.65" fill="none">
+      <path class="edge" d="M-59 -109L57 -109L57 106L-57 106Z" fill="#265579" stroke="#405b73" stroke-width="3"/>
+      <path class="edge" d="M-51 -98L51 -98L51 96L-51 96Z" fill="#307e87"/>
+      <path class="paint" d="M-51 0H51M-51 -78H-29A30 30 0 0 0 29 -78H51M-51 74H-30A31 31 0 0 1 30 74H51M-43 -98V96M43 -98V96"/>
+      <path class="edge" d="M-15 -98V-58H16V-98Z M-16 96V58H15V96Z" fill="#b56754"/>
+      <circle class="anchor" r="11" fill="#b56754"/><circle class="paint" r="6"/>
+      <path class="paint" d="M-12 -58A12 12 0 1 0 12 -58A12 12 0 1 0 -12 -58M-12 58A12 12 0 1 1 12 58A12 12 0 1 1 -12 58M-9 96V91H9V96M-9 -98V-94H9V-98"/>
+    </g>
+    <path class="edge" fill="#776b5c" stroke="#ebe1c7" stroke-width="2" d="M878 588L919 590L916 650L876 650Z"/>
+    <path class="surface" fill="#aaa694" d="M877 586L886 580L911 580L919 586L919 592L878 589Z"/>
+  </g>
+  <g id="roofs" stroke="#f3e6cc" stroke-width="1.8">
+    <!-- 彩色遮棚與球場旁的分段屋頂。 -->
+    <g id="court-buildings">
+      <path class="surface" fill="#e3d8c1" d="M534 225L630 220L664 226L682 179L742 180L738 207L819 205L810 321L778 301L672 300L669 290L565 277Z"/>
+      <path class="edge" fill="#457788" d="M564 221L627 218L627 284L565 277Z M628 245L675 244L671 291L628 290Z"/>
+      <path class="edge" fill="#3677b1" d="M630 175L688 173L686 244L674 244L673 265L628 266Z"/>
+      <g class="surface" stroke="none">
+        <path fill="#3eaac3" d="M630 179L688 178L687 198L630 199Z"/>
+        <path fill="#65a959" d="M630 199L687 198L687 219L629 220Z"/>
+        <path fill="#278e73" d="M629 245L674 245L673 265L628 266Z"/>
+        <path stroke="#ecf6e6" stroke-width="2" opacity=".33" d="M631 183L686 182M631 190L686 189M631 204L686 203M631 211L686 210M631 226L686 225M631 233L686 232M631 252L673 251M631 258L673 257"/>
+      </g>
+      <path id="court-red-roofs" class="edge" fill="#cb5a47" d="M688 148L757 149L756 190L746 190L744 267L684 266Z M810 199L901 199L899 294L806 292Z"/>
+      <path class="edge" fill="#6e7a7a" d="M747 192L782 191L778 294L742 293L744 266Z M782 189L812 189L809 290L778 289Z"/>
+      <path class="edge" fill="url(#pv-court)" d="M699 150L749 150L747 191H740L737 260L696 259Z
+        M785 195L810 195L808 239L784 239Z M784 243L808 243L806 287L782 287Z
+        M815 201L855 201L854 245L813 244Z M859 201L895 201L894 245L858 245Z
+        M813 247L853 247L852 289L811 288Z M857 247L893 247L892 289L856 289Z"/>
+      <path class="surface" fill="#f4ead5" d="M751 195H777V211H750Z M754 221H771V231H754Z M754 243H770V253H754Z M748 264L755 263L754 278L748 278Z"/>
+      <path class="edge" fill="#939788" d="M899 216L918 216L916 263H949V291L899 293Z M945 266L961 266L962 214L967 214V268H1043L1038 332L950 328Z"/>
+      <path id="north-link" class="edge" fill="#586b71" d="M961 205L1152 204L1150 248L1076 249L1069 336L1036 334L1039 248L962 248Z"/>
+      <path class="paint" fill="none" stroke="#abd0b7" stroke-width="7" d="M1045 265L1042 330L1064 330L1072 254"/>
+      <path class="edge" fill="#cd7051" d="M1154 166L1175 165L1175 139L1245 139L1245 162L1241 224L1153 229Z"/>
+      <path class="edge" fill="#b4ac95" d="M1176 167L1243 165L1241 224L1171 227Z"/>
+      <path class="surface" fill="none" stroke="#cbd2bd" d="M1006 208V240M1068 206L1066 245M1108 207L1106 243"/>
+      <path class="surface" fill="#e9e8da" d="M969 270L1009 269L1008 293L968 293Z M910 293L946 292L945 315H933V309H910Z"/>
+    </g>
+    <g id="long-building">
+      <path id="classroom-eaves" class="edge" fill="#be604c" d="M939 327L1036 332L1006 948L903 934Z"/>
+      <path id="classroom-panels" class="edge" fill="url(#pv)" d="M943 331L981 333L978 388L940 386Z M987 334L1032 336L1029 389L985 387Z
+        M935 404L977 406L965 625L921 620Z M987 408L1029 410L1019 630L975 626Z
+        M921 624L964 628L950 924L907 917Z M975 630L1019 633L1005 931L962 928Z"/>
+      <path class="paint" fill="none" stroke="#eeae86" stroke-width="2.5" d="M983 332L955 936"/>
+      <path class="surface" fill="none" stroke="#c0d5d7" stroke-width="1.4" d="M932 473L972 475M984 476L1026 479M928 550L970 552M980 555L1022 557M917 696L960 700M971 705L1013 708M913 770L956 775M968 777L1011 781M909 844L953 850M965 852L1008 856"/>
+    </g>
+    <g id="courtyard">
+      <!-- 校舍間的通廊、籃架旁小場地、彩色屋頂及南側板列。 -->
+      <path class="edge" fill="#b3c8c6" d="M1025 556L1263 570L1266 642L1186 640L1180 747L1157 747L1152 600L1024 593Z M1157 827L1237 836L1231 908L1152 902Z"/>
+      <path class="surface" fill="none" stroke="#92acaa" d="M1084 563L1081 594M1158 567L1156 597M1167 597L1263 602M1185 568L1181 639M1200 568L1196 639M1215 568L1211 639M1230 568L1226 639M1245 568L1241 639M1153 867L1234 873M1195 837L1190 904"/>
+      <path class="edge" fill="#73918c" d="M1071 810L1157 820L1153 888L1064 877Z"/>
+      <path class="paint" fill="none" d="M1107 840L1116 843L1114 870L1108 868"/>
+      <path id="covered-walk" class="edge" fill="#327ac0" d="M1015 749L1182 747L1179 831L1012 808Z"/>
+      <path class="surface" fill="#48ba8e" stroke="none" d="M1015 749L1182 747L1181 774L1014 757Z"/>
+      <path class="surface" fill="#dc5e9c" stroke="none" d="M1014 757L1181 774L1180 804L1013 783Z"/>
+      <path class="surface" stroke="#eef4e1" stroke-width="2" opacity=".45" d="M1014 770L1181 790M1013 789L1179 811M1013 797L1178 819M1016 757L1180 773M1015 750L1180 765"/>
+      <path class="edge" fill="#526271" d="M1186 637L1272 643L1262 838L1177 831Z"/>
+      <path class="edge" fill="url(#pv)" d="M1190 643L1229 645L1221 832L1181 829Z M1232 646L1269 648L1260 836L1224 833Z"/>
+    </g>
+    <g id="angled-building">
+      <path class="edge" fill="#859f83" d="M1089 322L1103 298L1160 322L1146 351Z"/>
+      <path id="angled-eaves" class="edge" fill="#de9660" d="M1061 486L1139 344L1152 331L1170 323L1191 306L1297 382L1292 426L1260 455L1245 458L1292 501L1286 549L1253 575L1106 559L1104 516L1065 495Z"/>
+      <path class="surface" fill="#f7b877" stroke="none" d="M1066 484L1143 348L1167 327L1128 414L1182 431L1125 535L1109 554L1110 514L1065 492Z"/>
+      <path class="edge" fill="#5b6670" d="M1129 416L1151 355L1191 306L1297 382L1292 426L1260 455L1187 430L1182 431L1292 501L1286 549L1253 575L1125 535L1144 477L1183 431Z"/>
+      <path class="edge" fill="#8fa9ae" d="M1249 448L1284 471L1272 492L1238 469Z"/>
+      <path id="angled-panels" class="edge" fill="url(#pv-wing)" d="M1185 319L1253 355L1250 361L1290 383L1273 416L1164 359Z
+        M1154 361L1273 419L1251 453L1135 402Z
+        M1183 444L1276 490L1272 497L1290 506L1272 542L1161 483Z
+        M1155 486L1271 544L1250 575L1198 549L1173 527L1157 547L1131 533Z"/>
+      <circle cx="1117" cy="446" r="13" class="anchor" fill="#53afa6"/>
+      <path class="paint" d="M1104 443L1130 449M1120 433L1114 459" stroke="#ffde87" stroke-width="3"/>
+      <path class="edge" fill="#b0a08b" d="M1162 536L1190 538L1189 563L1160 562Z"/>
+    </g>
+  </g>
+  <!-- 這些是空拍上的樹叢輪廓，逐株定位由圖層⑤提供。 -->
+  <g id="canopy" fill="url(#crown)" stroke="#356748" stroke-width="1">
+    <path class="vegetation" d="M881 120Q874 101 896 91Q902 75 917 78Q930 56 950 64Q970 69 963 98Q977 116 955 127Q960 146 937 145Q925 167 906 150Q884 149 881 120Z
+      M1048 0H1114Q1112 20 1098 25Q1106 43 1096 56Q1112 79 1105 93Q1138 92 1131 122Q1155 136 1128 150Q1114 167 1091 150Q1070 176 1051 142Q1034 142 1047 112Q1038 96 1056 81Q1034 64 1055 43Q1043 28 1048 0Z
+      M1229 0H1282Q1293 30 1265 41Q1246 59 1229 42Q1215 20 1229 0Z
+      M1242 142Q1234 118 1254 105Q1256 79 1286 94Q1311 78 1319 113Q1345 102 1343 136Q1367 135 1346 165Q1342 191 1317 187Q1309 215 1279 205Q1260 222 1245 200Q1234 190 1247 166Z"/>
+    <path class="vegetation" d="M349 491Q352 449 388 461Q416 420 447 436Q471 397 507 419Q537 379 557 421Q584 407 572 459Q595 471 571 501Q588 534 554 539Q545 579 504 560Q476 577 450 554Q420 567 398 558Q355 585 353 549Q319 525 349 491Z
+      M455 310Q477 263 496 281Q519 251 548 276Q571 267 578 300Q602 323 572 336Q574 356 548 351Q536 378 502 353Q471 364 455 310Z
+      M291 809Q283 786 308 761Q285 741 316 717Q296 688 328 674Q358 659 378 685Q410 671 401 715Q390 738 371 741Q392 769 372 783Q392 811 364 838Q338 855 318 840Q294 857 291 809Z"/>
+    <path class="vegetation" d="M480 623Q475 601 495 597Q483 555 520 569Q542 557 552 589Q566 611 546 622Q562 646 546 664Q558 679 542 702Q560 731 537 742Q550 766 533 779Q534 814 505 810Q476 806 488 777Q472 766 488 744Q474 721 488 700Q470 680 486 662Q466 649 480 623Z
+      M451 878Q457 840 482 845Q506 830 525 844Q560 841 548 881Q568 908 532 917Q510 940 491 912Q463 917 451 878Z
+      M572 890Q562 866 590 868Q597 839 631 851Q651 838 669 860Q695 858 680 895Q703 920 675 927Q672 961 640 949Q612 963 592 941Q564 934 572 890Z"/>
+    <path class="vegetation" d="M798 379Q791 355 813 347Q815 324 847 321Q860 293 878 315Q899 296 918 314Q933 296 953 325Q977 322 970 355Q989 392 959 402Q939 422 923 403Q941 432 916 435Q897 461 876 446Q852 460 843 432Q811 430 816 407Q791 409 798 379Z
+      M844 705Q838 682 855 675Q864 636 896 653Q920 656 899 705Q915 725 907 752Q935 756 916 774Q943 794 918 814Q927 847 897 854Q899 879 884 892Q901 926 877 932Q850 928 858 898Q828 895 842 870Q812 855 823 825Q797 805 814 784Q789 761 805 738Q793 717 816 710Q832 695 844 705Z"/>
+    <path class="vegetation" d="M1020 644Q1006 616 1033 606Q1040 579 1073 593Q1107 578 1114 615Q1130 635 1113 666Q1148 663 1153 694Q1181 705 1161 735Q1170 760 1146 768Q1128 791 1093 782Q1062 808 1044 777Q1019 770 1034 742Q1013 719 1037 694Q1007 681 1020 644Z
+      M1048 920Q1038 884 1076 893Q1093 884 1109 900Q1135 889 1146 925Q1164 943 1140 960Q1146 985 1116 981Q1092 993 1071 966Q1037 964 1048 920Z
+      M1234 948Q1221 914 1249 906Q1259 878 1284 898Q1308 864 1333 899Q1361 892 1359 918Q1384 929 1366 951Q1389 985 1355 998Q1352 1020 1326 1014Q1303 1034 1283 1006Q1257 1012 1251 983Q1226 973 1234 948Z
+      M1264 665Q1256 627 1303 642Q1324 619 1337 657Q1365 670 1341 695Q1309 699 1326 735Q1344 753 1317 763Q1342 783 1332 803Q1350 831 1319 839Q1284 843 1279 819Q1262 807 1282 783Q1263 748 1278 719Q1253 692 1264 665Z"/>
+  </g>
+</g>
+</svg>

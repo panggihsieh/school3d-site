@@ -32,8 +32,32 @@ test('the traced drawing and its reference photo share one original pixel frame'
   'a6366d10802b35d9eb2b99f25a31259d1de4940467c927ffcf98966d43f0b2dd',
   'Reference photo changed. Check the drawing and tree calibration against the new image.');
  assert.match(html,/<g id="scene">\s*<image href="assets\/campus-aerial-20261214\.jpg" width="1460" height="1179"\s*\/>\s*<g id="drawing"(?![^>]*transform=)/);
- assert.match(html,/<g id="court" transform="translate\(457 666\) rotate\(4\)"/);
- assert.match(html,/<circle cx="1117" cy="446" r="13"/);
+ const drawing=html.match(/<g id="drawing"[^>]*>\s*<image href="(assets\/campus-aerial-trace\.svg\?v=\d+)" width="1460" height="1179"\s*\/>\s*<\/g>\s*<\/g>/);
+ assert.ok(drawing,'photo and SVG share their origin, size and scene matrix');
+ assert.ok(html.includes('<a href="'+drawing[1]+'" download='));
+ const svg=readFileSync(new URL(drawing[1].split('?')[0],base),'utf8');
+ assert.match(svg,/<svg [^>]*width="1460" height="1179" viewBox="0 0 1460 1179"/);
+ assert.doesNotMatch(svg,/<(?:image|script|foreignObject)\b|\bhref=|data:image/);
+ assert.match(svg,/<g id="court" transform="translate\(457 666\) rotate\(4\)"/);
+ assert.match(svg,/<circle cx="1117" cy="446" r="13"/);
+});
+
+test('outline mode reuses the vector paths for the measured photo landmarks',()=>{
+ const svg=readFileSync(new URL('../dist/tree/assets/campus-aerial-trace.svg',import.meta.url),'utf8');
+ const ids=Array.from(svg.matchAll(/\bid="([^"]+)"/g),m=>m[1]);
+ assert.equal(new Set(ids).size,ids.length);
+ for(const [,id] of svg.matchAll(/url\(#([^)]+)\)/g))assert.ok(ids.includes(id),'missing paint '+id);
+ for(const name of ['edge','paint','anchor','vegetation','surface']){
+  assert.ok(svg.includes('#outline:target .'+name));
+ }
+ const path=id=>svg.match(new RegExp('<path id="'+id+'" [^>]*?d="([^"]+)"'))[1];
+ assert.match(path('running-track'),/722 360C.*804 444L800 756C.*721 841C/);
+ assert.equal(path('classroom-eaves'),'M939 327L1036 332L1006 948L903 934Z');
+ assert.match(path('covered-walk'),/M1015 749L1182 747L1179 831L1012 808Z/);
+ assert.match(path('angled-panels'),/M1185 319L1253 355/);
+ const markings=path('front-crossings');
+ assert.equal(markings.match(/M/g).length,20);
+ assert.match(markings,/M1374 965L1377 991.*M1327 1050L1330 1073/);
 });
 
 test('landmarks stay registered with the photo, grid and tree points in all orientations',()=>{
