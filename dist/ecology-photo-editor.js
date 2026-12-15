@@ -32,7 +32,7 @@ export function mountEcologyPhotoEditor({onChange=()=>{}}={}){
  }
  menu.onclick=async event=>{const action=event.target.closest('[data-action]')?.dataset.action;if(!action||busy||processing)return;
   if(action==='replace'){
-   if(photoLocked(current(chosen.key)))return;closeMenu();form.reset();error.textContent='';const photo=resolved(chosen);form.elements.name.value=photo.name;form.elements.author.value=photo.author||'';form.elements.note.value=photo.note||'';form.elements.source.value=photo.source?.startsWith('https:')?photo.source:'';preview.hidden=true;dialog.showModal();return;
+   if(photoLocked(current(chosen.key)))return;closeMenu();form.reset();error.textContent='';const photo=resolved(chosen);if(photo.license){const select=form.elements.license;if(![...select.options].some(option=>option.value===photo.license)){const option=document.createElement('option');option.value=photo.license;option.textContent=photo.license;select.append(option);}select.value=photo.license;}form.elements.name.value=photo.name;form.elements.author.value=photo.author||'';form.elements.note.value=photo.note||'';form.elements.source.value=photo.source?.startsWith('https:')?photo.source:'';preview.hidden=true;dialog.showModal();return;
   }
   try{const body=await send(action);notice((action==='lock'?'已 Lock':'已 Unlock')+'，已提交 '+body.commit.slice(0,7)+'；部署完成後其他裝置同步。');}catch(e){notice(e.message);}
  };
