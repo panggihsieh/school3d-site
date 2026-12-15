@@ -26,8 +26,11 @@ body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{di
 <nav><label>構圖 <select id="frame" style="font:inherit;padding:6px"><option>橫式全寬</option><option>等比例橫式（含圍牆邊）</option><option>原始方向</option></select></label><button data-a="0">空拍</button><button data-a="55">疊圖</button><button data-a="100">重繪</button><label>圖層 α <input id="alpha" type="range" value="36"><output id="pct"></output></label><label><input type="checkbox" id="names"> 地名</label></nav>
 <nav style="padding-top:0"><label><input type="checkbox" id="showTrees" checked> 校樹</label><label><input type="checkbox" id="treeNames"> 全部樹名</label><select id="pick" aria-label="選擇校樹" style="font:inherit;max-width:200px;padding:5px"><option value="">全部校樹</option></select><strong id="summary" role="status">讀取校樹…</strong></nav>
 <div id="quick"></div><div id="actions"><button id="undo" disabled>復原</button><button id="release" disabled>解除固定</button><span id="status" role="status"></span></div>
-<script type="module" src="./atlas-admin.js?v=voice-2"></script>
+<script type="module" src="./atlas-admin.js?v=grid-1"></script>
 <div id="legend" class="families"></div><nav id="voice-bar"><button id="voice-tree" style="background:#145848;color:white;font-weight:bold">🎙 語音搜尋</button><input type="search" id="map-query" aria-label="地圖搜尋" placeholder="榕樹、柏科、T058" style="padding:9px;border-radius:8px;border:1px solid #779886"><button id="map-find">地圖搜尋</button><button id="map-clear">清除標示</button><strong role="status" id="map-result">說出樹名、科別或樹號</strong><span id="voice-choices"></span></nav><div id="zoom-bar"><button id="lock-map">鎖定</button><button id="zoom-out" aria-label="縮小">−</button><input type="range" id="zoom" aria-label="地圖縮放" min="50" max="400" value="100"><button id="zoom-in" aria-label="放大">＋</button><output id="zoom-level">100%</output><button id="zoom-fit">顯示全圖</button><button id="zoom-wide">滿寬</button><small>單點查看，雙點保留或取消樹名，拖空白處平移</small></div>
+<nav><label><input type="checkbox" id="gps-toggle"> GPS 經緯度格線</label>
+<label>格距 <select id="gps-step"><option value="0.0002">0.00020°</option><option value="0.0001" selected>0.00010°</option><option value="0.00005">0.00005°</option><option value="0.00002">0.00002°</option></select></label>
+<small id="gps-info" hidden>藍線為經度，黃線為緯度，每五格加粗。<span id="gps-fit"></span> <strong id="gps-position"></strong></small></nav>
 <div id="map-pane" tabindex="0" aria-label="校園地圖"><svg viewBox="0 0 1460 1179" aria-label="依實際空拍位置描繪的校園空間">
 <defs>
 <pattern id="pv" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" fill="#47667c" stroke="#adc5ca" stroke-width="2"/></pattern>
@@ -67,7 +70,7 @@ body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{di
 <g id="canopy"></g>
 </g>
 </g>
-<g id="labels"></g><g id="trees"></g></svg></div><script type="module" src="./aerial-zoom.js?v=5"></script>
+<g id="gps-grid" pointer-events="none"></g><g id="labels"></g><g id="trees"></g></svg></div><script type="module" src="./aerial-zoom.js?v=5"></script>
 <section id="choices">
 <nav><strong id="selected-count"></strong><label>列印版面 <select id="print-type"><option value="map">1 · 圖上顯示樹名</option><option value="index">2 · 圖上編號，下方列樹名</option></select></label><button id="preview">列印預覽</button></nav>
 <nav><label>科別 <select id="find-family" aria-label="科別"><option value="">全部科別</option></select></label><label>樹種 <select id="find-species" aria-label="樹種"><option value="">全部樹種</option></select></label><input id="find-tree" type="search" placeholder="搜尋樹號、樹名或科別" aria-label="搜尋校樹"><button id="select-trees">全選符合的校樹</button><button id="clear-trees">取消選取符合的校樹</button><button id="reset-filter">清除篩選</button></nav>
@@ -96,7 +99,7 @@ const el=id=>document.getElementById(id);
 el('frame').onchange=layout;layout();
 function update(){const n=+el('alpha').value;el('drawing').setAttribute('opacity',n/100);el('pct').value=n+'%';el('labels').style.display=n&&el('names').checked?'':'none';document.querySelectorAll('button[data-a]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===n))}
 document.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>{el('alpha').value=b.dataset.a;update()});el('alpha').oninput=el('names').onchange=update;update();
-</script></main><section id="paper" hidden><nav><button id="back-map">回到地圖</button><button id="print-now">列印地圖</button></nav><h2>大南國小｜校樹分布圖</h2><p id="paper-info"></p><div id="paper-map"></div><div id="paper-legend" class="families"></div><div id="paper-index"></div></section><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.151 ｜ 最後修改：2026/12/15 10:35（臺灣時間）</footer><!-- project-version:end -->
+</script></main><section id="paper" hidden><nav><button id="back-map">回到地圖</button><button id="print-now">列印地圖</button></nav><h2>大南國小｜校樹分布圖</h2><p id="paper-info"></p><div id="paper-map"></div><div id="paper-legend" class="families"></div><div id="paper-index"></div></section><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.152 ｜ 最後修改：2026/12/15 13:33（臺灣時間）</footer><!-- project-version:end -->
 </body></html>
 
 

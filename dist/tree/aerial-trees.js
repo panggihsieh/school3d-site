@@ -1,3 +1,4 @@
+import {setupGrid} from './aerial-grid.js';
 import {findTrees,voiceSearch,searchInventory} from './atlas-search.js?v=2';
 import {atlasFrame,projectAtlasPoint} from './atlas-frame.js?v=wall-strip-20261214';
 import {color,group,family,palette,slots} from './atlas-labels.js?v=4';
@@ -246,6 +247,8 @@ async function init(){
  get('back-map').onclick=()=>{get('paper').hidden=true;get('workspace').hidden=false;get('zoom-bar').scrollIntoView();};
  get('treeNames').onchange=()=>{picker.value='';lastTap=null;selected.clear();if(get('treeNames').checked)valid.forEach(t=>selected.add(t.id));};
 
+ const drawGrid=setupGrid(map,photo,svg);
+ get('gps-toggle').onchange=get('gps-step').onchange=render;
  function render(){
   fit=fitTrees(controls);
   rows=valid.map(t=>({...t,xy:photo(t)}));
@@ -255,6 +258,7 @@ async function init(){
   get('status').textContent=notice||(controls.length===0?'拖曳樹冠，放開即固定':controls.length===1?'已平移，請再拖另一棵較遠的樹':fit?'已依 '+controls.length+' 棵基準樹對位':'基準樹過近，請改選較遠的樹');
   updateLabels();layer.replaceChildren();
   const mode=get('frame').selectedIndex;
+  drawGrid(mode,controls,fit);
   const {width:w,height:h}=atlasFrame(mode);
   const visible=rows.map(t=>{
    const [a,b]=t.xy;
