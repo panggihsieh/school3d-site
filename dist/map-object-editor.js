@@ -99,7 +99,7 @@ export function mountObjectEditor(stage,toolbar,{preview}){
  document.addEventListener('campus-object-request',()=>{document.dispatchEvent(new CustomEvent('campus-object-state',{detail:{state:effective(),editing:!!user&&editing}}));document.dispatchEvent(new CustomEvent('campus-photo-points',{detail:view}));});
  document.addEventListener('campus-layout-admin-change',e=>{user=e.detail.user;if(user&&new URLSearchParams(location.search).get('editMap')==='1'){editing=true;tools.hidden=false;}if(!user){editing=false;tools.hidden=true;placing=false;}toggle.hidden=!user;redraw();});document.dispatchEvent(new Event('campus-layout-admin-request'));
  return {frame(frame){
-  view=frame?.view??null;if(!frame?.publication)return apply();
+  view=frame?.view??null;if(!frame?.publication||frame.publication.provisional)return apply();
   const incoming=frame.publication;
   if(!latest||incoming.revision>latest.revision){latest=structuredClone(incoming);if(!dirty){state=validateObjects(incoming.settings.objectState);base=incoming.revision;}else if(base!==incoming.revision)say('全站已有更新；草稿保留，請先匯出，再載入全站設定。');if(dirty&&user&&editing){preview({...latest.settings,objectState:state});return;}}
   apply();document.dispatchEvent(new CustomEvent('campus-object-state',{detail:{state:effective(),editing:!!user&&editing}}));

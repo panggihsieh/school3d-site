@@ -1,4 +1,4 @@
-import {campusMapImage,loadCampusBase} from './campus-map.js?v=base-upload-20261111';
+import {campusMapImage,loadCampusBase} from './campus-map.js?v=fast-map-1';
 import {uploadServiceURL} from './field-config.js';
 export function mountCampusBaseUpload({getUser,isAdmin}){
  let mounted=false;

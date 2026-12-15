@@ -55,7 +55,7 @@ jobs:
           node --check dist/tree/layer-view.js
           node --check dist/map-object-state.js
           node --check dist/map-object-editor.js
-          node --test tests/map-object-state.test.mjs
+          node --test tests/map-object-state.test.mjs tests/layer-images.test.mjs
           node --check dist/photo-map.js
           node --check dist/capture.js
           node --check dist/space-capture.js

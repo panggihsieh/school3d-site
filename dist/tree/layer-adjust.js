@@ -1,6 +1,6 @@
 import {objectOffset} from '../map-object-state.js';
 import {connectLayerCloud,fingerprint} from './layer-cloud.js?v=7';
-import {W,H,PAD,offset,TREE_MARGIN,treeRadius,treeCoverage,createRenderer,loadImages,boundarySvg} from './layer-renderer.js?v=3';
+import {W,H,PAD,offset,TREE_MARGIN,treeRadius,treeCoverage,createRenderer,loadImages,boundarySvg} from './layer-renderer.js?v=fast-map-1';
 import {createStationEditor,setupLabelSelect,DEFAULT_STYLE} from './station-editor.js?v=4';
 import {STATIONS} from './station-data.js?v=1';
 import {STATE_KEY,validateSettings} from './layer-state.js?v=5';

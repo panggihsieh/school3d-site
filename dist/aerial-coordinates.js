@@ -1,5 +1,5 @@
 import {objectOffset} from './map-object-state.js';
-import {W,H,offset} from './tree/layer-renderer.js?v=3';
+import {W,H,offset} from './tree/layer-renderer.js?v=fast-map-1';
 
 // The v3 editor, ecology API and existing browser drafts store percentages
 // of the illustration. Register them to the *uncropped* aerial canvas first.

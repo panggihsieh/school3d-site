@@ -47,14 +47,23 @@ export function boundarySvg(segments){
 </svg>`;
 }
 
+const decodedImages=new Map();
+function decodeImage(source){
+ const url=new URL(source,import.meta.url).href;
+ if(!decodedImages.has(url)){
+  const image=new Image();image.decoding='async';image.src=url;
+  const ready=image.decode().then(()=>image).catch(error=>{decodedImages.delete(url);throw error;});
+  decodedImages.set(url,ready);
+ }
+ return decodedImages.get(url);
+}
 export async function loadImages(data){
- const entries=await Promise.all(['base','aerial'].map(async key=>{
-  const image=new Image();
-  image.src=new URL(data[key],import.meta.url).href;
-  await image.decode();
+ return Object.fromEntries(await Promise.all(['base','aerial'].map(async key=>{
+  let image;
+  try{image=await decodeImage(data.webp?.[key]||data[key]);}
+  catch(error){if(!data.webp?.[key])throw error;image=await decodeImage(data[key]);}
   return [key,image];
- }));
- return Object.fromEntries(entries);
+ })));
 }
 
 // All layer geometry stays in the editor's 2004 × 1745 reference frame.

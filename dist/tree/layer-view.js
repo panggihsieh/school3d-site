@@ -1,6 +1,7 @@
+import {DEFAULT_SHARED_SETTINGS} from './layer-published-default.js?v=4';
 import {objectOffset} from '../map-object-state.js';
 import {readPublication,pollLayers,isPreview} from './layer-feed.js?v=4';
-import {createRenderer,loadImages,W,H} from './layer-renderer.js?v=3';
+import {createRenderer,loadImages,W,H} from './layer-renderer.js?v=fast-map-1';
 import {stationBoxes,setupLabelSelect} from './station-editor.js?v=4';
 
 // Changing a crown radius or a warning threshold must not move the map.
@@ -25,7 +26,7 @@ export function viewStations(state,view,pixelWidth,count=0){
  return stationBoxes({...state,points},view.width,view.height,{minFont,count});
 }
 export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null,controls=toggle,count=()=>0}={}){
- let data,images,publication,view,loading=false,enabled=true,visible=false,offline=false;
+ let data,images,renderer,publication,view,loading=false,enabled=true,visible=false,offline=false;
  const canvas=document.createElement('canvas');
  canvas.className='published-campus';
  canvas.setAttribute('role','img');
@@ -91,7 +92,7 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null,
  function render(next){
   const settings=next.settings;
   view=viewBounds(settings);
-  const renderer=createRenderer(data.trees);
+  renderer??=createRenderer(data.trees);
   renderer.render(images,settings);
   canvas.width=view.width;canvas.height=view.height;
   canvas.getContext('2d').drawImage(renderer.merged,-view.x,-view.y);
@@ -105,25 +106,23 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null,
   if(!enabled||!visible||loading||document.hidden)return;
   loading=true;
   try{
-   let next;
-   try{
-    next=await readPublication();
-    offline=false;
-   }catch(error){
-    if(publication)throw error;
-    // The shipped snapshot uses the same aerial frame, even without the API.
-    const {DEFAULT_SHARED_SETTINGS}=await import('./layer-published-default.js?v=4');
-    next={revision:0,settings:DEFAULT_SHARED_SETTINGS};
-    offline=true;
+   // Fetch settings and start image decoding together. A slow service must not
+   // keep the first map blank, and provisional settings must never be published.
+   const remote=readPublication().then(data=>({data}),error=>({error}));
+   if(!images){
+    await import('./layer-data.js?v=fast-map-1');
+    data=window.CAMPUS_TREE_LAYER_DATA;
+    images=await loadImages(data);
    }
-   if(!publication||next.revision>publication.revision){
-    if(!images){
-     await import('./layer-data.js?v=2');
-     data=window.CAMPUS_TREE_LAYER_DATA;
-     images=await loadImages(data);
-    }
-    if(enabled)render(next);
+   if(!publication&&enabled){
+    render({revision:0,settings:DEFAULT_SHARED_SETTINGS,provisional:true});
+    badge.textContent='內建空拍圖 · 正在同步全站…';
    }
+   const result=await remote;
+   if(result.error)throw result.error;
+   offline=false;
+   const next=result.data;
+   if(enabled&&(!publication||publication.provisional||next.revision>publication.revision))render(next);
   }catch{
    // Never attach new coordinates to the old campus illustration on failure.
    offline=true;

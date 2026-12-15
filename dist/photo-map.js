@@ -1,6 +1,6 @@
-import {mountObjectEditor} from './map-object-editor.js?v=1';
-import {mountLayerView} from './tree/layer-view.js?v=6';
-import {campusMapImage,addCampusBrand,loadRegions} from './campus-map.js?v=base-upload-20261111';
+import {mountObjectEditor} from './map-object-editor.js?v=fast-map-1';
+import {mountLayerView} from './tree/layer-view.js?v=fast-map-1';
+import {campusMapImage,addCampusBrand,loadRegions,applyCampusBase} from './campus-map.js?v=fast-map-1';
 import {mapPoint,regionPoint,treePoint} from './aerial-coordinates.js';
 import {stations} from './space-domain.js?v=base-upload-20261111';
 // Photo positions are percentages of the supplied image, not survey coordinates.
@@ -26,8 +26,8 @@ const sidebar=document.querySelector('.sidebar');
 const toolbar=document.querySelector('.map-toolbar');
 const spaceCaptureLink=document.createElement('a');spaceCaptureLink.href='./field.html?mode=space';spaceCaptureLink.textContent='空間定位拍照';spaceCaptureLink.className='space-capture-link';toolbar.prepend(spaceCaptureLink);
 const photo=document.createElement('div');photo.id='photo-map';photo.hidden=true;
-const image=document.createElement('img');image.loading='lazy';image.src=campusMapImage;image.alt='大南國小校方校對版校園俯視示意圖，北朝左下；非測繪圖。';
-const stage=document.createElement('div');stage.className='photo-stage';stage.append(image);addCampusBrand(stage);
+const image=document.createElement('img');image.loading='lazy';image.alt='大南國小校方校對版校園俯視示意圖，北朝左下；非測繪圖。';
+const stage=document.createElement('div');stage.className='photo-stage';stage.append(image);addCampusBrand(stage,{applyBase:false});
 photo.append(stage);panel.append(photo);
 const stationLayer=document.createElement('div');stationLayer.className='campus-station-layer';stage.append(stationLayer);
 for(const s of stations){const pin=document.createElement('a');pin.className='campus-station-pin';pin.dataset.station=s.id;pin.dataset.mapObject='station:'+s.id;pin.dataset.objectName=s.id+' '+s.name;pin.textContent=s.id;pin.title=`${s.id} ${s.name}（新版圖片概略位置，待現場核對）`;pin.setAttribute('aria-label',pin.title);pin.style.left=`${s.x}%`;pin.style.top=`${s.y}%`;pin.href=`./capture.html?station=${s.id}`;stationLayer.append(pin);}
@@ -71,6 +71,7 @@ function drawRegions(){
 }
 loadRegions().then(data=>{regions=data.regions;drawRegions();drawBuildings();}).catch(()=>{regionToggle.disabled=true;});
 function layoutMap(frame){
+ if(stage.classList.contains('layer-unavailable')&&!image.getAttribute('src')){image.src=campusMapImage;void applyCampusBase(image); }
  view=frame?.view??null;
  trees=new Map(frame?.trees.map(t=>[t.id,t]));
  regionToggle.hidden=!view||currentTopic==='campus';
