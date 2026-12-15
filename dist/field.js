@@ -8,7 +8,7 @@ import {createFieldSpeaker} from './field-speech.js?v=voice-diagnostic-20261106'
 import {createWikiReference} from './wiki-trees.js?v=space-capture-1';
 import {createSpeciesReference} from './species-library.js?v=live-follow-20261106';
 import {mountTeacherAI} from './teacher-ai.js?v=ai-status-20261106';
-import {mountSpaceCapture} from './space-capture.js?v=live-layers3';
+import {mountSpaceCapture} from './space-capture.js?v=map-only-1';
 import {showPublishedPhotos} from './public-media.js?v=space-capture-1';
 import {refreshPublishedPhotos} from './published-photos.js?v=1';
 import {firebaseConfig,adminEmail} from './firebase-config.js';
@@ -130,5 +130,5 @@ async function start(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden){resumeLocation=watch!==undefined;stopLocation();plantAudio.stop();speaker.stop();$('#gps-status').textContent='頁面進入背景，定位暫停；回到前景後會恢復更新。';}else if(resumeLocation&&admin()){resumeLocation=false;locate();}});
 window.addEventListener('pagehide',()=>{stopLocation();plantAudio.stop();speaker.stop();});
-if(new URLSearchParams(location.search).get('mode')==='space'||new URLSearchParams(location.search).has('station')){document.body.classList.add('space-capture-mode');document.title='校園空間定位拍照｜大南國小';document.querySelector('h1').textContent='校園空間定位拍照';document.querySelector('header p').textContent='登入 → 定位或選站 → 確認位置 → 拍四個水平方向 → 上傳簡易 VR 素材';}
+if(new URLSearchParams(location.search).get('mode')==='space'||new URLSearchParams(location.search).has('station')){document.body.classList.add('space-capture-mode');document.title='校園空間定位拍照｜大南國小';document.querySelector('h1').textContent='校園空間定位拍照';document.querySelector('header p').textContent='登入 → 定位或選站 → 確認位置 → 拍四個水平方向 → 上傳四向實景 素材';}
 publicGallery();start().catch(e=>$('#auth-status').textContent=`初始化失敗：${e.message}。請確認網路並重新整理。`);

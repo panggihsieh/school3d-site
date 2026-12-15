@@ -1,11 +1,8 @@
-import {createEcologySpots} from './ecology-spots.js?v=objects-1';
+import {createEcologySpots} from './ecology-spots.js?v=map-only-1';
 import {openTreeQuest} from './tree-quest.js';
-import * as THREE from 'three';
 import {showSpeciesReference} from './species-library.js?v=live-follow-20261106';
 import {validateData,summarizeCarbon,mergeOfficialData} from './domain.js';
-import { OrbitControls } from './vendor/OrbitControls.js';
-import { GLTFLoader } from './vendor/GLTFLoader.js';
-import {makeTree,showTreeCard,closeTreePreview,disposeTreeInstances} from './tree-visuals.js';
+import {showTreeCard} from './tree-photo-card.js';
 import {showPlantExperience,closePlantExperience} from './plant-experience.js';
 import {showPublishedPhotos} from './public-media.js?v=space-capture-1';
 
@@ -14,8 +11,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const STORE='danan-ecology-v1';
 const topics={campus:['校園空間','CAMPUS GUIDE','從校園，開始探索。','選擇地圖標記，認識每一處校園空間。'],carbon:['植物碳資訊','PLANTS & CARBON','看見樹木，也看見碳。','植物吸碳與維護排碳分開記錄，依年度比較。'],birds:['鳥類觀察','BIRD OBSERVATION','停下來，聽見自然。','認識觀察點、記錄鳥類，聆聽已匯入的鳥鳴。'],ecology:['生態景點','ECOLOGY SPOTS','每一處綠意，都有發現。','選擇景點，帶著一個小任務開始觀察。']};
 let ecologyUI;
-let state,topic='campus',selected=null,query='',speciesFilter='',year=2026,placing=false,editingId=null,newPoint=false;
-let scene,camera,renderer,controls,model,frame,treeGroup,markers=[],pointerStart=null,groundRay=new THREE.Raycaster();
+let state,topic='campus',selected=null,query='',speciesFilter='',year=2026,editingId=null,newPoint=false;
 const timer={};
 function toast(message){$('#toast').textContent=message;$('#toast').style.display='block';clearTimeout(timer.toast);timer.toast=setTimeout(()=>$('#toast').style.display='none',4500);}
 
@@ -59,9 +55,9 @@ function renderList(){
  $('#point-list').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>select(b.dataset.id,true));
 }
 function renderDetail(){
- if(topic==='ecology'&&ecologyUI){closePlantExperience();closeTreePreview();ecologyUI.renderDetail(selected);return;}
+ if(topic==='ecology'&&ecologyUI){closePlantExperience();ecologyUI.renderDetail(selected);return;}
  closePlantExperience();
- closeTreePreview();
+ 
  const p=current();
  if(!p||p.topic!==topic){$('#detail').innerHTML='<p class="empty">選擇一個地點，查看或編輯導覽資料。</p>';return;}
  let html=`<div class="detail-top"><h3>${esc(p.name)}</h3><button class="text-button" id="edit-selected">編輯</button></div><span class="status-pill">${p.confirmed?'位置已確認':p.sourceTreeId?'教育部平台登錄・點位待現勘':'候選位置・待確認'}</span><p class="detail-description">${esc(p.description||'介紹待補，可按「編輯」新增。')}</p>`;
@@ -72,7 +68,7 @@ function renderDetail(){
   html+=row('鳥類名稱',p.species||'待鑑定')+row('最近觀察時間',p.observedAt||'尚無紀錄');
   html+=`<div class="audio-area"><strong style="font-size:13px">鳥鳴播放</strong>${p.audioData?'<audio controls preload="none" id="bird-audio"></audio>':'<p>尚未匯入鳥鳴音檔。</p>'}<label class="file-button">${p.audioData?'更換':'匯入'}鳥鳴 <input id="audio-file" type="file" accept="audio/mpeg,audio/wav,audio/ogg,.mp3,.wav,.ogg" hidden></label>${p.audioData?'<button class="text-button" id="remove-audio">移除音檔</button>':''}<p>來源／授權：${esc(p.soundSource||'待補')}<br>僅供導覽聆聽，現地不以鳥音引誘鳥類。上限 2 MB。</p></div>`;
  }else if(topic==='ecology')html+=`<p class="eyebrow" style="margin-top:20px">TRY A LITTLE MISSION</p><p class="detail-description">${esc(p.mission||'任務待補')}</p>`;
- html+=row('地圖座標',`東向 ${p.x.toFixed(1)} m・南向 ${p.z.toFixed(1)} m`)+`<button class="move-button" id="move-point">在地圖上調整位置</button><button class="delete-button" id="delete-point">移除此地點</button>`;
+ html+=`<p class="coverage">位置請在平面地圖的「管理圖形與標示」調整。</p><button class="delete-button" id="delete-point">移除此地點</button>`;
  $('#detail').innerHTML=html;
  if(topic==='carbon')showTreeCard(p,$('#detail'),(id,photoData)=>{if(save({...state,points:state.points.map(v=>v.id===id?{...v,photoData}:v)})){renderDetail();toast(photoData?'實拍照片已加入，可匯出 JSON 備份。':'實拍照片已移除。');}});
  if(topic==='carbon')showPlantExperience(p,$('#detail'));
@@ -81,7 +77,6 @@ if(topic==='carbon'){
 }
  if(topic==='carbon'){showPublishedPhotos(p.id,$('#detail'));showSpeciesReference(p,$('#detail'));}
  $('#edit-selected').onclick=()=>openEditor(p);
- $('#move-point').onclick=()=>{placing=true;document.body.classList.add('placing');$('#placing-hint').textContent='點一下地圖地面，或按 Esc 取消';$('#viewport').scrollIntoView({behavior:'smooth',block:'center'});toast('請點選地圖上的新位置。');};
  $('#delete-point').onclick=()=>{if(!window.confirm(`移除「${p.name}」？請先匯出保留備份。`))return;if(save({version:1,points:state.points.filter(v=>v.id!==p.id)})){selected=null;refresh();toast('地點已移除。');}};
  if(topic==='birds'){
   if(p.audioData){$('#bird-audio').src=p.audioData;$('#bird-audio').addEventListener('error',()=>toast('無法播放這個音檔，請改用有效的 MP3、WAV 或 OGG。'));$('#remove-audio').onclick=()=>{if(save({...state,points:state.points.map(v=>v.id===p.id?{...v,audioData:''}:v)}))renderDetail();};}
@@ -93,66 +88,34 @@ if(topic==='carbon'){
   };
  }
 }
-function cancelPlacing(){placing=false;document.body.classList.remove('placing');$('#placing-hint').textContent='拖曳旋轉 · 滾輪縮放';}
-function select(id,focus=false){if(topic==='ecology'&&ecologyUI){selected=id;ecologyUI.select(id);return;}cancelPlacing();selected=id;renderList();renderDetail();updateMarkerElements();if(matchMedia('(min-width:721px)').matches){const aside=$('.sidebar');aside.scrollTo({top:aside.scrollTop+$('#detail').getBoundingClientRect().top-aside.getBoundingClientRect().top-10,behavior:'smooth'});}else $('#detail').scrollIntoView({behavior:'smooth',block:'nearest'});if(focus&&camera){const p=current();const delta=new THREE.Vector3(p.x,0,p.z).sub(controls.target);controls.target.add(delta);camera.position.add(delta);controls.update();}}
+function select(id,focus=false){if(topic==='ecology'&&ecologyUI){selected=id;ecologyUI.select(id);return;}selected=id;renderList();renderDetail();if(matchMedia('(min-width:721px)').matches){const aside=$('.sidebar');aside.scrollTo({top:aside.scrollTop+$('#detail').getBoundingClientRect().top-aside.getBoundingClientRect().top-10,behavior:'smooth'});}else $('#detail').scrollIntoView({behavior:'smooth',block:'nearest'});}
 function renderSpeciesFilter(){const wrap=$('#species-filter-wrap');wrap.hidden=topic!=='carbon';const counts=new Map();for(const p of state.points.filter(p=>p.topic==='carbon'))counts.set(p.species||'未鑑定',(counts.get(p.species||'未鑑定')||0)+1);$('#species-filter').innerHTML='<option value="">全部樹種</option>'+[...counts].sort((a,b)=>a[0].localeCompare(b[0],'zh-TW')).map(([name,count])=>`<option value="${esc(name)}">${esc(name)}（${count} 株）</option>`).join('');$('#species-filter').value=speciesFilter;}
-function refresh(){ecologyUI?.activate(topic==='ecology');$('#add-point').hidden=topic==='ecology';rebuildTrees();drawSummary();renderBirdLearning();renderEcologyEntry();renderSpeciesFilter();renderList();renderDetail();updateMarkerElements();}
-function switchTopic(next){cancelPlacing();topic=next;query='';speciesFilter='';$('#search').value='';selected=state.points.find(p=>p.topic===topic)?.id||null;document.querySelectorAll('.topic').forEach(b=>{b.classList.toggle('active',b.dataset.topic===topic);if(b.dataset.topic===topic)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});const [title,kicker,heading,subtitle]=topics[topic];$('#section-title').textContent=title;$('#section-kicker').textContent=kicker;$('#map-title').textContent=heading;$('#map-subtitle').textContent=subtitle;refresh();document.dispatchEvent(new CustomEvent('campus-topic',{detail:topic}));}
+function refresh(){ecologyUI?.activate(topic==='ecology');$('#add-point').hidden=topic==='ecology';drawSummary();renderBirdLearning();renderEcologyEntry();renderSpeciesFilter();renderList();renderDetail();}
+function switchTopic(next){topic=next;query='';speciesFilter='';$('#search').value='';selected=state.points.find(p=>p.topic===topic)?.id||null;document.querySelectorAll('.topic').forEach(b=>{b.classList.toggle('active',b.dataset.topic===topic);if(b.dataset.topic===topic)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});const [title,kicker,heading,subtitle]=topics[topic];$('#section-title').textContent=title;$('#section-kicker').textContent=kicker;$('#map-title').textContent=heading;$('#map-subtitle').textContent=subtitle;refresh();document.dispatchEvent(new CustomEvent('campus-topic',{detail:topic}));}
 
 function field(name,label,value='',type='text',extra=''){return `<label class="field">${esc(label)}<input name="${name}" type="${type}" value="${esc(value??'')}" ${extra}></label>`;}
 function openEditor(p,isNew=false){
  editingId=p.id;newPoint=isNew;
  $('#editor-title').textContent=isNew?'新增地點':'編輯地點';
- let html=field('name','名稱',p.name,'text','required maxlength="120"')+field('area','所在區域',p.area,'text','maxlength="120"')+`<label class="field">介紹<textarea name="description" maxlength="3000">${esc(p.description)}</textarea></label><div class="field-pair">${field('x','東向 X（m）',p.x,'number','required min="-500" max="500" step="0.1"')}${field('z','南向 Z（m）',p.z,'number','required min="-500" max="500" step="0.1"')}</div><label class="field"><input name="confirmed" type="checkbox" ${p.confirmed?'checked':''} style="display:inline;width:auto;margin-right:8px">已由校方確認位置</label>`;
+ let html=field('name','名稱',p.name,'text','required maxlength="120"')+field('area','所在區域',p.area,'text','maxlength="120"')+`<label class="field">介紹<textarea name="description" maxlength="3000">${esc(p.description)}</textarea></label><label class="field"><input name="confirmed" type="checkbox" ${p.confirmed?'checked':''} style="display:inline;width:auto;margin-right:8px">已由校方確認位置</label>`;
  if(topic==='carbon')html+=field('species','樹種（未確定可留白）',p.species)+`<div class="field-pair">${field('dbh','胸徑（cm）',p.dbh,'number','min="0" step="any"')}${field('height','樹高（m）',p.height,'number','min="0" step="any"')}</div>`+field('stock','碳儲存量（kg C，非每年吸碳）',p.stock,'number','min="0" step="any"')+field('year','資料年度（填年度碳量時必填）',p.year,'number','min="1900" max="2200" step="1"')+field('uptake','每年吸碳量（kg CO₂／年）',p.uptake,'number','min="0" step="any"')+field('emissions','維護活動每年排碳（kg CO₂e／年）',p.emissions,'number','min="0" step="any"')+field('method','計算方法、係數來源或調查報告',p.method,'text','maxlength="1000"')+field('boundary','維護排碳涵蓋範圍',p.boundary,'text','maxlength="1000"');
  if(topic==='birds')html+=field('species','鳥類名稱（未鑑定可留白）',p.species)+field('observedAt','觀察日期與時間',p.observedAt,'text','placeholder="例如 2026-10-28 08:30"')+field('soundSource','鳥鳴來源與授權',p.soundSource,'text','maxlength="1000"');
  if(topic==='ecology')html+=field('mission','探索小任務',p.mission,'text','maxlength="1000"');
  $('#edit-fields').innerHTML=html;$('#form-error').textContent='';$('#editor').showModal();
 }
 $('#edit-form').onsubmit=e=>{
- e.preventDefault();const f=new FormData(e.target),base=newPoint?{id:editingId,topic}:current();const p={...base};
+ e.preventDefault();const f=new FormData(e.target),base=newPoint?{id:editingId,topic,x:0,z:0}:current();const p={...base};
  for(const [key,val]of f.entries())p[key]=String(val).trim();p.confirmed=f.has('confirmed');
  for(const k of ['x','z','dbh','height','stock','uptake','emissions','year'])if(f.has(k))p[k]=f.get(k)===''?null:Number(f.get(k));
  if(save({...state,points:newPoint?[...state.points,p]:state.points.map(v=>v.id===p.id?p:v)})){$('#editor').close();selected=p.id;refresh();toast('地點已儲存。');}
 };
 
-function updateMarkerElements(){
- $('#markers').replaceChildren();markers=[];
- for(const p of filtered()){
-  const el=document.createElement('button');el.className=`marker ${topic} ${p.sourceTreeId?'tree-marker':''} ${p.id===selected?'selected':''}`;el.textContent=p.sourceTreeId?(p.id===selected?p.label:''):(p.label||p.id);el.setAttribute('aria-label',p.name);el.title=p.name;el.onclick=()=>select(p.id);$('#markers').append(el);markers.push({el,p});
- }
-}
-function rebuildTrees(){
- if(!model)return;
- disposeTreeInstances(treeGroup);treeGroup?.removeFromParent();treeGroup=new THREE.Group();treeGroup.name='plant-models';
- for(const p of state.points.filter(p=>p.topic==='carbon')){const tree=makeTree(p);tree.position.set(p.x,0,p.z);treeGroup.add(tree);}
- model.add(treeGroup);
-}
-function fitView(top=false){if(!camera||!model)return;const box=new THREE.Box3().setFromObject(model),center=box.getCenter(new THREE.Vector3());center.y=0;controls.target.copy(center);const d=155;camera.position.copy(center.clone().add(top?new THREE.Vector3(0,d,.01):new THREE.Vector3(100,105,135)));camera.zoom=Math.min(1,$('#viewport').clientWidth/$('#viewport').clientHeight/1.25);camera.updateProjectionMatrix();controls.update();}
-function resize(){if(!renderer)return;const v=$('#viewport'),w=v.clientWidth,h=v.clientHeight;renderer.setSize(w,h,false);camera.left=-110*w/h;camera.right=110*w/h;camera.top=110;camera.bottom=-110;camera.updateProjectionMatrix();if(model)fitView();}
-function mapClick(event){if(!camera||!pointerStart||Math.hypot(event.clientX-pointerStart.x,event.clientY-pointerStart.y)>5)return;const r=$('#scene').getBoundingClientRect(),v=new THREE.Vector2((event.clientX-r.left)/r.width*2-1,-(event.clientY-r.top)/r.height*2+1);groundRay.setFromCamera(v,camera);if(!placing){const hit=groundRay.intersectObject(model,true)[0];if(hit?.object.userData.treeId){const id=hit.object.userData.treeId;if(topic!=='carbon')switchTopic('carbon');speciesFilter='';query='';$('#search').value='';renderSpeciesFilter();select(id);}return;}const hit=new THREE.Vector3();if(groundRay.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),hit)){const p=current();if(save({...state,points:state.points.map(v=>v.id===p.id?{...v,x:Math.round(hit.x*10)/10,z:Math.round(hit.z*10)/10,confirmed:false}:v)})){cancelPlacing();refresh();toast('位置已更新，請現地確認。');}}}
-async function setupScene(){
- try{
-  scene=new THREE.Scene();scene.background=new THREE.Color('#e9edde');camera=new THREE.OrthographicCamera(-110,110,110,-110,.1,1000);
-  renderer=new THREE.WebGLRenderer({canvas:$('#scene'),antialias:true});renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.45;
-  scene.add(new THREE.HemisphereLight(0xfffce8,0x849175,2.7));const sun=new THREE.DirectionalLight(0xffffff,3);sun.position.set(-50,100,80);scene.add(sun);
-  controls=new OrbitControls(camera,$('#scene'));controls.enableDamping=true;controls.maxPolarAngle=Math.PI/2-.05;controls.minZoom=.5;controls.maxZoom=5;controls.enablePan=true;
-  resize();new ResizeObserver(resize).observe($('#viewport'));
-  const loader=new GLTFLoader();const gltf=await loader.loadAsync('./assets/campus.glb');model=gltf.scene;model.traverse(o=>{const match=o.name.match(/MOE\d+/);if(match)o.userData.treeId=match[0];});const oldTrees=[];model.traverse(o=>{if(/^MOE\d+_/.test(o.name))oldTrees.push(o);});oldTrees.forEach(o=>o.removeFromParent());scene.add(model);rebuildTrees();fitView();$('#loading').hidden=true;
-  $('#scene').addEventListener('pointerdown',e=>pointerStart={x:e.clientX,y:e.clientY});$('#scene').addEventListener('click',mapClick);
-  const projected=new THREE.Vector3();
-  const animate=()=>{frame=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);const vw=$('#viewport').clientWidth,vh=$('#viewport').clientHeight;for(const {el,p}of markers){projected.set(p.x,4,p.z).project(camera);el.style.left=`${(projected.x*.5+.5)*vw}px`;el.style.top=`${(-projected.y*.5+.5)*vh}px`;el.hidden=projected.z>1||projected.z<-1||Math.abs(projected.x)>1||Math.abs(projected.y)>1;}};animate();
- }catch(e){console.error(e);$('#loading').textContent='此裝置暫時無法顯示 3D。仍可使用右側清單查看與編輯資料。';$('#fallback-map').hidden=false;$('#map-status').textContent='3D 顯示暫不可用';}
-}
-$('#reset-view').onclick=()=>fitView();$('#top-view').onclick=()=>fitView(true);
-for(const [selector,factor]of [['#zoom-in',1.25],['#zoom-out',.8]])$(selector).onclick=()=>{if(camera){camera.zoom=THREE.MathUtils.clamp(camera.zoom*factor,.5,5);camera.updateProjectionMatrix();}};
 document.querySelectorAll('.topic').forEach(b=>b.onclick=()=>switchTopic(b.dataset.topic));
-$('#species-filter').onchange=e=>{speciesFilter=e.target.value;selected=filtered()[0]?.id||null;renderList();renderDetail();updateMarkerElements();};
-$('#search').oninput=e=>{query=e.target.value;renderList();updateMarkerElements();};
-$('#add-point').onclick=()=>{const prefix={campus:'C',carbon:'T',birds:'B',ecology:'E'}[topic];let n=1;while(state.points.some(p=>p.id===prefix+String(n).padStart(2,'0')))n++;openEditor({id:prefix+String(n).padStart(2,'0'),topic,name:'',area:'',description:'',x:Math.round(controls?.target.x||0),z:Math.round(controls?.target.z||0),confirmed:false},true);};
+$('#species-filter').onchange=e=>{speciesFilter=e.target.value;selected=filtered()[0]?.id||null;renderList();renderDetail();};
+$('#search').oninput=e=>{query=e.target.value;renderList();};
+$('#add-point').onclick=()=>{const prefix={campus:'C',carbon:'T',birds:'B',ecology:'E'}[topic];let n=1;while(state.points.some(p=>p.id===prefix+String(n).padStart(2,'0')))n++;openEditor({id:prefix+String(n).padStart(2,'0'),topic,name:'',area:'',description:'',x:0,z:0,confirmed:false},true);};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).close());
-$('#about-button').onclick=()=>$('#about').showModal();document.addEventListener('keydown',e=>{if(e.key==='Escape')cancelPlacing();});
+$('#about-button').onclick=()=>$('#about').showModal();
 $('#export-button').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='大南國小_生態導覽資料.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('已匯出目前的導覽資料。');};
-$('#fallback-map').onclick=()=>window.open('./assets/campus-map.png','_blank','noopener');
-try{try{ecologyUI=await createEcologySpots()}catch{ecologyUI={activate(){},summary:()=>"生態資料載入失敗，請重新整理重試。",renderList(){document.querySelector('#point-list').replaceChildren()},renderDetail(){document.querySelector('#detail').textContent='生態資料暫時無法載入，其他導覽主題仍可使用。'}}}const response=await fetch('./data.json');if(!response.ok)throw Error('無法載入地點資料');const defaults=validateData(await response.json());state=defaults;try{const saved=localStorage.getItem(STORE);if(saved){const old=validateData(JSON.parse(saved));if(old.dataset!==defaults.dataset){const legacyResponse=await fetch('./legacy-data.json');if(!legacyResponse.ok)throw Error('舊版資料範本載入失敗');const legacy=validateData(await legacyResponse.json());state=mergeOfficialData(defaults,old,legacy);save(state);toast('已加入教育部樹木資料，保留原有自訂編輯。');}else state=old;}}catch{toast('無法讀取本機資料，先使用原始配置。');}selected=state.points.find(p=>p.topic==='campus')?.id;const requested=new URLSearchParams(location.search).get('topic');if(Object.hasOwn(topics,requested))switchTopic(requested);else refresh();const requestedTree=new URLSearchParams(location.search).get('tree');const linkedTree=state.points.find(p=>p.id===requestedTree&&p.topic==='carbon');if(linkedTree){switchTopic('carbon');speciesFilter=linkedTree.species||'';renderSpeciesFilter();select(linkedTree.id);}setupScene();}catch(e){$('#loading').textContent='導覽資料載入失敗，請重新整理頁面。';$('#detail').textContent=e.message;}
-window.addEventListener('pagehide',()=>{closePlantExperience();closeTreePreview();cancelAnimationFrame(frame);renderer?.dispose();});
+try{try{ecologyUI=await createEcologySpots()}catch{ecologyUI={activate(){},summary:()=>"生態資料載入失敗，請重新整理重試。",renderList(){document.querySelector('#point-list').replaceChildren()},renderDetail(){document.querySelector('#detail').textContent='生態資料暫時無法載入，其他導覽主題仍可使用。'}}}const response=await fetch('./data.json');if(!response.ok)throw Error('無法載入地點資料');const defaults=validateData(await response.json());state=defaults;try{const saved=localStorage.getItem(STORE);if(saved){const old=validateData(JSON.parse(saved));if(old.dataset!==defaults.dataset){const legacyResponse=await fetch('./legacy-data.json');if(!legacyResponse.ok)throw Error('舊版資料範本載入失敗');const legacy=validateData(await legacyResponse.json());state=mergeOfficialData(defaults,old,legacy);save(state);toast('已加入教育部樹木資料，保留原有自訂編輯。');}else state=old;}}catch{toast('無法讀取本機資料，先使用原始配置。');}selected=state.points.find(p=>p.topic==='campus')?.id;const requested=new URLSearchParams(location.search).get('topic');if(Object.hasOwn(topics,requested))switchTopic(requested);else refresh();const requestedTree=new URLSearchParams(location.search).get('tree');const linkedTree=state.points.find(p=>p.id===requestedTree&&p.topic==='carbon');if(linkedTree){switchTopic('carbon');speciesFilter=linkedTree.species||'';renderSpeciesFilter();select(linkedTree.id);}}catch(e){$('#detail').textContent='導覽資料載入失敗，請重新整理頁面。'+e.message;}
+window.addEventListener('pagehide',()=>{closePlantExperience();});

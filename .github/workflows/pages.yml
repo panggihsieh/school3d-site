@@ -30,6 +30,9 @@ jobs:
           node --check dist/ecology-capture.js
           node --check dist/ecology-position-core.js
           node --check dist/simple-tour.js
+          node --check dist/tour.js
+          node --check dist/tree-photo-card.js
+          node --test tests/map-only.test.mjs
           node --test tests/ecology-spots.test.mjs
           node --check dist/ecology-guide.js
           node --check dist/ecology-guide-core.js

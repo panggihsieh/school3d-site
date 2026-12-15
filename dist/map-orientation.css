@@ -136,7 +136,7 @@ main > .map-panel.photo-mode{
 .map-panel.photo-mode #photo-map:not([hidden]){
  position:relative;inset:auto!important;display:block;width:100%;height:auto;
 }
-.map-panel.photo-mode .photo-stage{width:100%;height:auto;max-height:none}
+.map-panel.photo-mode .photo-stage{width:min(100%,1200px);height:auto;max-height:none;margin-inline:auto}
 .map-panel.photo-mode .photo-plant-note{position:static;margin:0;padding:8px 14px;font-size:13px}
 main:has(> .map-panel.photo-mode) > .sidebar{
  overflow:visible;width:100%;padding:18px clamp(12px,3vw,40px);box-sizing:border-box;

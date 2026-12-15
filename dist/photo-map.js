@@ -92,7 +92,7 @@ document.addEventListener('campus-object-state',()=>{drawRegions();});
 const guide=document.createElement('section');guide.id='photo-guide';guide.hidden=true;
 guide.innerHTML='<p class="intro">點選站點查看拍照說明。可用「站點標籤」切換編號與地點。關閉「拍攝站點（15 站）」可在空拍圖上查看校舍與區域。草地為 AI 示意，校樹與站點待現場核對。</p><p class="coverage">北 ↙ 指向前門方向，東 ↖、南 ↗、西 ↘。東邊與西邊校舍沿用校方名稱。圖上位置僅供參考。</p>';
 const list=document.createElement('div');guide.append(list);
-const tourLink=document.createElement('a');tourLink.href='./tour.html';tourLink.textContent='進入 3D／四向實景校園導覽 →';tourLink.style.cssText='display:block;padding:14px;background:#173f32;color:white;border-radius:10px';guide.prepend(tourLink);
+const tourLink=document.createElement('a');tourLink.href='./tour.html';tourLink.textContent='進入四向實景照片導覽 →';tourLink.style.cssText='display:block;padding:14px;background:#173f32;color:white;border-radius:10px';guide.prepend(tourLink);
 const detail=document.createElement('div');detail.setAttribute('aria-live','polite');guide.append(detail);sidebar.append(guide);
 let currentTopic=document.querySelector('.topic.active').dataset.topic;
 const plantLayer=document.createElement('div');plantLayer.className='photo-plants';stage.append(plantLayer);

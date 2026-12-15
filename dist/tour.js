@@ -1,30 +1,20 @@
-import * as THREE from 'three';import {OrbitControls} from './vendor/OrbitControls.js';import {GLTFLoader} from './vendor/GLTFLoader.js';import {mountSimpleTour} from './simple-tour.js?v=base-upload-20261111';
-const $=s=>document.querySelector(s);let ecologyStations=[];let renderer,scene,camera,rig,controls,model,sphere,simpleTour,supported=false,panoramas=[],mode='model',loadId=0,xrSession=null;
-function status(text){$('#tour-status').textContent=text;}
-function resize(){if(!renderer)return;const c=$('#viewer');if(c.hidden||!c.clientWidth||!c.clientHeight)return;renderer.setSize(c.clientWidth,c.clientHeight,false);camera.aspect=c.clientWidth/c.clientHeight;camera.updateProjectionMatrix();}
-function reset(){if(mode==='simple'){simpleTour?.reset();return;}if(!camera||!model&&mode==='model')return;if(rig&&!xrSession){rig.position.set(0,0,0);rig.rotation.set(0,0,0);}if(mode==='panorama'){camera.position.set(.01,0,0);controls.target.set(0,0,0);controls.enablePan=false;controls.minDistance=.01;controls.maxDistance=.01;camera.fov=75;}else{const box=new THREE.Box3().setFromObject(model);const center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());camera.position.copy(center).add(new THREE.Vector3(size.x*.8,Math.max(size.x,size.z)*.8,size.z*.9));controls.target.copy(center);controls.enablePan=true;controls.minDistance=10;controls.maxDistance=500;camera.fov=60;}camera.updateProjectionMatrix();controls.update();}
-async function change(){
- const current=++loadId;mode=$('#scene-mode').value;const isPanorama=mode==='panorama';for(const selector of ['#station-wrap','#previous','#next'])$(selector).hidden=!isPanorama;
- $('#xr-note').hidden=mode==='simple';$('#simple-view').hidden=mode!=='simple';$('#viewer').hidden=mode==='simple';$('#vr').disabled=mode==='simple'||!supported;$('#vr').textContent=mode==='simple'?'四向照片使用螢幕瀏覽':supported?'進入沉浸式 VR':'此裝置使用觸控／滑鼠環視';$('#tour-note').textContent=mode==='simple'?'四向水平實景：左右切換方向，不需要拍天空。':'拖曳旋轉，雙指縮放；站點編號順序不代表可直接穿越的步行路線。';if(mode==='simple'){if(xrSession)await xrSession.end();status('簡易 VR：四向實拍照片導覽。');return;}
- if(model)model.visible=!isPanorama;if(sphere)sphere.visible=false;
- if(!isPanorama){scene.background=new THREE.Color('#e9edde');if(!model){status('3D 模型暫時無法載入，請重新整理。');return;}reset();status('3D 校園示意模型；非照片重建。');return;}
- scene.background=new THREE.Color('#173f32');
- if(!panoramas.length){status('尚未發布完整 360° 環景。請管理員上傳 2:1 完整球面原圖後再瀏覽；一般照片顯示於下方。');return;}
- const p=panoramas.find(p=>p.id===$('#station').value)||panoramas[0];status(`正在載入 ${p.target} ${p.title}…`);
- try{const texture=await new THREE.TextureLoader().loadAsync(p.url);if(current!==loadId){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;const image=texture.image;if(Math.abs(image.width/image.height-2)>.02){texture.dispose();throw Error('此圖片不是 2:1 環景格式');}if(sphere){sphere.material.map?.dispose();sphere.material.dispose();sphere.geometry.dispose();scene.remove(sphere);}sphere=new THREE.Mesh(new THREE.SphereGeometry(100,64,40),new THREE.MeshBasicMaterial({map:texture,side:THREE.BackSide}));scene.add(sphere);reset();status(`${p.target}｜${p.title}。拖曳環視，或選擇下一站。`);}catch(e){if(current===loadId)status(`環景載入失敗：${e.message}`);}
-}
+import {mountSimpleTour} from './simple-tour.js?v=map-only-1';
+const $=selector=>document.querySelector(selector);
+let simpleTour;
+$('#reset').onclick=()=>simpleTour?.reset();
+$('#fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else $('#tour-status').textContent='此裝置未提供全螢幕功能，可橫放瀏覽。';}catch{$('#tour-status').textContent='無法啟用全螢幕，可繼續瀏覽實景照片。';}};
 async function start(){
- try{const data=await fetch('./campus-ecology.json').then(r=>r.json());ecologyStations=data.rows.map(r=>({id:r.id,name:r.title}));}catch{}
- renderer=new THREE.WebGLRenderer({canvas:$('#viewer'),antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');
- scene=new THREE.Scene();scene.background=new THREE.Color('#e9edde');camera=new THREE.PerspectiveCamera(60,1,.01,2000);rig=new THREE.Group();rig.add(camera);scene.add(rig);controls=new OrbitControls(camera,$('#viewer'));controls.enableDamping=true;
- scene.add(new THREE.HemisphereLight(0xfffce8,0x849175,2.7));const sun=new THREE.DirectionalLight(0xffffff,3);sun.position.set(-50,100,80);scene.add(sun);new ResizeObserver(resize).observe($('#viewer'));resize();renderer.setAnimationLoop(()=>{if(!xrSession)controls.update();renderer.render(scene,camera);});
- $('#scene-mode').onchange=change;$('#station').onchange=change;$('#reset').onclick=reset;
- $('#previous').onclick=()=>{const s=$('#station');if(s.options.length){s.selectedIndex=(s.selectedIndex-1+s.options.length)%s.options.length;change();}};$('#next').onclick=()=>{const s=$('#station');if(s.options.length){s.selectedIndex=(s.selectedIndex+1)%s.options.length;change();}};
- $('#fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else status('此 Safari 未提供全螢幕 API，請橫放手機瀏覽。');}catch{status('無法啟用全螢幕，可繼續拖曳觀看。');}};
- supported=await navigator.xr?.isSessionSupported('immersive-vr').catch(()=>false);$('#vr').disabled=!supported;$('#vr').textContent=supported?'進入沉浸式 VR':'此裝置使用觸控／滑鼠環視';
- $('#vr').onclick=async()=>{try{if(xrSession){await xrSession.end();return;}if(mode==='panorama'&&!sphere?.visible){status('請先選擇有效環景。');return;}const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});xrSession=session;controls.enabled=false;if(mode==='model'&&model){const box=new THREE.Box3().setFromObject(model),center=box.getCenter(new THREE.Vector3());rig.position.set(center.x,box.min.y+1.65,box.max.z+8);}else rig.position.set(0,0,0);session.addEventListener('end',()=>{xrSession=null;controls.enabled=true;$('#vr').textContent='進入沉浸式 VR';reset();});await renderer.xr.setSession(session);$('#vr').textContent='離開 VR';}catch(e){if(xrSession)await xrSession.end().catch(()=>{});xrSession=null;controls.enabled=true;status(`VR 未啟動：${e.message}`);}};
- try{const records=await fetch('./public-photos.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();});simpleTour=mountSimpleTour(records,ecologyStations);panoramas=records.filter(p=>p.kind==='panorama').sort((a,b)=>a.target.localeCompare(b.target)||a.publishedAt.localeCompare(b.publishedAt));for(const p of panoramas){const o=document.createElement('option');o.value=p.id;o.textContent=`${p.target} ${p.title}`;$('#station').append(o);}for(const p of records.filter(p=>p.kind!=='panorama').slice(-30).reverse()){const a=document.createElement('a');a.href=p.url;a.target='_blank';a.rel='noopener';const img=document.createElement('img');img.src=p.url;img.alt=p.title;img.loading='lazy';const text=document.createElement('span');text.textContent=p.title;a.append(img,text);$('#photo-strip').append(a);}}catch{simpleTour=mountSimpleTour([],ecologyStations);status('相簿載入失敗，仍可瀏覽示意模型。');}
- try{model=(await new GLTFLoader().loadAsync('./assets/campus.glb')).scene;scene.add(model);}catch{status('模型載入失敗，仍可選擇已發布環景。');}
- const requested=new URLSearchParams(location.search);if(['panorama','simple'].includes(requested.get('mode')))$('#scene-mode').value=requested.get('mode');if(panoramas.some(p=>p.id===requested.get('photo')))$('#station').value=requested.get('photo');await change();
+ const [photoResult,ecologyResult]=await Promise.allSettled([
+  fetch('./public-photos.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('相簿載入失敗');return r.json();}),
+  fetch('./campus-ecology.json').then(r=>{if(!r.ok)throw Error('生態主題載入失敗');return r.json();})
+ ]);
+ const records=photoResult.status==='fulfilled'?photoResult.value:[],ecology=ecologyResult.status==='fulfilled'?ecologyResult.value.rows.map(r=>({id:r.id,name:r.title})):[];
+ simpleTour=mountSimpleTour(records,ecology);
+ $('#tour-status').textContent=photoResult.status==='fulfilled'?'四向實景照片導覽：可左右滑動或按方向鍵。':'相簿載入失敗；可選擇站點，稍後重新整理重試。';
+ const requested=new URLSearchParams(location.search).get('photo');
+ const selected=records.find(p=>p.id===requested),recent=records.slice(-30).reverse();
+ const photos=selected?[selected,...recent.filter(p=>p.id!==selected.id)]:recent;
+ for(const p of photos){const a=document.createElement('a');a.href=p.url;a.target='_blank';a.rel='noopener';const img=document.createElement('img');img.src=p.url;img.alt=p.title;img.loading='lazy';const text=document.createElement('span');text.textContent=p.title;a.append(img,text);$('#photo-strip').append(a);}
+ if(!photos.length)$('#photo-strip').textContent='尚未發布實景照片。';
 }
-start().catch(e=>status(`無法啟動 3D：${e.message}。請使用支援 WebGL 的瀏覽器。`));
+start().catch(()=>{$('#tour-status').textContent='導覽資料載入失敗，請重新整理重試。';});
