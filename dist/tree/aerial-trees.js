@@ -2,7 +2,7 @@ import {setupGrid} from './aerial-grid.js?v=photo-frame-1';
 import {findTrees,voiceSearch,searchInventory} from './atlas-search.js?v=2';
 import {atlasFrame,projectAtlasPoint} from './atlas-frame.js?v=photo-frame-1';
 import {color,group,family,palette,slots} from './atlas-labels.js?v=4';
-import {validateView,validateTreeLocks} from './atlas-view.js?v=tree-locks-1';
+import {validateView,validateTreeLocks,createTreeLocks} from './atlas-view.js?v=global-locks-1';
 import {loadPlants} from './tree-source.js';
 import {fitTrees} from './calibration.js';
 const get=id=>document.getElementById(id);
@@ -146,6 +146,13 @@ async function init(){
   notice='已更新逐株鎖定草稿；請按「儲存互動圖」保存至存檔。';store();render();
  }
  get('lock-tree').onclick=()=>toggleTreeLock(picker.value);
+ get('lock-all-trees').onclick=()=>{
+  end(true);
+  const {locks,unplaced}=createTreeLocks(valid,t=>{const [a,b]=photo(t);return {x:a*600/1460,y:12+b*485/1179};});
+  treeLocks=new Map(locks.map(p=>[p.id,p]));locked=false;
+  notice='全局：已鎖定 '+locks.length+' 株'+(unplaced.length?'；'+unplaced.length+' 株位置在圖外或無效，尚未鎖定':'')+'。請按「儲存互動圖」保存共用設定。';store();render();
+ };
+ get('unlock-all-trees').onclick=()=>{end(true);treeLocks.clear();locked=false;notice='全局：全部校樹已解鎖。請按「儲存互動圖」保存共用設定。';store();render();};
  const items=new Map(),list=get('tree-list'),search=get('find-tree'),familyFilter=get('find-family'),sections=new Map();
  const sorted=[...valid].sort((a,b)=>a.label.localeCompare(b.label,'en',{numeric:true}));
  const families=[...new Set(sorted.map(family))].sort((a,b)=>a.localeCompare(b,'zh-TW'));
@@ -203,6 +210,7 @@ async function init(){
   get('lock-map').setAttribute('aria-pressed',locked);
   get('release').disabled||=locked||treeLocks.has(picker.value);
   const lockTree=get('lock-tree');lockTree.disabled=locked||!picker.value;lockTree.textContent=treeLocks.has(picker.value)?'🔒 解鎖此樹':'🔓 鎖定此樹';lockTree.setAttribute('aria-pressed',String(treeLocks.has(picker.value)));
+  get('unlock-all-trees').disabled=!treeLocks.size&&!locked;
   get('tree-lock-count').textContent='逐株已鎖定 '+treeLocks.size+' / '+valid.length+' 株';
   for(const t of valid){const on=treeLocks.has(t.id),b=lockButtons.get(t.id);b.textContent=on?'🔒 解鎖':'🔓 鎖定';b.disabled=locked;b.setAttribute('aria-label',t.label+(on?'解鎖位置':'鎖定位置'));b.setAttribute('aria-pressed',String(on));b.title=on?'保留此樹圖片位置；點選解鎖':'鎖定目前圖片位置';}
   get('undo').disabled||=locked;

@@ -24,3 +24,13 @@ export function validateView(v,trees){
   return {...p,x:a.x,y:a.y};
  });
 }
+
+export function createTreeLocks(trees,position){
+ const locks=[],unplaced=[];
+ for(const t of trees){
+  const p=position(t);
+  if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>600||p.y<12||p.y>497)unplaced.push(t.id);
+  else locks.push({id:t.id,x:p.x,y:p.y});
+ }
+ return {locks,unplaced};
+}

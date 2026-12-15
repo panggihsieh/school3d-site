@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateView,validateTreeLocks} from '../dist/tree/atlas-view.js';
+import {validateView,validateTreeLocks,createTreeLocks} from '../dist/tree/atlas-view.js';
 const trees=[{id:'a',latitude:23,longitude:120},{id:'b',latitude:23,longitude:120}];
 const view={image:'campus-aerial-20261214',frame:0,alpha:36,names:true,showTrees:true,treeNames:false,anchors:[{id:'a',x:1,y:15,latitude:0}]};
 test('restore uses inventory GPS only',()=>assert.equal(validateView(view,trees)[0].latitude,23));
@@ -17,4 +17,12 @@ test('per-tree locks keep independent image positions even with shared inventory
   assert.throws(()=>validateTreeLocks(invalid,trees));
   assert.throws(()=>validateView({...view,treeLocks:invalid},trees));
  }
+});
+
+test('global lock captures the whole inventory and reports positions that cannot be locked',()=>{
+ const all=[...trees,{id:'c'},{id:'d'}],positions={a:{x:0,y:12},b:{x:600,y:497},c:{x:-1,y:50},d:{x:NaN,y:60}};
+ const result=createTreeLocks(all,t=>positions[t.id]);
+ assert.deepEqual(result.locks,[{id:'a',x:0,y:12},{id:'b',x:600,y:497}]);
+ assert.deepEqual(result.unplaced,['c','d']);
+ assert.deepEqual(validateTreeLocks(result.locks,all),result.locks);
 });
