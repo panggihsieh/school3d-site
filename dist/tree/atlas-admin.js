@@ -19,7 +19,7 @@ function enable(){
  el('restore-map').disabled=false;
 }
 async function loadMap(){
- const {editorReady}=await import('./aerial-trees.js?v=gps-csv-1');
+ const {editorReady}=await import('./aerial-trees.js?v=species-1');
  return editorReady;
 }
 function openSaved(snapshot){

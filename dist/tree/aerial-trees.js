@@ -125,20 +125,36 @@ async function init(){
    toggleName(t.id);
    get('showTrees').checked=true;picker.value='';render();
   };
-  button.dataset.family=family(t);sections.get(family(t)).grid.append(button);items.set(t.id,button);
+  button.dataset.species=t.species;button.dataset.family=family(t);sections.get(family(t)).grid.append(button);items.set(t.id,button);
  }
  for(const [name,hex] of Object.entries(palette)){
   if(!valid.some(t=>group(t)===name))continue;
   const item=document.createElement('span');item.style.setProperty('--species',hex);
   item.textContent=name;get('legend').append(item);
  }
+ const speciesFilter=get('find-species');
+ function refreshSpecies(){
+  const counts=new Map();
+  for(const t of valid)if(!familyFilter.value||family(t)===familyFilter.value)counts.set(t.species,(counts.get(t.species)||0)+1);
+  speciesFilter.replaceChildren(new Option('全部樹種',''));
+  for(const [name,n] of [...counts].sort(([a],[b])=>a.localeCompare(b,'zh-TW')))speciesFilter.add(new Option(name+'（'+n+' 株）',name));
+ }
  function filterList(){
   const query=search.value.trim().toLowerCase();let count=0;
-  for(const b of items.values()){b.hidden=!!(familyFilter.value&&b.dataset.family!==familyFilter.value)||!b.textContent.toLowerCase().includes(query);if(!b.hidden)count++;}
+  for(const b of items.values()){b.hidden=!!(speciesFilter.value&&b.dataset.species!==speciesFilter.value)||!!(familyFilter.value&&b.dataset.family!==familyFilter.value)||!b.textContent.toLowerCase().includes(query);if(!b.hidden)count++;}
   for(const [name,{section,heading,grid,total}] of sections){const n=[...grid.children].filter(b=>!b.hidden).length;section.hidden=!n;heading.textContent=name+' · '+(n===total?total:n+' / '+total)+' 株';}
-  get('tree-results').textContent=count?'顯示 '+count+' / '+valid.length+' 株':'沒有符合的校樹，請調整科別或搜尋文字。';
+  const chosen=[...items].filter(([id,b])=>!b.hidden&&selected.has(id)).length;
+  get('tree-results').textContent=count?'符合 '+count+' 株，已選 '+chosen+' 株':'沒有符合的校樹，請調整篩選。';
+  const scope=search.value.trim()?'搜尋結果':speciesFilter.value||familyFilter.value||'全部校樹';
+  get('select-trees').textContent='全選 · '+scope;
+  get('clear-trees').textContent='取消選取 · '+scope;
+  get('select-trees').disabled=!count||chosen===count;
+  get('clear-trees').disabled=!chosen;
  }
- search.oninput=familyFilter.onchange=filterList;filterList();
+ search.oninput=speciesFilter.onchange=filterList;
+ familyFilter.onchange=()=>{refreshSpecies();filterList();};
+ get('reset-filter').onclick=()=>{familyFilter.value='';search.value='';refreshSpecies();filterList();};
+ refreshSpecies();filterList();
  for(const [id,on] of [['select-trees',true],['clear-trees',false]])get(id).onclick=()=>{
   for(const [key,b] of items)if(!b.hidden)on?selected.add(key):selected.delete(key);
   picker.value='';get('showTrees').checked=true;render();
@@ -152,6 +168,7 @@ async function init(){
   get('undo').disabled||=locked;
   if(locked)get('status').textContent='位置已鎖定，可選樹、縮放與列印';
   for(const [id,b] of items)b.setAttribute('aria-pressed',selected.has(id));
+  filterList();
   get('selected-count').textContent='已保留 '+selected.size+' / '+valid.length+' 棵';
   get('treeNames').checked=selected.size===valid.length;
   get('treeNames').indeterminate=selected.size>0&&selected.size<valid.length;
