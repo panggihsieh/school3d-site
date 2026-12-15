@@ -93,14 +93,14 @@ function syncLock(){
  for(const id of ['editBoundary','smoothHandles','protectTrees','addBoundaryPoint','undoBoundary','resetBoundary'])$(id).disabled=boundaryLocked;
  if(boundaryLocked)$('editBoundary').checked=false;
 }
-function saveLocal(message='已儲存到本機'){
+function saveLocal(){
  const state=settings(),key=fingerprint(state);
  try{
   const record=JSON.stringify({...state,savedAt:new Date().toISOString(),baseRevision:draftBase,
    synced:publishedRevision!==null&&key===publishedFingerprint});
   localStorage.setItem(STATE_KEY,record);localRecord=record;savedFingerprint=key;
-  $('save-note').textContent=message+'・'+new Date().toLocaleString('zh-TW');schedule();return true;
- }catch{$('save-note').textContent='此瀏覽器無法儲存。請下載設定 JSON 備份。';return false;}
+  schedule();return true;
+ }catch{$('cloud-status').textContent='此瀏覽器無法儲存。請下載設定 JSON 備份。';return false;}
 }
 function rememberPublication(data,{apply=false,explicit=false,draftBase:base=data.revision}={}){
  if(apply)applySettings(data.settings);
@@ -108,13 +108,12 @@ function rememberPublication(data,{apply=false,explicit=false,draftBase:base=dat
  publishedRevision=data.revision;publishedFingerprint=fingerprint(data.settings);
  // Another tab may have saved a draft during the network request.
  if(fingerprint(settings())===publishedFingerprint){
-  $('save-note').textContent='已讀取全站設定。';
   try{
    const stored=localStorage.getItem(STATE_KEY);
    if(stored===localRecord&&(explicit||localRecord))
-    saveLocal('已同步全站設定到此裝置');
-   else if(stored!==localRecord)$('save-note').textContent='其他分頁已儲存設定，本機資料保持原樣。';
-  }catch{$('save-note').textContent='已套用雲端版本，無法寫入本機。';}
+    saveLocal();
+   else if(stored!==localRecord)$('cloud-status').textContent='其他分頁已儲存設定，本機資料保持原樣。';
+  }catch{$('cloud-status').textContent='已套用雲端版本，無法寫入本機。';}
  }
  schedule();
 }
@@ -130,13 +129,12 @@ function applySettings(raw){
  boundary.restore(state.boundarySegments,state.smoothHandles);boundaryLocked=state.locked;boundary.setLocked(boundaryLocked);$('editBoundary').checked=false;boundary.setEnabled(false);
  $('individual').value=individual[$('tree').value]||1;syncLock();schedule();
 }
-$('saveLocal').onclick=()=>saveLocal();
-$('lockBoundary').onclick=()=>{boundaryLocked=!boundaryLocked;boundary.setLocked(boundaryLocked);syncLock();saveLocal(boundaryLocked?'已鎖定邊界節點並儲存到此裝置':'已解鎖邊界節點並儲存到此裝置');schedule();};
+$('lockBoundary').onclick=()=>{boundaryLocked=!boundaryLocked;boundary.setLocked(boundaryLocked);syncLock();saveLocal();schedule();};
 $('importSettings').onclick=()=>$('settingsFile').click();
 $('settingsFile').onchange=async()=>{
  const file=$('settingsFile').files[0];if(!file)return;
- try{if(file.size>2*1024*1024)throw Error('設定檔超過 2 MB');applySettings(JSON.parse(await file.text()));$('save-note').textContent='已匯入設定，請按「學生儲存到本機」保存。';}
- catch(error){$('save-note').textContent='無法匯入：'+error.message;}
+ try{if(file.size>2*1024*1024)throw Error('設定檔超過 2 MB');applySettings(JSON.parse(await file.text()));saveLocal();$('cloud-status').textContent='已匯入設定；管理員可發布目前設定到全站。';}
+ catch(error){$('cloud-status').textContent='無法匯入：'+error.message;}
  $('settingsFile').value='';
 };
 let restored=null;
@@ -145,10 +143,9 @@ try{
  if(saved){
   restored=JSON.parse(saved);applySettings(restored);savedFingerprint=fingerprint(settings());localRecord=saved;
   draftBase=restored.baseRevision??null;
-  $('save-note').textContent='已還原此瀏覽器儲存的設定與 Lock 狀態。';
  }
 }
-catch{$('save-note').textContent='無法還原此裝置的設定；目前使用原始設定，可匯入 JSON 備份。';}
+catch{$('cloud-status').textContent='無法還原此裝置的設定；目前使用原始設定，可匯入 JSON 備份。';}
 syncLock();
 
 function updateStationControls(){

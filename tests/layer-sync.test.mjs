@@ -42,7 +42,6 @@ test('automatic reads continue for students, manual layer actions require a veri
   assert.equal(el('cloudLogin').disabled,false);
   assert.equal(el('loadGlobal').disabled,!admin);
   assert.equal(el('publishGlobal').disabled,!admin);
-  assert.equal(el('saveLocal').disabled,false);
  };
  await signIn(null);await poll();checkAccess(false);
  assert.equal(saved.length,1);
