@@ -3,13 +3,25 @@
 body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px}h1{font-size:21px;margin:0 auto 0 0}button{font:inherit;border:1px solid #b4c7bc;border-radius:8px;background:white;padding:7px 13px;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#145848;color:white}input{accent-color:#14765b;vertical-align:middle;max-width:40vw;width:200px}output{display:inline-block;width:48px}svg{display:block;width:100%;margin:auto;height:auto;border-radius:16px;overflow:hidden;background:#193c32}text{font:bold 29px system-ui;fill:#143d37;text-anchor:middle;paint-order:stroke;stroke:#fffceb;stroke-width:10;stroke-linejoin:round}p{margin:10px 14px;font-size:14px}label{white-space:nowrap}input[type=checkbox]{width:auto}
 #quick,#actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding:2px 12px;font-size:14px}#quick button,#actions button{padding:4px 8px}button:disabled{opacity:.45;cursor:default}svg{user-select:none}#summary{font-size:13px;flex-basis:100%;height:21px;white-space:nowrap;overflow:auto}nav{padding:4px 12px;gap:7px}
 #zoom-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 10px;background:#e2eddf}#zoom-bar button{padding:4px 10px}#zoom{width:140px}#map-pane{height:calc(100dvh - 66px);overflow:auto;display:flex;background:#e3e9dc;cursor:grab;overscroll-behavior-x:contain}#map-pane svg{flex:none;border-radius:0}#map-pane:active{cursor:grabbing}
+
+.gps-download{display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px;padding:14px 16px;background:#fff3d6;border-block:1px solid #efcc87}
+#export-gps{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:10px 22px;background:#a43807;color:#fff;border:1px solid #892c04;border-radius:12px;box-shadow:0 3px 0 #772605;font-size:clamp(16px,2vw,20px);font-weight:750}
+#export-gps span{font-size:26px;line-height:1}
+#export-gps:hover{background:#822803}
+#export-gps:focus-visible{outline:3px solid #114a78;outline-offset:4px}
+#export-gps:active{transform:translateY(2px);box-shadow:none}
+@media(max-width:640px){#export-gps{width:100%;padding-inline:6px}.gps-download{padding:12px;text-align:center;justify-content:center}}
 </style><link rel="stylesheet" href="atlas-print.css?v=family-20261214">
 <body><header><h1>校樹互動定位</h1><a href="../field.html">教師後台</a><a href="./layer-adjust.html">校樹原始影像圖層</a><span id="access">正在確認管理權限…</span><button hidden id="logout-admin">登出</button></header>
 <main id="workspace" hidden>
+<div class="gps-download">
+<button id="export-gps" type="button" aria-describedby="gps-fields"><span aria-hidden="true">⭳</span> 匯出校樹 GPS 與樹名 CSV</button>
+<small id="gps-fields">全部校樹 · 樹號、樹名、原始緯度與經度 · 可用 Excel 開啟</small>
+</div>
 <nav id="lesson"><span>在地圖上連點兩下保留上課要找的樹名，再按「儲存互動圖」。每次更新後請分享新連結。</span>
 <a id="student-link" hidden target="_blank" rel="noopener">預覽學生地圖</a>
 <button id="copy-lesson" hidden>複製學生連結</button><small id="lesson-state" role="status"></small></nav>
-<nav style="background:#e2eddf"><button disabled id="save-map" style="background:#145848;color:white">儲存互動圖</button><button disabled id="restore-map">載入存檔</button><button id="export-gps" title="匯出全部校樹清冊的原始經緯度，與圖上拖曳位置分開">匯出校樹 GPS 與樹名 CSV</button><button id="export-map">匯出 JSON</button><button onclick="document.getElementById('import-map').click()">匯入 JSON</button><input type="file" accept=".json" id="import-map" hidden><small id="save-state" role="status"></small></nav>
+<nav style="background:#e2eddf"><button disabled id="save-map" style="background:#145848;color:white">儲存互動圖</button><button disabled id="restore-map">載入存檔</button><button id="export-map">匯出 JSON</button><button onclick="document.getElementById('import-map').click()">匯入 JSON</button><input type="file" accept=".json" id="import-map" hidden><small id="save-state" role="status"></small></nav>
 <nav><label>構圖 <select id="frame" style="font:inherit;padding:6px"><option>橫式全寬</option><option>等比例橫式（含圍牆邊）</option><option>原始方向</option></select></label><button data-a="0">空拍</button><button data-a="55">疊圖</button><button data-a="100">重繪</button><label>圖層 α <input id="alpha" type="range" value="36"><output id="pct"></output></label><label><input type="checkbox" id="names"> 地名</label></nav>
 <nav style="padding-top:0"><label><input type="checkbox" id="showTrees" checked> 校樹</label><label><input type="checkbox" id="treeNames"> 全部樹名</label><select id="pick" aria-label="選擇校樹" style="font:inherit;max-width:200px;padding:5px"><option value="">全部校樹</option></select><strong id="summary" role="status">讀取校樹…</strong></nav>
 <div id="quick"></div><div id="actions"><button id="undo" disabled>復原</button><button id="release" disabled>解除固定</button><span id="status" role="status"></span></div>
@@ -83,7 +95,7 @@ const el=id=>document.getElementById(id);
 el('frame').onchange=layout;layout();
 function update(){const n=+el('alpha').value;el('drawing').setAttribute('opacity',n/100);el('pct').value=n+'%';el('labels').style.display=n&&el('names').checked?'':'none';document.querySelectorAll('button[data-a]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===n))}
 document.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>{el('alpha').value=b.dataset.a;update()});el('alpha').oninput=el('names').onchange=update;update();
-</script></main><section id="paper" hidden><nav><button id="back-map">回到地圖</button><button id="print-now">列印地圖</button></nav><h2>大南國小｜校樹分布圖</h2><p id="paper-info"></p><div id="paper-map"></div><div id="paper-legend" class="families"></div><div id="paper-index"></div></section><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.145 ｜ 最後修改：2026/12/15 10:16（臺灣時間）</footer><!-- project-version:end -->
+</script></main><section id="paper" hidden><nav><button id="back-map">回到地圖</button><button id="print-now">列印地圖</button></nav><h2>大南國小｜校樹分布圖</h2><p id="paper-info"></p><div id="paper-map"></div><div id="paper-legend" class="families"></div><div id="paper-index"></div></section><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.146 ｜ 最後修改：2026/12/15 10:18（臺灣時間）</footer><!-- project-version:end -->
 </body></html>
 
 
