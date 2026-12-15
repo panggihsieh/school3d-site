@@ -27,6 +27,10 @@ jobs:
           node --check dist/app.js
           node --check dist/domain.js
           node --check dist/ecology-spots.js
+          node --check dist/ecology-photo-editor.js
+          node --check dist/ecology-photo-state.js
+          node --check dist/tree-labels.js
+          node --test tests/ecology-photo-state.test.mjs
           node --check dist/ecology-capture.js
           node --check dist/ecology-position-core.js
           node --check dist/simple-tour.js

@@ -1,4 +1,5 @@
-import {mountObjectEditor} from './map-object-editor.js?v=fast-map-1';
+import {createPinnedTreeLabels} from './tree-labels.js';
+import {mountObjectEditor} from './map-object-editor.js?v=photos-labels-1';
 import {mountLayerView} from './tree/layer-view.js?v=field-aerial-1';
 import {campusMapImage,addCampusBrand,loadRegions,applyCampusBase} from './campus-map.js?v=fast-map-1';
 import {mapPoint,regionPoint,treePoint} from './aerial-coordinates.js';
@@ -98,16 +99,20 @@ let currentTopic=document.querySelector('.topic.active').dataset.topic;
 const plantLayer=document.createElement('div');plantLayer.className='photo-plants';stage.append(plantLayer);
 const plantNote=document.createElement('p');plantNote.className='photo-plant-note';photo.append(plantNote);
 const suggestedPoints={B01:{x:68,y:35},B02:{x:68,y:81}};
+let plantSignature=null;let labelStorage;try{labelStorage=localStorage;}catch{}const pinnedTreeLabels=createPinnedTreeLabels(labelStorage);
 function drawPlants(){
- plantLayer.replaceChildren();
  const carbon=currentTopic==='carbon',birds=currentTopic==='birds';
  const ready=!!view||stage.classList.contains('layer-unavailable');
  const selected=document.querySelector('#point-list .active')?.dataset.id;
- if(carbon)plantNote.textContent=view?'顏色代表科別，圓點越大表示估算碳儲量越高，虛線圈表示缺值。位置待核對；管理者可右鍵 Lock／Unlock，儲存後同步全站。':'正在載入校樹空拍圖…';
+ if(carbon)plantNote.textContent=view?'顏色代表科別，圓點越大表示估算碳儲量越高，虛線圈表示缺值。移到圓點顯示樹名／編號，雙擊固定或取消。位置待核對；管理者可右鍵 Lock／Unlock，儲存後同步全站。':'正在載入校樹空拍圖…';
  if(birds)plantNote.textContent='觀察點為建議位置，未經現場確認。管理者可右鍵 Lock／Unlock，儲存後同步全站。';
  if(currentTopic==='ecology')plantNote.textContent='只顯示已標示的景點。管理者可在「管理圖形與標示」解鎖後定位，儲存同步全站。';
  if(!view&&ready)plantNote.textContent='暫用原區域圖，空拍校樹位置暫不顯示。';
- if(ready&&(carbon||birds))document.querySelectorAll('#point-list [data-id]').forEach(row=>{
+ const rows=[...document.querySelectorAll('#point-list [data-id]')],signature=JSON.stringify([currentTopic,view,rows.map(r=>[r.dataset.id,r.textContent])]);
+ if(signature===plantSignature&&plantLayer.childElementCount){for(const pin of plantLayer.children)pin.setAttribute('aria-pressed',String(pin.dataset.treeId===selected||pin.dataset.mapObject==='bird-label:'+selected));document.dispatchEvent(new CustomEvent('campus-photo-points',{detail:view}));return;}
+ plantSignature=signature;plantLayer.replaceChildren();
+ if(ready&&(carbon||birds))rows.forEach(row=>{
+
   const id=row.dataset.id,tree=carbon&&trees.get(id);
   // Old illustration pins must never displace the registered school trees.
   const p=tree?treePoint(tree,view):mapPoint(birds?suggestedPoints[id]:null,view);
@@ -119,7 +124,7 @@ function drawPlants(){
   pin.textContent=row.querySelector('.point-number').textContent;
   pin.title=row.querySelector('.point-label').firstChild.textContent+'（待現場核對）';
   if(carbon){
-   pin.classList.add('tree-point');
+   pin.classList.add('tree-point');pin.dataset.treeId=id;pin.dataset.labelPinned=String(pinnedTreeLabels.has(id));
    pin.style.setProperty('--tree-color',tree?.displayColor||'#23543b');
    const stock=tree?.sourceStockCO2e;
    const known=Number.isFinite(stock)&&stock>=0;
@@ -132,11 +137,11 @@ function drawPlants(){
    pin.classList.toggle('stock-missing',!known);
    pin.title+=known?' · 估算儲碳 '+stock.toLocaleString('zh-TW')+' kg CO₂e':' · 儲碳待補';
    pin.dataset.label=pin.textContent;
-   const label=document.createElement('span');label.className='tree-object-label';label.textContent=pin.textContent;label.dataset.mapObject='label:'+id;label.dataset.objectName=pin.dataset.objectName+'（標示）';pin.append(label);
+   const label=document.createElement('span');label.className='tree-object-label';label.textContent=(tree?.species?.split('/')[0]||pin.dataset.objectName)+' · '+pin.dataset.label;label.dataset.mapObject='label:'+id;label.dataset.objectName=pin.dataset.objectName+'（標示）';pin.append(label);
    pin.classList.toggle('near-left',p.x<14);
    pin.classList.toggle('near-right',p.x>86);
   }
-  pin.setAttribute('aria-label',pin.title);pin.setAttribute('aria-pressed',String(id===selected));pin.onclick=()=>row.click();plantLayer.append(pin);
+  pin.setAttribute('aria-label',pin.title);pin.setAttribute('aria-pressed',String(id===selected));pin.onclick=()=>document.querySelector(`#point-list [data-id="${id}"]`)?.click();if(carbon)pin.ondblclick=e=>{e.preventDefault();e.stopPropagation();pin.dataset.labelPinned=String(pinnedTreeLabels.toggle(id));};plantLayer.append(pin);
  });
  // Stack smaller crowns above larger ones without changing the sidebar order.
  if(carbon){

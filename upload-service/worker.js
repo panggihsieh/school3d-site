@@ -1,3 +1,4 @@
+import {ECOLOGY_PHOTO_KEYS,validatePhotoOverride,validatePhotoManifest,photoLocked} from '../dist/ecology-photo-state.js';
 import {validEcologyId,validateEcologyPosition} from '../dist/ecology-position-core.js';
 import {createRemoteJWKSet, jwtVerify} from 'jose';
 import {handleAI} from './ai.js';
@@ -46,6 +47,32 @@ export async function publishPhoto(env,photo){
  // 非強制更新，與其他上傳衝突時回報重試，不覆蓋別人的照片。
  await github(env,`git/refs/heads/${branch}`,'PATCH',{sha:next.sha,force:false});
  return {record,commit:next.sha};
+}
+export async function publishEcologyPhoto(env,body){
+ if(!ECOLOGY_PHOTO_KEYS.has(body?.key)||!['lock','unlock','replace'].includes(body.action))throw Error('照片操作無效');
+ const previous=validatePhotoOverride(body.previous),branch=env.GITHUB_BRANCH||'main';
+ let photo,metadata;
+ if(body.action==='replace'){
+  if(body.rightsConfirmed!==true)throw Error('請確認照片使用授權');
+  const id=crypto.randomUUID();
+  metadata=validatePhotoOverride({...body.metadata,locked:false,url:`./assets/ecology-custom/${id}.jpg`});
+  photo=validatePhoto({id,target:'EC01',kind:'entrance',title:metadata.name,description:metadata.note,image:body.image});
+ }
+ const head=await github(env,`git/ref/heads/${branch}`),commit=await github(env,`git/commits/${head.object.sha}`);
+ const file=await github(env,`contents/dist/ecology-photo-overrides.json?ref=${head.object.sha}`);
+ const manifest=validatePhotoManifest(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0)))));
+ const current=manifest.items[body.key]||null;
+ if(JSON.stringify(current)!==JSON.stringify(previous)){const e=Error('照片已由其他裝置更新，請重新載入後再試');e.status=409;throw e;}
+ if(body.action==='replace'&&photoLocked(current)){const e=Error('照片已 Lock，請先 Unlock 再更換');e.status=423;throw e;}
+ const item={...(body.action==='replace'?metadata:current||{}),locked:body.action==='lock',updatedAt:new Date().toISOString()};
+ manifest.items[body.key]=validatePhotoOverride(item);manifest.version++;
+ const entries=[];
+ if(photo){const blob=await github(env,'git/blobs','POST',{content:photo.image,encoding:'base64'});entries.push({path:`dist/assets/ecology-custom/${photo.id}.jpg`,mode:'100644',type:'blob',sha:blob.sha});}
+ const state=await github(env,'git/blobs','POST',{content:utf8base64(JSON.stringify(manifest,null,2)),encoding:'base64'});entries.push({path:'dist/ecology-photo-overrides.json',mode:'100644',type:'blob',sha:state.sha});
+ entries.push(...await stampedPages(env,head.object.sha));
+ const tree=await github(env,'git/trees','POST',{base_tree:commit.tree.sha,tree:entries}),next=await github(env,'git/commits','POST',{message:`Update ecology photo ${body.key}: ${body.action}`,tree:tree.sha,parents:[head.object.sha]});
+ await github(env,`git/refs/heads/${branch}`,'PATCH',{sha:next.sha,force:false});
+ return {version:manifest.version,item:manifest.items[body.key],commit:next.sha};
 }
 export async function publishEcologyPosition(env,body){
  if(!validEcologyId(body?.id))throw Error('生態主題編號不正確');
@@ -113,6 +140,12 @@ export default {async fetch(request,env){
  if(new URL(request.url).pathname==='/campus/regions'&&request.method==='POST'){
   try{await verifyTeacher((request.headers.get('Authorization')||'').replace(/^Bearer /,''),env);}catch{return reply({error:'僅限已驗證的管理員登入'},401);}
   try{const text=await request.text();if(text.length>20000)return reply({error:'圖層資料過大'},413);return reply(await publishRegions(env,JSON.parse(text)),201);}catch(e){return reply({error:e.message},e.status===409?409:400);}
+ }
+ if(new URL(request.url).pathname==='/ecology/photos'&&request.method==='POST'){
+  try{await verifyTeacher((request.headers.get('Authorization')||'').replace(/^Bearer /,''),env);}catch{return reply({error:'僅限已驗證管理員'},401);}
+  if(!env.GITHUB_TOKEN)return reply({error:'尚未設定照片寫入授權'},503);
+  let body;try{const reader=request.body?.getReader();if(!reader)throw Error('缺少照片資料');let size=0;const chunks=[];while(true){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>900000){await reader.cancel();return reply({error:'照片資料過大'},413);}chunks.push(value);}const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length;}body=JSON.parse(new TextDecoder().decode(bytes));}catch(e){return reply({error:e.message},400);}
+  try{return reply(await publishEcologyPhoto(env,body),201);}catch(e){return reply({error:[409,422].includes(e.status)?'照片或網站剛更新，請重新載入後重試':e.status&&e.status!==423?'照片發布失敗，請稍後重試':e.message},[409,422].includes(e.status)?409:e.status===423?423:e.status?502:400);}
  }
  if(new URL(request.url).pathname==='/ecology/position'&&request.method==='POST'){
   try{await verifyTeacher((request.headers.get('Authorization')||'').replace(/^Bearer /,''),env);}catch{return reply({error:'僅限已驗證的管理員登入'},401);}

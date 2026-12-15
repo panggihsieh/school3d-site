@@ -150,3 +150,10 @@ main:has(> .map-panel.photo-mode) > .sidebar{
 }
 
 .space-map .space-location-labels{z-index:1}.space-map #space-pins{z-index:2}.space-map:not(.using-layers) #space-pins{visibility:hidden}
+
+.photo-plants .tree-point::after{display:none!important}
+.photo-plants .tree-point .tree-object-label{display:none;z-index:8;pointer-events:none}
+.photo-plants .tree-point:is(:hover,:focus-visible,[data-label-pinned=true]) .tree-object-label{display:block}
+.photo-plants .tree-point:has([data-map-object^="label:"]:focus-visible) .tree-object-label{display:block}
+.photo-plants .tree-point.near-left .tree-object-label{transform:translateX(-10%)}
+.photo-plants .tree-point.near-right .tree-object-label{transform:translateX(-90%)}

@@ -78,14 +78,15 @@ export function mountObjectEditor(stage,toolbar,{preview}){
  stage.addEventListener('pointerdown',e=>{
   const n=e.target.closest('[data-map-object]');if(!user||!editing||busy||!view||!n||e.button!==0||placing)return;
   const id=n.dataset.mapObject;if(objectLocked(state,id))return;
-  e.preventDefault();e.stopImmediatePropagation();selected=id;select.value=id;const r=stage.getBoundingClientRect();drag={id,node:n,x:e.clientX,y:e.clientY,...objectOffset(state,id),width:r.width,height:r.height,pointer:e.pointerId};n.setPointerCapture(e.pointerId);persist();apply();
+  e.preventDefault();e.stopImmediatePropagation();selected=id;select.value=id;const r=stage.getBoundingClientRect();drag={id,node:n,x:e.clientX,y:e.clientY,...objectOffset(state,id),width:r.width,height:r.height,pointer:e.pointerId,moved:false,priorDirty:dirty};n.setPointerCapture(e.pointerId);apply();
  },true);
  stage.addEventListener('pointermove',e=>{
   if(!drag||drag.pointer!==e.pointerId)return;e.stopImmediatePropagation();
+  if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<3)return;drag.moved=true;
   const dx=drag.dx+(e.clientX-drag.x)*view.width/drag.width,dy=drag.dy+(e.clientY-drag.y)*view.height/drag.height;
-  try{state=moveObject(state,drag.id,dx,dy);apply();}catch{}
+  try{state=moveObject(state,drag.id,dx,dy);dirty=true;apply();}catch{}
  },true);
- function finish(e,cancel=false){if(!drag||drag.pointer!==e.pointerId)return;e.stopImmediatePropagation();const old=drag;drag=null;if(old.node.hasPointerCapture(e.pointerId))old.node.releasePointerCapture(e.pointerId);if(cancel)state=moveObject(state,old.id,old.dx,old.dy);else{persist();say('位置已存本機草稿，請儲存並同步全站。');suppressClick=true;}redraw();}
+ function finish(e,cancel=false){if(!drag||drag.pointer!==e.pointerId)return;e.stopImmediatePropagation();const old=drag;drag=null;if(old.node.hasPointerCapture(e.pointerId))old.node.releasePointerCapture(e.pointerId);if(!old.moved)return;if(cancel){state=moveObject(state,old.id,old.dx,old.dy);dirty=old.priorDirty;}else{persist();say('位置已存本機草稿，請儲存並同步全站。');suppressClick=true;}redraw();}
  stage.addEventListener('pointerup',e=>finish(e),true);stage.addEventListener('pointercancel',e=>finish(e,true),true);
  stage.addEventListener('click',e=>{
   if(suppressClick){suppressClick=false;e.preventDefault();e.stopImmediatePropagation();return;}

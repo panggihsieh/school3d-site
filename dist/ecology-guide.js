@@ -1,14 +1,19 @@
+import {mountEcologyPhotoEditor} from './ecology-photo-editor.js?v=1';
 import {filterEcologyTopics,seasonForEcologyMonth,ecologySeasons,ecologyPhotoIds} from './ecology-guide-core.js';
 const $=s=>document.querySelector(s),seasons={spring:'春季',summer:'夏季',autumn:'秋季',winter:'冬季'};
 let data,trees=[],shown=[],gallery=[],photoIndex=0,opener=null;
+const photoAliases={wattakaka:'dregea',fraxinus:'ash',graphium:'bluebottle',tirumala:'tiger',pachliopta:'rose',leptocoris:'bug',koelreuteria:'guide-koelreuteria',dragonfly:'guide-dragonfly',nymph:'guide-nymph',earthworm:'guide-earthworm',millipede:'guide-millipede'};
+const photoEditor=mountEcologyPhotoEditor({onChange:()=>{if(data){render();if($('#ecology-viewer').open)renderPhoto();}}});
+function originalPhoto(id){const p=data.photos[id];return {...p,key:photoAliases[id]||id,name:p.label,author:p.artist,thumb:p.url,license_url:p.licenseURL};}
+function guidePhoto(id){const p=photoEditor.photo(originalPhoto(id));return {...data.photos[id],url:p.url,label:p.name,artist:p.author,license:p.license,licenseURL:p.license_url,source:p.source,note:p.note,custom:p.custom};}
 function element(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;}
-function sourceLink(title,url){const a=element('a',title);try{const parsed=new URL(url);if(parsed.protocol==='http:')parsed.protocol='https:';if(parsed.protocol==='https:')a.href=parsed.href;}catch{}a.target='_blank';a.rel='noopener noreferrer';return a;}
+function sourceLink(title,url){if(!url)return element('span',title);const a=element('a',title);try{const parsed=new URL(url,location.href);if(parsed.protocol==='http:')parsed.protocol='https:';if(parsed.protocol==='https:')a.href=parsed.href;}catch{}a.target='_blank';a.rel='noopener noreferrer';return a;}
 function resolvedSeason(){const chosen=$('#guide-season').value;if(chosen!=='current')return chosen;const month=Number(new Intl.DateTimeFormat('en',{timeZone:'Asia/Taipei',month:'numeric'}).format(new Date()));return seasonForEcologyMonth(month);}
 function photoFigure(id){
- const photo=data.photos[id],figure=element('figure');
+ const photo=guidePhoto(id),figure=element('figure');
  if(!photo?.url){figure.append(element('div',photo?.label||'實景圖片待補','photo-pending'));return figure;}
- const button=element('button',undefined,'photo-button');button.type='button';button.setAttribute('aria-label','放大'+photo.label);const img=element('img');img.src=photo.url;img.alt=photo.label+'，非校內實拍的參考照片';img.loading='lazy';img.width=320;img.height=220;
- img.onerror=()=>{img.hidden=true;button.append(element('span','圖片載入失敗；可於來源頁查看','photo-load-error'));};button.append(img);button.onclick=()=>openPhoto(id,button);
+ const button=element('button',undefined,'photo-button');button.type='button';button.setAttribute('aria-label','放大'+photo.label);const img=element('img');img.src=photo.url;img.alt=photo.label+(photo.custom?'，管理者提供照片':'，非校內實拍的參考照片');img.loading='lazy';img.width=320;img.height=220;
+ img.onerror=()=>{img.hidden=true;button.append(element('span','圖片載入失敗；可於來源頁查看','photo-load-error'));};button.append(img);photoEditor.bind(button,originalPhoto(id));button.onclick=()=>openPhoto(id,button);
  const caption=element('figcaption',photo.label);caption.append(element('span','實景參考 · '+photo.license));figure.append(button,caption);return figure;
 }
 function rowFor(topic,index){
@@ -24,10 +29,10 @@ function rowFor(topic,index){
 }
 function render(){
  if(!data)return;const season=resolvedSeason();shown=filterEcologyTopics(data.topics,$('#guide-search').value,season);gallery=ecologyPhotoIds(shown,data.photos);$('#guide-rows').replaceChildren(...shown.map(rowFor));$('#guide-table').hidden=!shown.length;$('#guide-empty').hidden=!!shown.length;
- $('#guide-status').textContent=shown.length+' 個導覽主題 · '+gallery.length+' 張實景參考照'+(season==='all'?'':' · '+seasons[season]);for(const button of document.querySelectorAll('[data-season]'))button.setAttribute('aria-pressed',String(button.dataset.season===season));
+ $('#guide-status').after(photoEditor.status);$('#guide-status').textContent=shown.length+' 個導覽主題 · '+gallery.length+' 張實景參考照'+(season==='all'?'':' · '+seasons[season]);for(const button of document.querySelectorAll('[data-season]'))button.setAttribute('aria-pressed',String(button.dataset.season===season));
 }
 function renderPhoto(){
- const id=gallery[photoIndex],photo=data.photos[id];$('#photo-title').textContent=photo.label;const img=$('#photo-large');img.hidden=false;$('#photo-error').hidden=true;img.src=photo.url;img.alt=photo.label+'，實景參考照，非大南國小現地實拍';img.onerror=()=>{img.hidden=true;$('#photo-error').hidden=false;};
+ const id=gallery[photoIndex],photo=guidePhoto(id);$('#photo-title').textContent=photo.label;const img=$('#photo-large');img.hidden=false;$('#photo-error').hidden=true;img.src=photo.url;img.alt=photo.label+(photo.custom?'，管理者提供照片':'，實景參考照，非大南國小現地實拍');$('#ecology-viewer .eyebrow').textContent=photo.custom?'管理者提供照片':'實景參考照 · 非校內實拍';img.onerror=()=>{img.hidden=true;$('#photo-error').hidden=false;};
  $('#photo-position').textContent=(photoIndex+1)+' / '+gallery.length;$('#photo-credit').textContent='攝影／作者：'+photo.artist+' · '+photo.license;const source=sourceLink('照片來源 ↗',photo.source),license=sourceLink(photo.license+' 授權 ↗',photo.licenseURL);source.id='photo-source';license.id='photo-license';$('#photo-source').replaceWith(source);$('#photo-license').replaceWith(license);$('#photo-note').textContent=photo.note||'原始授權參考照；來源照片可能拍於其他地區，不能作為校內出現或繁殖的證據。';$('#photo-prev').disabled=$('#photo-next').disabled=gallery.length<2;
 }
 function openPhoto(id,button){photoIndex=gallery.indexOf(id);if(photoIndex<0)return;opener=button;renderPhoto();$('#ecology-viewer').showModal();}

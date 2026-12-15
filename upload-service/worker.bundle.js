@@ -1,3 +1,45 @@
+// ../dist/ecology-photo-state.js
+var ECOLOGY_PHOTO_KEYS = /* @__PURE__ */ new Set(["ficus", "barbet", "melia", "bulbul", "heron", "ash", "beetle", "sap", "larva", "camphor", "bluebottle", "dregea", "tiger", "aristolochia", "rose", "koel", "bug", "litter", "pond", "fungi", "guide-dragonfly", "guide-nymph", "guide-earthworm", "guide-millipede", "guide-koelreuteria"]);
+function validatePhotoOverride(value) {
+  if (value === null || value === void 0) return null;
+  if (!value || typeof value !== "object" || Array.isArray(value) || typeof value.locked !== "boolean") throw Error("\u7167\u7247\u9396\u5B9A\u8A2D\u5B9A\u7121\u6548");
+  const out = { locked: value.locked };
+  if (value.url !== void 0) {
+    if (typeof value.url !== "string" || !/^\.\/assets\/ecology-custom\/[a-f0-9-]{36}\.jpg$/.test(value.url)) throw Error("\u7167\u7247\u8DEF\u5F91\u7121\u6548");
+    out.url = value.url;
+    for (const key of ["name", "author", "license", "note"]) {
+      if (typeof value[key] !== "string" || !value[key].trim() || value[key].length > (key === "note" ? 500 : 120)) throw Error("\u8ACB\u586B\u5BEB\u7167\u7247\u540D\u7A31\u3001\u4F5C\u8005\u3001\u6388\u6B0A\u8207\u8AAA\u660E");
+      out[key] = value[key].trim();
+    }
+    if (value.source) {
+      let parsed;
+      try {
+        parsed = new URL(value.source);
+      } catch {
+        throw Error("\u4F86\u6E90\u7DB2\u5740\u7121\u6548");
+      }
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password || value.source.length > 2e3) throw Error("\u4F86\u6E90\u9650 HTTPS \u7DB2\u5740");
+      out.source = parsed.href;
+    }
+  }
+  if (value.updatedAt !== void 0) {
+    if (typeof value.updatedAt !== "string" || !Number.isFinite(Date.parse(value.updatedAt))) throw Error("\u66F4\u65B0\u6642\u9593\u7121\u6548");
+    out.updatedAt = value.updatedAt;
+  }
+  return out;
+}
+function validatePhotoManifest(value) {
+  if (!value || !Number.isSafeInteger(value.version) || value.version < 0 || !value.items || typeof value.items !== "object" || Array.isArray(value.items)) throw Error("\u7167\u7247\u8A2D\u5B9A\u683C\u5F0F\u7121\u6548");
+  const items = {};
+  for (const [key, item] of Object.entries(value.items)) {
+    if (!ECOLOGY_PHOTO_KEYS.has(key)) throw Error("\u672A\u77E5\u7684\u751F\u614B\u7167\u7247");
+    items[key] = validatePhotoOverride(item);
+    if (!items[key]) throw Error("\u7167\u7247\u8A2D\u5B9A\u4E0D\u53EF\u70BA\u7A7A");
+  }
+  return { version: value.version, items };
+}
+var photoLocked = (item) => item?.locked ?? true;
+
 // ../dist/ecology-position-core.js
 var validEcologyId = (id) => /^EC(0[1-9]|1[01])$/.test(id);
 function validateEcologyPosition(p) {
@@ -999,6 +1041,45 @@ async function publishPhoto(env, photo) {
   await github(env, `git/refs/heads/${branch}`, "PATCH", { sha: next.sha, force: false });
   return { record, commit: next.sha };
 }
+async function publishEcologyPhoto(env, body) {
+  if (!ECOLOGY_PHOTO_KEYS.has(body?.key) || !["lock", "unlock", "replace"].includes(body.action)) throw Error("\u7167\u7247\u64CD\u4F5C\u7121\u6548");
+  const previous = validatePhotoOverride(body.previous), branch = env.GITHUB_BRANCH || "main";
+  let photo, metadata;
+  if (body.action === "replace") {
+    if (body.rightsConfirmed !== true) throw Error("\u8ACB\u78BA\u8A8D\u7167\u7247\u4F7F\u7528\u6388\u6B0A");
+    const id = crypto.randomUUID();
+    metadata = validatePhotoOverride({ ...body.metadata, locked: false, url: `./assets/ecology-custom/${id}.jpg` });
+    photo = validatePhoto({ id, target: "EC01", kind: "entrance", title: metadata.name, description: metadata.note, image: body.image });
+  }
+  const head = await github(env, `git/ref/heads/${branch}`), commit = await github(env, `git/commits/${head.object.sha}`);
+  const file = await github(env, `contents/dist/ecology-photo-overrides.json?ref=${head.object.sha}`);
+  const manifest = validatePhotoManifest(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g, "")), (c) => c.charCodeAt(0)))));
+  const current = manifest.items[body.key] || null;
+  if (JSON.stringify(current) !== JSON.stringify(previous)) {
+    const e = Error("\u7167\u7247\u5DF2\u7531\u5176\u4ED6\u88DD\u7F6E\u66F4\u65B0\uFF0C\u8ACB\u91CD\u65B0\u8F09\u5165\u5F8C\u518D\u8A66");
+    e.status = 409;
+    throw e;
+  }
+  if (body.action === "replace" && photoLocked(current)) {
+    const e = Error("\u7167\u7247\u5DF2 Lock\uFF0C\u8ACB\u5148 Unlock \u518D\u66F4\u63DB");
+    e.status = 423;
+    throw e;
+  }
+  const item = { ...body.action === "replace" ? metadata : current || {}, locked: body.action === "lock", updatedAt: (/* @__PURE__ */ new Date()).toISOString() };
+  manifest.items[body.key] = validatePhotoOverride(item);
+  manifest.version++;
+  const entries = [];
+  if (photo) {
+    const blob = await github(env, "git/blobs", "POST", { content: photo.image, encoding: "base64" });
+    entries.push({ path: `dist/assets/ecology-custom/${photo.id}.jpg`, mode: "100644", type: "blob", sha: blob.sha });
+  }
+  const state = await github(env, "git/blobs", "POST", { content: utf8base64(JSON.stringify(manifest, null, 2)), encoding: "base64" });
+  entries.push({ path: "dist/ecology-photo-overrides.json", mode: "100644", type: "blob", sha: state.sha });
+  entries.push(...await stampedPages(env, head.object.sha));
+  const tree = await github(env, "git/trees", "POST", { base_tree: commit.tree.sha, tree: entries }), next = await github(env, "git/commits", "POST", { message: `Update ecology photo ${body.key}: ${body.action}`, tree: tree.sha, parents: [head.object.sha] });
+  await github(env, `git/refs/heads/${branch}`, "PATCH", { sha: next.sha, force: false });
+  return { version: manifest.version, item: manifest.items[body.key], commit: next.sha };
+}
 async function publishEcologyPosition(env, body) {
   if (!validEcologyId(body?.id)) throw Error("\u751F\u614B\u4E3B\u984C\u7DE8\u865F\u4E0D\u6B63\u78BA");
   const position = validateEcologyPosition(body.position), previous = validateEcologyPosition(body.previous);
@@ -1210,6 +1291,45 @@ var worker_default = { async fetch(request, env) {
       return reply({ error: e.message }, e.status === 409 ? 409 : 400);
     }
   }
+  if (new URL(request.url).pathname === "/ecology/photos" && request.method === "POST") {
+    try {
+      await verifyTeacher((request.headers.get("Authorization") || "").replace(/^Bearer /, ""), env);
+    } catch {
+      return reply({ error: "\u50C5\u9650\u5DF2\u9A57\u8B49\u7BA1\u7406\u54E1" }, 401);
+    }
+    if (!env.GITHUB_TOKEN) return reply({ error: "\u5C1A\u672A\u8A2D\u5B9A\u7167\u7247\u5BEB\u5165\u6388\u6B0A" }, 503);
+    let body;
+    try {
+      const reader = request.body?.getReader();
+      if (!reader) throw Error("\u7F3A\u5C11\u7167\u7247\u8CC7\u6599");
+      let size = 0;
+      const chunks = [];
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        size += value.length;
+        if (size > 9e5) {
+          await reader.cancel();
+          return reply({ error: "\u7167\u7247\u8CC7\u6599\u904E\u5927" }, 413);
+        }
+        chunks.push(value);
+      }
+      const bytes = new Uint8Array(size);
+      let offset = 0;
+      for (const c of chunks) {
+        bytes.set(c, offset);
+        offset += c.length;
+      }
+      body = JSON.parse(new TextDecoder().decode(bytes));
+    } catch (e) {
+      return reply({ error: e.message }, 400);
+    }
+    try {
+      return reply(await publishEcologyPhoto(env, body), 201);
+    } catch (e) {
+      return reply({ error: [409, 422].includes(e.status) ? "\u7167\u7247\u6216\u7DB2\u7AD9\u525B\u66F4\u65B0\uFF0C\u8ACB\u91CD\u65B0\u8F09\u5165\u5F8C\u91CD\u8A66" : e.status && e.status !== 423 ? "\u7167\u7247\u767C\u5E03\u5931\u6557\uFF0C\u8ACB\u7A0D\u5F8C\u91CD\u8A66" : e.message }, [409, 422].includes(e.status) ? 409 : e.status === 423 ? 423 : e.status ? 502 : 400);
+    }
+  }
   if (new URL(request.url).pathname === "/ecology/position" && request.method === "POST") {
     try {
       await verifyTeacher((request.headers.get("Authorization") || "").replace(/^Bearer /, ""), env);
@@ -1290,6 +1410,7 @@ export {
   CampusLayerStore,
   worker_default as default,
   publishCampusBase,
+  publishEcologyPhoto,
   publishEcologyPosition,
   publishPhoto,
   publishRegions,

@@ -1,4 +1,4 @@
-import {createEcologySpots} from './ecology-spots.js?v=map-only-1';
+import {createEcologySpots} from './ecology-spots.js?v=photo-editor-1';
 import {openTreeQuest} from './tree-quest.js';
 import {showSpeciesReference} from './species-library.js?v=live-follow-20261106';
 import {validateData,summarizeCarbon,mergeOfficialData} from './domain.js';
