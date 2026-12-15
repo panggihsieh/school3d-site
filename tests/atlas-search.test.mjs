@@ -18,3 +18,11 @@ test('spoken hundreds and microphone result forwarding',async()=>{
   assert.equal(called[0].label,'T105');
  }finally{delete globalThis.window;}
 });
+test('inventory exact result outranks a partial transcript and ambiguous names require selection',async()=>{
+ const {matchInventory}=await import('../dist/tree/atlas-search.js');
+ assert.equal(matchInventory(trees,['木','容樹']).trees.length,5);
+ assert.equal(matchInventory(trees,['佳冬']).trees.length,2);
+ assert.equal(matchInventory(trees,['T058']).query,'T058');
+ assert.ok(matchInventory(trees,['木']).choices.length>1);
+ assert.equal(matchInventory(trees,['不存在的樹']).trees.length,0);
+});

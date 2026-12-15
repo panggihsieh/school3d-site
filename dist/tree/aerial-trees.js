@@ -1,4 +1,4 @@
-import {findTrees,voiceSearch} from './atlas-search.js';
+import {findTrees,voiceSearch,searchInventory} from './atlas-search.js?v=2';
 import {atlasFrame,projectAtlasPoint} from './atlas-frame.js?v=wall-strip-20261214';
 import {color,group,family,palette,slots} from './atlas-labels.js?v=4';
 import {validateView} from './atlas-view.js?v=4';
@@ -110,9 +110,9 @@ async function init(){
  const valid=plants.filter(t=>Number.isFinite(t.latitude)&&Number.isFinite(t.longitude));
  for(const t of valid)picker.add(new Option(t.label+' '+t.species,t.id));
  const hits=new Set(),queryBox=get('map-query'),result=get('map-result');
- function locate(text){
+ function locate(text,matched=findTrees(valid,text)){
   queryBox.value=text.trim();hits.clear();
-  for(const t of findTrees(valid,text))hits.add(t.id);
+  for(const t of matched)hits.add(t.id);
   if(hits.size){get('showTrees').checked=true;picker.value='';}
   render();
   if(!hits.size)result.textContent=queryBox.value?'找不到「'+queryBox.value+'」，請試試樹名或樹號。':'請說出樹名、科別或樹號。';
@@ -122,7 +122,13 @@ async function init(){
  get('map-clear').onclick=()=>locate('');
  queryBox.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)locate(queryBox.value);};
  queryBox.oninput=()=>{if(!queryBox.value)locate('');};
- voiceSearch(get('voice-tree'),result,locate);
+ const choices=get('voice-choices');
+ voiceSearch(get('voice-tree'),result,(text,alternatives)=>{
+  searchInventory(valid,alternatives,queryBox,choices,locate);
+  if(choices.childElementCount)result.textContent='請選擇清冊中的樹名';
+ });
+ queryBox.addEventListener('input',()=>choices.replaceChildren());
+ get('map-clear').addEventListener('click',()=>choices.replaceChildren());
  const selected=new Set();
  let locked=false;
  const items=new Map(),list=get('tree-list'),search=get('find-tree'),familyFilter=get('find-family'),sections=new Map();
@@ -255,7 +261,7 @@ async function init(){
    return {...t,...projectAtlasPoint(a,b,mode)};
   }).filter(t=>t.x>=0&&t.x<=w&&t.y>=0&&t.y<=h);
   const matches=visible.filter(t=>hits.has(t.id));
-  if(hits.size)result.textContent='找到 '+hits.size+' 株，圖內 '+matches.length+' 株'+(matches.length<hits.size?'，部分在圖外，請切換原始方向。':'');
+  if(hits.size)result.textContent=[...new Set(valid.filter(t=>hits.has(t.id)).map(t=>t.species))].slice(0,3).join('、')+' · 找到 '+hits.size+' 株，圖內 '+matches.length+' 株'+(matches.length<hits.size?'，部分在圖外，請切換原始方向。':'');
   const chosen=rows.find(t=>t.id===picker.value);
   const active=visible.find(t=>t.id===picker.value);
   summary.textContent=chosen?chosen.label+' '+chosen.species+' · '+amount(chosen)+' · '+chosen.latitude+', '+chosen.longitude+(!active?'（圖外，請切換原始方向）':''):
