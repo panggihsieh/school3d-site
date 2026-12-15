@@ -252,6 +252,7 @@ async function init(){
    const points=rows.filter(t=>selected.has(t.id)).map(t=>[t.id,...t.xy.map(Math.round)]);
    return {points,frame:get('frame').selectedIndex,alpha:+get('alpha').value,names:get('names').checked};
   },
+  inventory:()=>plants,
   hasDraft:()=>controls.length>0,
   read:()=>({image:'campus-aerial-20261214',anchors:controls.map(({id,x,y})=>({id,x,y})),frame:get('frame').selectedIndex,alpha:+get('alpha').value,names:get('names').checked,showTrees:get('showTrees').checked,treeNames:get('treeNames').checked,selected:[...selected],locked}),
   restore(v){

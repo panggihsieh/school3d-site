@@ -1,3 +1,4 @@
+import {plantGpsCsv} from './plant-gps-csv.js';
 import {firebaseConfig,adminEmail} from '../firebase-config.js';
 import {isAtlasAdmin} from '../admin-auth.js?v=atlas1';
 import {checkAtlasAccess} from './atlas-access.js?v=1';
@@ -18,7 +19,7 @@ function enable(){
  el('restore-map').disabled=false;
 }
 async function loadMap(){
- const {editorReady}=await import('./aerial-trees.js?v=family-20261214');
+ const {editorReady}=await import('./aerial-trees.js?v=gps-csv-1');
  return editorReady;
 }
 function openSaved(snapshot){
@@ -93,6 +94,17 @@ el('restore-map').onclick=async()=>{
   if(!confirm('載入存檔會取代本機目前的調整，繼續嗎？'))return;
   editor.restore(JSON.parse(data.snapshot));share(editor.lesson());revision=data.revision||0;say('已載入'+(local?'本機存檔':'雲端第 '+revision+' 版'));
  }catch{say('無法載入，請確認存檔與網路。');}
+};
+el('export-gps').onclick=()=>{
+ if(!ready||!editor)return;
+ const plants=editor.inventory();
+ const link=document.createElement('a');
+ const url=URL.createObjectURL(new Blob([plantGpsCsv(plants)],{type:'text/csv;charset=utf-8'}));
+ link.href=url;
+ link.download='大南國小校樹GPS-'+new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'})+'.csv';
+ document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
+ say('已產生 '+plants.length+' 筆校樹清冊，使用原始 GPS，不含圖上拖曳調整。');
 };
 el('export-map').onclick=()=>{
  const link=document.createElement('a');
