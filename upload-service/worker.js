@@ -1,4 +1,4 @@
-import {ECOLOGY_PHOTO_KEYS,validatePhotoOverride,validatePhotoManifest,photoLocked} from '../dist/ecology-photo-state.js';
+import {validPhotoKey,validatePhotoOverride,validatePhotoManifest,photoLocked} from '../dist/ecology-photo-state.js';
 import {validEcologyId,validateEcologyPosition} from '../dist/ecology-position-core.js';
 import {createRemoteJWKSet, jwtVerify} from 'jose';
 import {handleAI} from './ai.js';
@@ -49,7 +49,7 @@ export async function publishPhoto(env,photo){
  return {record,commit:next.sha};
 }
 export async function publishEcologyPhoto(env,body){
- if(!ECOLOGY_PHOTO_KEYS.has(body?.key)||!['lock','unlock','replace'].includes(body.action))throw Error('照片操作無效');
+ if(!validPhotoKey(body?.key)||!['lock','unlock','replace'].includes(body.action))throw Error('照片操作無效');
  const previous=validatePhotoOverride(body.previous),branch=env.GITHUB_BRANCH||'main';
  let photo,metadata;
  if(body.action==='replace'){

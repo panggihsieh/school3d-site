@@ -1,4 +1,5 @@
 export const ECOLOGY_PHOTO_KEYS=new Set(['ficus','barbet','melia','bulbul','heron','ash','beetle','sap','larva','camphor','bluebottle','dregea','tiger','aristolochia','rose','koel','bug','litter','pond','fungi','guide-dragonfly','guide-nymph','guide-earthworm','guide-millipede','guide-koelreuteria']);
+export const validPhotoKey=key=>ECOLOGY_PHOTO_KEYS.has(key)||/^image-[a-f0-9]{16}$/.test(key||'');
 export function validatePhotoOverride(value){
  if(value===null||value===undefined)return null;
  if(!value||typeof value!=='object'||Array.isArray(value)||typeof value.locked!=='boolean')throw Error('照片鎖定設定無效');
@@ -14,7 +15,7 @@ export function validatePhotoOverride(value){
 }
 export function validatePhotoManifest(value){
  if(!value||!Number.isSafeInteger(value.version)||value.version<0||!value.items||typeof value.items!=='object'||Array.isArray(value.items))throw Error('照片設定格式無效');
- const items={};for(const [key,item] of Object.entries(value.items)){if(!ECOLOGY_PHOTO_KEYS.has(key))throw Error('未知的生態照片');items[key]=validatePhotoOverride(item);if(!items[key])throw Error('照片設定不可為空');}
+ const items={};for(const [key,item] of Object.entries(value.items)){if(!validPhotoKey(key))throw Error('未知的照片');items[key]=validatePhotoOverride(item);if(!items[key])throw Error('照片設定不可為空');}
  return {version:value.version,items};
 }
 export const photoLocked=item=>item?.locked??true;

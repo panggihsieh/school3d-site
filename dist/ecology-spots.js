@@ -1,4 +1,4 @@
-import {mountEcologyPhotoEditor} from './ecology-photo-editor.js?v=1';
+import {mountEcologyPhotoEditor} from './ecology-photo-editor.js?v=all-photos-1';
 import {showPublishedPhotos} from './public-media.js?v=ecology-capture-20261107';
 import {validateEcologyPosition} from './ecology-position-core.js';
 import {mapPoint,inView} from './aerial-coordinates.js';

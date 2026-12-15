@@ -1,8 +1,9 @@
+import {managePhoto} from './photo-management.js?v=all-photos-1';
 export function showTreeCard(p,parent,onPhoto){
  const card=document.createElement('section');card.className='tree-visual-card';
  const heading=document.createElement('h4');heading.textContent='樹木資料與實拍';card.append(heading);
  const caption=document.createElement('p');caption.className='coverage';caption.textContent=`樹高 ${p.height>0?p.height+' m':'待補'} · 胸徑 ${p.dbh>0?p.dbh+' cm':'待補'}。`;card.append(caption);
- if(p.photoData){const img=document.createElement('img');img.src=p.photoData;img.alt=`${p.name}，使用者上傳的實拍照片`;img.className='tree-photo';card.append(img);}
+ if(p.photoData){const img=document.createElement('img');img.src=p.photoData;img.alt=`${p.name}，使用者上傳的實拍照片`;img.className='tree-photo';card.append(img);managePhoto(img,{key:'image-'+p.id.replace(/\D/g,'').padStart(16,'0'),name:p.name,note:'此株實拍照片'});}
  const label=document.createElement('label');label.className='file-button';label.textContent=p.photoData?'更換此株實拍照片':'加入此株實拍照片';
  const input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.hidden=true;label.append(input);card.append(label);
  const status=document.createElement('p');status.className='coverage';status.textContent='實拍照片上限 2 MB，隨導覽資料存於此瀏覽器並可匯出 JSON。';card.append(status);

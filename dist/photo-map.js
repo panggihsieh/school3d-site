@@ -162,6 +162,7 @@ new MutationObserver(drawPlants).observe(document.querySelector('#point-list'),{
 function selectPlace(index){
  const p=places[index];
  detail.innerHTML=`<div class="detail-top"><h3>${p.name}</h3></div><span class="status-pill">${index<3?'新版圖片概略對照':'依舊校方標註概略對照'}・非測繪座標</span><p class="detail-description">${p.description}</p>`;
+ const photoAdminLink=document.createElement('a');photoAdminLink.href='./photos.html';photoAdminLink.textContent='校園實拍相簿／管理照片 ↗';detail.append(photoAdminLink);
  stage.querySelectorAll(':scope > .photo-pin').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
  list.querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('active',i===index);b.setAttribute('aria-pressed',String(i===index));});
 }

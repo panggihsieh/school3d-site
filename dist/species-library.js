@@ -1,3 +1,4 @@
+import {managePhoto} from './photo-management.js?v=all-photos-1';
 import {loadPublishedPhotos,hasPublishedTreePhoto} from './published-photos.js?v=1';
 let manifest;
 export function loadSpeciesLibrary(){return manifest??=fetch('./species-photos.json?v=2',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('參考照片清單載入失敗');return r.json();}).catch(e=>{manifest=null;throw e;});}
@@ -13,7 +14,7 @@ export function referenceFigure(photo,name){
  const zoom=document.createElement('button');zoom.type='button';zoom.className='reference-zoom';zoom.setAttribute('aria-label',`放大${name}參考圖片`);zoom.append(image);zoom.addEventListener('click',()=>{
   const dialog=document.createElement('dialog');dialog.className='reference-lightbox';const close=document.createElement('button');close.type='button';close.textContent='關閉 ✕';const large=document.createElement('img');large.src=photo.url;large.alt=image.alt;dialog.append(close,large);document.body.append(dialog);close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove());dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});dialog.showModal();
  });
- const hint=document.createElement('p');hint.textContent='點擊圖片放大';caption.append(hint,source,credit);figure.append(zoom,caption);return figure;
+ const hint=document.createElement('p');hint.textContent='點擊圖片放大';caption.append(hint,source,credit);figure.append(zoom,caption);managePhoto(image,{name,author:photo.artist,license:photo.license,source:photo.source,note:photo.title});return figure;
 }
 export function createSpeciesReference(target){
  const panel=document.createElement('section');panel.className='wiki-reference species-library';target.after(panel);let last='',version=0;

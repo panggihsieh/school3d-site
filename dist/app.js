@@ -1,10 +1,10 @@
-import {createEcologySpots} from './ecology-spots.js?v=photo-editor-1';
+import {createEcologySpots} from './ecology-spots.js?v=all-photos-1';
 import {openTreeQuest} from './tree-quest.js';
-import {showSpeciesReference} from './species-library.js?v=live-follow-20261106';
+import {showSpeciesReference} from './species-library.js?v=all-photos-1';
 import {validateData,summarizeCarbon,mergeOfficialData} from './domain.js';
-import {showTreeCard} from './tree-photo-card.js';
+import {showTreeCard} from './tree-photo-card.js?v=all-photos-1';
 import {showPlantExperience,closePlantExperience} from './plant-experience.js';
-import {showPublishedPhotos} from './public-media.js?v=space-capture-1';
+import {showPublishedPhotos} from './public-media.js?v=all-photos-1';
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

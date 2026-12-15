@@ -1,5 +1,6 @@
 // ../dist/ecology-photo-state.js
 var ECOLOGY_PHOTO_KEYS = /* @__PURE__ */ new Set(["ficus", "barbet", "melia", "bulbul", "heron", "ash", "beetle", "sap", "larva", "camphor", "bluebottle", "dregea", "tiger", "aristolochia", "rose", "koel", "bug", "litter", "pond", "fungi", "guide-dragonfly", "guide-nymph", "guide-earthworm", "guide-millipede", "guide-koelreuteria"]);
+var validPhotoKey = (key) => ECOLOGY_PHOTO_KEYS.has(key) || /^image-[a-f0-9]{16}$/.test(key || "");
 function validatePhotoOverride(value) {
   if (value === null || value === void 0) return null;
   if (!value || typeof value !== "object" || Array.isArray(value) || typeof value.locked !== "boolean") throw Error("\u7167\u7247\u9396\u5B9A\u8A2D\u5B9A\u7121\u6548");
@@ -32,7 +33,7 @@ function validatePhotoManifest(value) {
   if (!value || !Number.isSafeInteger(value.version) || value.version < 0 || !value.items || typeof value.items !== "object" || Array.isArray(value.items)) throw Error("\u7167\u7247\u8A2D\u5B9A\u683C\u5F0F\u7121\u6548");
   const items = {};
   for (const [key, item] of Object.entries(value.items)) {
-    if (!ECOLOGY_PHOTO_KEYS.has(key)) throw Error("\u672A\u77E5\u7684\u751F\u614B\u7167\u7247");
+    if (!validPhotoKey(key)) throw Error("\u672A\u77E5\u7684\u7167\u7247");
     items[key] = validatePhotoOverride(item);
     if (!items[key]) throw Error("\u7167\u7247\u8A2D\u5B9A\u4E0D\u53EF\u70BA\u7A7A");
   }
@@ -1042,7 +1043,7 @@ async function publishPhoto(env, photo) {
   return { record, commit: next.sha };
 }
 async function publishEcologyPhoto(env, body) {
-  if (!ECOLOGY_PHOTO_KEYS.has(body?.key) || !["lock", "unlock", "replace"].includes(body.action)) throw Error("\u7167\u7247\u64CD\u4F5C\u7121\u6548");
+  if (!validPhotoKey(body?.key) || !["lock", "unlock", "replace"].includes(body.action)) throw Error("\u7167\u7247\u64CD\u4F5C\u7121\u6548");
   const previous = validatePhotoOverride(body.previous), branch = env.GITHUB_BRANCH || "main";
   let photo, metadata;
   if (body.action === "replace") {

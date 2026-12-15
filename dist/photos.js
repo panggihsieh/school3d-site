@@ -1,3 +1,4 @@
+import {managePhoto} from './photo-management.js?v=all-photos-1';
 import { firebaseConfig, adminEmail, photoUploadsEnabled } from './firebase-config.js';
 import {isAuthorizedAdmin} from './admin-auth.js';
 const $ = selector => document.querySelector(selector);

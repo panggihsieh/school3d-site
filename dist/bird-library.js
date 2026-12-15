@@ -1,3 +1,4 @@
+import {managePhoto} from './photo-management.js?v=all-photos-1';
 const dialog=document.createElement('dialog');
 dialog.className='bird-library';
 dialog.setAttribute('aria-labelledby','bird-library-title');
@@ -25,7 +26,7 @@ function render(){
   credit.append(license);animate.type='button';animate.textContent=bird.animation?'播放15秒動畫':'鳥種待核對';animate.disabled=!bird.animation;animate.setAttribute('aria-pressed','false');const video=document.createElement('video');video.hidden=true;video.controls=true;video.muted=true;video.loop=true;video.playsInline=true;video.preload='none';video.setAttribute('aria-label',bird.name+'15秒AI動畫');const note=document.createElement('small');note.textContent=bird.animation?'影片由 AI 合成並去背，非實際野外行為錄影。 原照片：'+bird.animationAttribution+' · '+bird.animationLicense+' ':'';if(bird.animation){const videoSource=document.createElement('a');videoSource.href=bird.animationSource;videoSource.textContent='動畫來源照片';videoSource.target='_blank';videoSource.rel='noopener';note.append(videoSource);if(bird.animationLicenseUrl){const terms=document.createElement('a');terms.href=bird.animationLicenseUrl;terms.textContent='授權';terms.target='_blank';terms.rel='noopener';note.append(document.createTextNode(' · '),terms);}}
   animate.onclick=()=>{const active=video.hidden;video.hidden=!active;animate.textContent=active?'收起動畫':'播放15秒動畫';animate.setAttribute('aria-pressed',String(active));if(active){if(!video.getAttribute('src'))video.src=bird.animation+'?v='+(bird.animationSha256||'').slice(0,12);void video.play().catch(()=>{dialog.querySelector('.bird-library-status').textContent='請按影片播放鍵開始。';});}else video.pause();};video.onerror=()=>{dialog.querySelector('.bird-library-status').textContent=bird.name+'動畫讀取失敗，可繼續查看原照片。';};
   const photoNote=document.createElement('small');photoNote.textContent=bird.changes||'';if(bird.originalPhoto){const original=document.createElement('a');original.href=bird.originalPhoto.image;original.textContent='保留的原始授權照片 ↗';original.target='_blank';original.rel='noopener';photoNote.append(document.createElement('br'),original);}
-  card.append(enlarge,photoNote,title,taxon,animate,video,note,credit,source,document.createTextNode(' · '),school);grid.append(card);
+  card.append(enlarge,photoNote,title,taxon,animate,video,note,credit,source,document.createTextNode(' · '),school);grid.append(card);managePhoto(image,{name:bird.name,author:bird.artist,license:bird.license,note:bird.changes||bird.name});
  }
 }
 dialog.querySelector('input').oninput=()=>{if(birds)render();};

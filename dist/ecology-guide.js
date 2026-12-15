@@ -1,4 +1,4 @@
-import {mountEcologyPhotoEditor} from './ecology-photo-editor.js?v=1';
+import {mountEcologyPhotoEditor} from './ecology-photo-editor.js?v=all-photos-1';
 import {filterEcologyTopics,seasonForEcologyMonth,ecologySeasons,ecologyPhotoIds} from './ecology-guide-core.js';
 const $=s=>document.querySelector(s),seasons={spring:'春季',summer:'夏季',autumn:'秋季',winter:'冬季'};
 let data,trees=[],shown=[],gallery=[],photoIndex=0,opener=null;
