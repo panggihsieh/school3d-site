@@ -1,5 +1,6 @@
 import {mountTreeLockMenu} from './tree-lock-menu.js?v=1';
-import {setupGrid} from './aerial-grid.js?v=photo-frame-1';
+import {setupGrid} from './aerial-grid.js?v=basemap-1';
+import {setupBasemap} from './atlas-map.js';
 import {findTrees,voiceSearch,searchInventory} from './atlas-search.js?v=2';
 import {atlasFrame,projectAtlasPoint} from './atlas-frame.js?v=photo-frame-1';
 import {color,group,family,palette,slots} from './atlas-labels.js?v=4';
@@ -60,6 +61,7 @@ async function init(){
   if(selected.has(id))selected.delete(id);else selected.add(id);
  }
  map.addEventListener('pointerdown',e=>{
+  if(e.defaultPrevented)return;
   const id=e.target.closest('[data-drag]')?.dataset.drag;
   if(!id||drag||e.button!==0)return;
   const t=plants.find(p=>p.id===id),others=controls.filter(p=>p.id!==id);
@@ -122,7 +124,7 @@ async function init(){
   if(hits.size){get('showTrees').checked=true;picker.value='';}
   render();
   if(!hits.size)result.textContent=queryBox.value?'找不到「'+queryBox.value+'」，請試試樹名或樹號。':'請說出樹名、科別或樹號。';
-  else {get('zoom-fit').click();get('voice-bar').scrollIntoView({block:'start'});}
+  else {get(get('zoom-fit').hidden?'base-fit':'zoom-fit').click();get('voice-bar').scrollIntoView({block:'start'});}
  }
  get('map-find').onclick=()=>locate(queryBox.value);
  get('map-clear').onclick=()=>locate('');
@@ -243,6 +245,9 @@ async function init(){
   const copy=map.cloneNode(true),host=copy.querySelector('#trees');
   const {width:w,height:h}=map.viewBox.baseVal;
   copy.removeAttribute('style');
+  copy.removeAttribute('id');
+  copy.querySelector('#base-marker').remove();
+  copy.querySelector('#scene').removeAttribute('opacity');
   copy.querySelectorAll('[id]').forEach(n=>n.id='paper-'+n.id);
   copy.querySelectorAll('[fill^="url"]').forEach(n=>n.setAttribute('fill',n.getAttribute('fill').replace('url(#','url(#paper-')));
   host.replaceChildren();
@@ -275,7 +280,8 @@ async function init(){
  get('back-map').onclick=()=>{get('paper').hidden=true;get('workspace').hidden=false;get('zoom-bar').scrollIntoView();};
  get('treeNames').onchange=()=>{picker.value='';lastTap=null;selected.clear();if(get('treeNames').checked)valid.forEach(t=>selected.add(t.id));};
 
- const drawGrid=setupGrid(map,photo,svg);
+ const drawGrid=setupGrid(map,svg);
+ const basemap=setupBasemap(map,photo,drawGrid);
  get('gps-toggle').onchange=get('gps-step').onchange=render;
  function render(){
   lockMenu.close();
@@ -287,7 +293,7 @@ async function init(){
   get('status').textContent=notice||(controls.length===0?'拖曳樹冠，放開即固定':controls.length===1?'已平移，請再拖另一棵較遠的樹':fit?'已依 '+controls.length+' 棵基準樹對位':'基準樹過近，請改選較遠的樹');
   updateLabels();layer.replaceChildren();
   const mode=get('frame').selectedIndex;
-  drawGrid(mode,controls,fit);
+  basemap.update(mode,controls,fit,valid.find(t=>t.id===picker.value));
   const {width:w,height:h}=atlasFrame(mode);
   const visible=rows.map(t=>{
    const [a,b]=t.xy;

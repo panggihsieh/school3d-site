@@ -37,6 +37,8 @@ jobs:
           node --check dist/tree/app.js
           node --check dist/tree/carbon.js
           node --check dist/tree/aerial-trees.js
+          node --check dist/tree/atlas-map.js
+          node --test tests/aerial-grid.test.mjs tests/atlas-basemap.test.mjs
           node --check dist/tree/tree-lock-menu.js
           node --check dist/tree/atlas-admin.js
           node --check dist/tree/atlas-view.js
@@ -64,6 +66,11 @@ jobs:
           npm test --prefix upload-service
           npm run build --prefix upload-service
       - uses: actions/configure-pages@v5
+      - name: Configure optional Google Maps browser layer
+        if: vars.ENABLE_GOOGLE_MAPS == 'true'
+        env:
+          GOOGLE_MAPS_BROWSER_KEY: ${{ secrets.GOOGLE_MAPS_BROWSER_KEY }}
+        run: node scripts/configure-atlas-map.mjs
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

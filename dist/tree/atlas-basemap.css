@@ -1,0 +1,31 @@
+#basemap-panel{display:grid;gap:6px;padding:8px 12px;background:#fbfcf7;border-block:1px solid #c8d7c7}
+.base-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;font-size:14px}
+.base-row select,.base-row button,.base-row a{box-sizing:border-box;font:inherit;color:#194538;background:white;border:1px solid #a8bdb2;border-radius:8px;padding:6px 10px;min-height:34px}
+.base-row a{color:#145848;font-weight:600;text-underline-offset:3px}
+.base-row button[aria-pressed=true]{color:white;background:#145848}
+.base-row :focus-visible{outline:3px solid #ab5900;outline-offset:2px}
+#base-coordinate,#gps-position{font-variant-numeric:tabular-nums}
+#base-status{color:#4a6257}
+#zoom-bar [hidden],#basemap-panel [hidden],#google-basemap[hidden]{display:none!important}
+#base-blend input{width:130px}
+#base-blend output{width:42px}
+#base-coordinate:empty{display:none}
+#map-pane.picking #aerial-map,#map-pane.picking #trees [data-drag]{cursor:crosshair!important}
+#map-pane.online{overflow:hidden;display:block;cursor:auto}
+#google-basemap{width:100%;height:100%;min-height:250px}
+#map-pane.online #aerial-map{position:absolute;top:0;left:0;margin:0;transform-origin:0 0;background:transparent;max-width:none;max-height:none;pointer-events:none;overflow:hidden}
+#map-pane.online #aerial-map [data-drag],#map-pane.online.picking #aerial-map{pointer-events:auto}
+#map-pane.online #aerial-map image{max-width:none!important;max-height:none!important}
+#map-pane.online #aerial-map text{font-family:system-ui}
+#map-pane.online #labels>g:not(.place){display:none}
+#map-pane.online #labels .place>g,#map-pane.online #gps-grid text,#map-pane.online #trees g[data-drag]:has(>rect){transform-box:fill-box;transform-origin:center;transform:var(--upright)}
+#map-pane.online #trees g[data-drag]>circle,#map-pane.online #trees>circle,#map-pane.online #base-marker>*{transform-box:fill-box;transform-origin:center;transform:var(--upright)}
+@media(max-width:700px){
+ #basemap-panel{padding:8px;gap:8px}
+ .base-row{column-gap:8px}
+ .base-row select,.base-row button,.base-row a{min-height:42px}
+ #base-coordinate{flex-basis:100%}
+}
+@media print{
+ #google-basemap,#basemap-panel{display:none!important}
+}

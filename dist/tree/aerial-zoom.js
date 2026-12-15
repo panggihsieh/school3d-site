@@ -1,10 +1,10 @@
 const pane=document.getElementById('map-pane');
-const map=pane.querySelector('svg');
+const map=document.getElementById('aerial-map');
 const slider=document.getElementById('zoom');
 const frame=document.getElementById('frame');
 let zoom=1,pan=null;
 function resize(value,reset=false){
- if(!pane.clientWidth)return;
+ if(!pane.clientWidth||pane.classList.contains('online'))return;
  reset=reset||!map.clientWidth;
  const x=(pane.scrollLeft+pane.clientWidth/2)/map.clientWidth;
  const y=(pane.scrollTop+pane.clientHeight/2)/map.clientHeight;
@@ -17,6 +17,7 @@ function resize(value,reset=false){
  pane.scrollLeft=(reset ? .5 : x)*map.clientWidth-pane.clientWidth/2;
  pane.scrollTop=(reset ? .5 : y)*map.clientHeight-pane.clientHeight/2;
 }
+pane.addEventListener('local-map',()=>resize(zoom,true));
 slider.oninput=()=>resize(slider.value/100);
 document.getElementById('zoom-in').onclick=()=>resize(zoom+.25);
 document.getElementById('zoom-out').onclick=()=>resize(zoom-.25);
@@ -28,6 +29,7 @@ document.getElementById('zoom-wide').onclick=()=>{
 frame.addEventListener('change',()=>resize(1,true));
 new ResizeObserver(()=>resize(zoom)).observe(pane);
 pane.onpointerdown=e=>{
+ if(pane.classList.contains('online')||e.defaultPrevented)return;
  if(e.target.closest('[data-drag]')||e.button!==0||e.pointerType==='touch'||e.target===pane)return;
  pan={id:e.pointerId,x:e.clientX+pane.scrollLeft,y:e.clientY+pane.scrollTop};
  pane.setPointerCapture(e.pointerId);
@@ -38,7 +40,7 @@ pane.onpointermove=e=>{
 };
 pane.onlostpointercapture=e=>{if(e.pointerId===pan?.id)pan=null;};
 pane.addEventListener('wheel',e=>{
- if(!e.shiftKey)return;
+ if(!e.shiftKey||pane.classList.contains('online'))return;
  e.preventDefault();resize(zoom-Math.sign(e.deltaY||e.deltaX)*.15);
 },{passive:false});
 resize(1,true);

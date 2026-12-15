@@ -1,8 +1,8 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大南國小｜校樹互動定位</title>
 <style>
-body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px}h1{font-size:21px;margin:0 auto 0 0}button{font:inherit;border:1px solid #b4c7bc;border-radius:8px;background:white;padding:7px 13px;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#145848;color:white}input{accent-color:#14765b;vertical-align:middle;max-width:40vw;width:200px}output{display:inline-block;width:48px}svg{display:block;width:100%;margin:auto;height:auto;border-radius:16px;overflow:hidden;background:#193c32}text{font:bold 29px system-ui;fill:#143d37;text-anchor:middle;paint-order:stroke;stroke:#fffceb;stroke-width:10;stroke-linejoin:round}p{margin:10px 14px;font-size:14px}label{white-space:nowrap}input[type=checkbox]{width:auto}
-#quick,#actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding:2px 12px;font-size:14px}#quick button,#actions button{padding:4px 8px}button:disabled{opacity:.45;cursor:default}svg{user-select:none}#summary{font-size:13px;flex-basis:100%;height:21px;white-space:nowrap;overflow:auto}nav{padding:4px 12px;gap:7px}
-#zoom-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 10px;background:#e2eddf}#zoom-bar button{padding:4px 10px}#zoom{width:140px}#map-pane{height:calc(100dvh - 66px);overflow:auto;display:flex;background:#e3e9dc;cursor:grab;overscroll-behavior-x:contain}#map-pane svg{flex:none;border-radius:0}#map-pane:active{cursor:grabbing}
+body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px}h1{font-size:21px;margin:0 auto 0 0}button{font:inherit;border:1px solid #b4c7bc;border-radius:8px;background:white;padding:7px 13px;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#145848;color:white}input{accent-color:#14765b;vertical-align:middle;max-width:40vw;width:200px}output{display:inline-block;width:48px}#aerial-map,#paper-map svg{display:block;width:100%;margin:auto;height:auto;border-radius:16px;overflow:hidden;background:#193c32}#aerial-map text,#paper-map text{font:bold 29px system-ui;fill:#143d37;text-anchor:middle;paint-order:stroke;stroke:#fffceb;stroke-width:10;stroke-linejoin:round}p{margin:10px 14px;font-size:14px}label{white-space:nowrap}input[type=checkbox]{width:auto}
+#quick,#actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding:2px 12px;font-size:14px}#quick button,#actions button{padding:4px 8px}button:disabled{opacity:.45;cursor:default}#aerial-map{user-select:none}#summary{font-size:13px;flex-basis:100%;height:21px;white-space:nowrap;overflow:auto}nav{padding:4px 12px;gap:7px}
+#zoom-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 10px;background:#e2eddf}#zoom-bar button{padding:4px 10px}#zoom{width:140px}#map-pane{height:calc(100dvh - 66px);overflow:auto;display:flex;background:#e3e9dc;cursor:grab;overscroll-behavior-x:contain}#map-pane #aerial-map{flex:none;border-radius:0}#map-pane:active{cursor:grabbing}
 
 .gps-download{display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px;padding:14px 16px;background:#fff3d6;border-block:1px solid #efcc87}
 #export-gps{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:10px 22px;background:#a43807;color:#fff;border:1px solid #892c04;border-radius:12px;box-shadow:0 3px 0 #772605;font-size:clamp(16px,2vw,20px);font-weight:750}
@@ -13,6 +13,8 @@ body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{di
 @media(max-width:640px){#export-gps{width:100%;padding-inline:6px}.gps-download{padding:12px;text-align:center;justify-content:center}}
 #select-trees{background:#145848;color:white}#clear-trees{border-color:#a43807;color:#912c04}#find-species{max-width:75vw}
 </style><link rel="stylesheet" href="atlas-print.css?v=context-lock-1">
+<link rel="stylesheet" href="atlas-basemap.css?v=1">
+<meta name="google-maps-browser-key" content="">
 <body><header><h1>校樹互動定位</h1><a href="./atlas-public.html">唯讀地圖</a><a href="../field.html">教師後台</a><a href="./layer-adjust.html">校樹原始影像圖層</a><span id="access">正在確認管理權限…</span><button hidden id="logout-admin">登出</button></header>
 <main id="workspace" hidden>
 <div class="gps-download">
@@ -26,12 +28,32 @@ body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{di
 <nav><label>構圖 <select id="frame" style="font:inherit;padding:6px"><option>橫式全寬</option><option>等比例橫式（含圍牆邊）</option><option>原始方向</option></select></label><button data-a="0">空拍</button><button data-a="55">疊圖</button><button data-a="100">重繪</button><label>圖層 α <input id="alpha" type="range" value="36"><output id="pct"></output></label><label><input type="checkbox" id="names"> 地名</label></nav>
 <nav style="padding-top:0"><label><input type="checkbox" id="showTrees" checked> 校樹</label><label><input type="checkbox" id="treeNames"> 全部樹名</label><select id="pick" aria-label="選擇校樹" style="font:inherit;max-width:200px;padding:5px"><option value="">全部校樹</option></select><strong id="summary" role="status">讀取校樹…</strong></nav>
 <div id="quick"></div><div id="actions"><button id="undo" disabled>復原</button><button id="release" disabled>解除固定</button><button id="lock-tree" disabled>🔓 鎖定此樹</button><span id="tree-lock-count" role="status"></span><button id="lock-all-trees">全部鎖定</button><button id="unlock-all-trees">全部解鎖</button><span id="status" role="status"></span></div>
-<script type="module" src="./atlas-admin.js?v=context-lock-1"></script>
+<script type="module" src="./atlas-admin.js?v=basemap-1"></script>
 <div id="legend" class="families"></div><nav id="voice-bar"><button id="voice-tree" style="background:#145848;color:white;font-weight:bold">🎙 語音搜尋</button><input type="search" id="map-query" aria-label="地圖搜尋" placeholder="榕樹、柏科、T058" style="padding:9px;border-radius:8px;border:1px solid #779886"><button id="map-find">地圖搜尋</button><button id="map-clear">清除標示</button><strong role="status" id="map-result">說出樹名、科別或樹號</strong><span id="voice-choices"></span></nav><div id="zoom-bar"><button id="lock-map">鎖定</button><button id="zoom-out" aria-label="縮小">−</button><input type="range" id="zoom" aria-label="地圖縮放" min="50" max="400" value="100"><button id="zoom-in" aria-label="放大">＋</button><output id="zoom-level">100%</output><button id="zoom-fit">顯示全圖</button><button id="zoom-wide">滿寬</button><small>單點查看，雙點保留或取消樹名，拖空白處平移</small></div>
-<nav><label><input type="checkbox" id="gps-toggle"> GPS 經緯度格線</label>
-<label>格距 <select id="gps-step"><option value="0.0002">0.00020°</option><option value="0.0001" selected>0.00010°</option><option value="0.00005">0.00005°</option><option value="0.00002">0.00002°</option></select></label>
-<small id="gps-info" hidden>藍線為經度，黃線為緯度，每五格加粗。<span id="gps-fit"></span> <strong id="gps-position"></strong></small></nav>
-<div id="map-pane" tabindex="0" aria-label="校園地圖"><svg viewBox="0 0 1460 1179" aria-label="依實際空拍位置描繪的校園空間">
+<section id="basemap-panel" aria-label="地圖疊合與座標">
+ <div class="base-row">
+  <label for="base-source"><b>⑥ 地理底圖</b></label>
+  <select id="base-source" aria-describedby="base-status">
+   <option value="local">本機座標</option>
+   <option value="satellite" disabled>Google 衛星圖</option>
+   <option value="roadmap" disabled>Google 道路圖</option>
+  </select>
+  <span id="base-status" role="status">本機推估 · Google 圖資未啟用</span>
+  <label id="base-blend" hidden>①② 不透明度 <input id="base-opacity" type="range" min="0" max="100" step="5" value="50"><output id="base-percent">50%</output></label>
+  <button id="base-fit" type="button" hidden>對齊校園</button>
+ </div>
+ <div class="base-row">
+  <label><input type="checkbox" id="gps-toggle"> <b>③ GPS 經緯度格線</b></label>
+  <label>格距 <select id="gps-step"><option value="0.0002">0.00020°</option><option value="0.0001" selected>0.00010°</option><option value="0.00005">0.00005°</option><option value="0.00002">0.00002°</option></select></label>
+  <button id="base-pick" type="button" aria-pressed="false">點選位置</button>
+  <span id="base-coordinate"></span>
+  <a id="base-link" target="_blank" rel="noopener noreferrer" hidden>在 Google 地圖查看 ↗</a>
+ </div>
+ <small id="gps-info" hidden>藍線為經度，黃線為緯度，每五格加粗。<span id="gps-fit"></span> <strong id="gps-position"></strong></small>
+</section>
+<div id="map-pane" tabindex="0" aria-label="校園地圖">
+<div id="google-basemap" aria-label="Google 地圖底層" hidden></div>
+<svg id="aerial-map" viewBox="0 0 1460 1179" aria-label="依實際空拍位置描繪的校園空間">
 <defs>
   <linearGradient id="turf" x2="1" y2=".3">
     <stop stop-color="#82af61"/><stop offset=".55" stop-color="#a4c86b"/><stop offset="1" stop-color="#96ba60"/>
@@ -180,7 +202,11 @@ body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{di
   </g>
 </g>
 </g>
-<g id="gps-grid" pointer-events="none"></g><g id="labels"></g><g id="trees"></g></svg></div><script type="module" src="./aerial-zoom.js?v=5"></script>
+<g id="gps-grid" pointer-events="none"></g><g id="labels"></g><g id="trees"></g>
+<g id="base-marker" pointer-events="none" display="none">
+ <circle r="15" stroke="white" stroke-width="5" fill="#aa370d"/>
+ <path d="M-9 0H9M0 -9V9" stroke="white" stroke-width="3"/>
+</g></svg></div><script type="module" src="./aerial-zoom.js?v=basemap-1"></script>
 <section id="choices">
 <nav><strong id="selected-count"></strong><label>列印版面 <select id="print-type"><option value="map">1 · 圖上顯示樹名</option><option value="index">2 · 圖上編號，下方列樹名</option></select></label><button id="preview">列印預覽</button></nav>
 <nav><label>科別 <select id="find-family" aria-label="科別"><option value="">全部科別</option></select></label><label>樹種 <select id="find-species" aria-label="樹種"><option value="">全部樹種</option></select></label><input id="find-tree" type="search" placeholder="搜尋樹號、樹名或科別" aria-label="搜尋校樹"><button id="select-trees">全選符合的校樹</button><button id="clear-trees">取消選取符合的校樹</button><button id="reset-filter">清除篩選</button></nav>
@@ -193,7 +219,7 @@ const locations=[
  [1183,443,'西邊校舍'],[1224,737,'保健室'],[1306,1003,'前門'],[1299,139,'後門'],[1398,579,'台 3 線']
 ];
 function layout(){
- const mode=el('frame').selectedIndex,svg=document.querySelector('svg');
+ const mode=el('frame').selectedIndex,svg=el('aerial-map');
  const {width:w,height:h,matrix}=atlasFrame(mode);
  svg.setAttribute('viewBox','0 0 '+w+' '+h);
  el('scene').setAttribute('transform','matrix('+matrix.join(' ')+')');
@@ -201,7 +227,7 @@ function layout(){
  el('labels').innerHTML=locations.map(([a,b,label,second])=>{
  const {x,y}=projectAtlasPoint(a,b,mode);
  const wide=Math.max(textWidth(label),textWidth(second||''))+28;
- return '<g transform="translate('+x+' '+y+')"><rect x="'+(-wide/2)+'" y="'+(second?-33:-20)+'" width="'+wide+'" height="'+(second?66:40)+'" rx="17" fill="#fffae9" stroke="#77684d" stroke-width="1.5"/><text style="stroke:none;font-size:24px" y="'+(second?-5:8)+'">'+label+'</text>'+(second?'<text style="stroke:none;font-size:24px" y="23">'+second+'</text>':'')+'</g>';
+ return '<g class="place" transform="translate('+x+' '+y+')"><g><rect x="'+(-wide/2)+'" y="'+(second?-33:-20)+'" width="'+wide+'" height="'+(second?66:40)+'" rx="17" fill="#fffae9" stroke="#77684d" stroke-width="1.5"/><text style="stroke:none;font-size:24px" y="'+(second?-5:8)+'">'+label+'</text>'+(second?'<text style="stroke:none;font-size:24px" y="23">'+second+'</text>':'')+'</g></g>';
  }).join('')+(mode===0?'<g transform="translate(12 14) scale(.82)"><rect width="272" height="88" rx="40" fill="#fffdf3" opacity=".95"/><text x="136" y="39" style="font-size:34px">大南國小</text><text x="136" y="70" style="font-size:22px;letter-spacing:4px">校園俯覽圖</text></g><g transform="translate(956 64)"><circle r="45" fill="#fffdf3"/><path d="M-28 22L-5 -12L-1 1L24 -18L30 -10L5 8L16 15Z" fill="#185744"/><text x="0" y="-18" style="font-size:18px">北</text></g>':'');
  el('note').textContent=['橫式全寬會壓縮高度以容納校區。北向依舊圖朝前門示意，不供量測。','順時針轉 90°，保留空拍比例與圍牆邊。','保留原始方向及比例。'][mode]+' 重繪輪廓依空拍圖描繪，樹蔭遮蔽處為推估。建物名稱與校樹位置待現場核對。';
 }
@@ -216,7 +242,7 @@ function update(){
  document.querySelectorAll('button[data-a]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===n));
 }
 document.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>{el('alpha').value=b.dataset.a;update()});el('alpha').oninput=el('names').onchange=update;update();
-</script></main><section id="paper" hidden><nav><button id="back-map">回到地圖</button><button id="print-now">列印地圖</button></nav><h2>大南國小｜校樹分布圖</h2><p id="paper-info"></p><div id="paper-map"></div><div id="paper-legend" class="families"></div><div id="paper-index"></div></section><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.157 ｜ 最後修改：2026/12/15 19:47（臺灣時間）</footer><!-- project-version:end -->
+</script></main><section id="paper" hidden><nav><button id="back-map">回到地圖</button><button id="print-now">列印地圖</button></nav><h2>大南國小｜校樹分布圖</h2><p id="paper-info"></p><div id="paper-map"></div><div id="paper-legend" class="families"></div><div id="paper-index"></div></section><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.158 ｜ 最後修改：2026/12/15 19:50（臺灣時間）</footer><!-- project-version:end -->
 </body></html>
 
 

@@ -12,3 +12,13 @@ SHA256：A6366D10802B35D9EB2B99F25A31259D1DE4940467C927FFCF98966D43F0B2DD
 校對時可切換「空拍」和「疊圖」，比對綜合球場中圈 (457, 666)、跑道兩端 (722, 360) 和 (721, 841)、長條校舍屋頂角 (939, 327)、斜向校舍圓形天窗 (1117, 446) 及前門的兩排斑馬線。更換或裁切底圖後，須重新核對這些位置與校樹校準點。
 
 空拍看不到的輪廓為推估。圖層 2 的樹叢僅表示可見植被，圖層 5 的校樹點位依清冊及基準樹校準。建物用途、北向及校樹實際位置仍待校方現場核對。
+
+## ⑥ 地理底圖與 ③ GPS 格線
+
+由底往上依序為 ⑥ 地理底圖、① 原始空拍、② 重繪輪廓、③ GPS 格線、④ 地名、⑤ 校樹。① 與 ② 共用空拍像素。⑥ 使用基準樹把這組像素對到經緯度，③ 依 ⑥ 的投影繪製。逐株鎖定只固定圖上位置，保留清冊經緯度。
+
+預設使用本機推估，不載入 Google 圖資。勾選「③ GPS 經緯度格線」可調整格距。按「點選位置」後點一下空拍圖，或直接選取一株校樹，再按「在 Google 地圖查看」開啟相應座標。選點顯示圖面推估值，選樹顯示清冊原值。建議用分散的 3 至 5 棵樹校準，另選未參與校準的樹現場核對。空拍透視與清冊誤差仍會影響對位。
+
+若日後獲准啟用 [Maps JavaScript API](https://developers.google.com/maps/documentation/javascript/get-api-key)，請另行完成帳單設定，將專用瀏覽器金鑰限制在正式網站來源與 Maps JavaScript API。這種金鑰會出現在發布後的 HTML。請勿使用伺服器金鑰或提交金鑰到 Git。在 GitHub Actions 設定 secret `GOOGLE_MAPS_BROWSER_KEY` 與變數 `ENABLE_GOOGLE_MAPS=true` 後重新部署。停用時移除該變數並重新部署。
+
+有金鑰及至少兩棵可校準的基準樹時，管理者可手動選擇「Google 衛星圖」或「Google 道路圖」，以「①② 不透明度」比對。Google 地圖維持北朝上，空拍及重繪會配合投影旋轉。格線和選點使用 [MapCanvasProjection](https://developers.google.com/maps/documentation/javascript/reference/overlay-view#MapCanvasProjection) 換算。連線或授權失敗會回到本機。列印只使用校方圖層，Google 圖資不納入存檔。
