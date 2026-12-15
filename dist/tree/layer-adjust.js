@@ -1,8 +1,9 @@
-import {connectLayerCloud,fingerprint} from './layer-cloud.js?v=6';
-import {W,H,PAD,offset,TREE_MARGIN,treeRadius,treeCoverage,createRenderer,loadImages,boundarySvg} from './layer-renderer.js?v=2';
-import {createStationEditor,setupLabelSelect} from './station-editor.js?v=3';
+import {objectOffset} from '../map-object-state.js';
+import {connectLayerCloud,fingerprint} from './layer-cloud.js?v=7';
+import {W,H,PAD,offset,TREE_MARGIN,treeRadius,treeCoverage,createRenderer,loadImages,boundarySvg} from './layer-renderer.js?v=3';
+import {createStationEditor,setupLabelSelect,DEFAULT_STYLE} from './station-editor.js?v=4';
 import {STATIONS} from './station-data.js?v=1';
-import {STATE_KEY,validateSettings} from './layer-state.js?v=4';
+import {STATE_KEY,validateSettings} from './layer-state.js?v=5';
 import {createBoundaryEditor} from './boundary-editor.js?v=3';
 
 const DATA=window.CAMPUS_TREE_LAYER_DATA;
@@ -10,6 +11,7 @@ const $=id=>document.getElementById(id),images={},individual={};
 const map=$('map'),ctx=map.getContext('2d');map.width=W;map.height=H;
 const labels=$('station-labels'),labelCtx=labels.getContext('2d');labels.width=W;labels.height=H;
 const renderer=createRenderer(DATA.trees),{layer,merged}=renderer;
+let objectState;
 let pending=false,boundaryLocked=DATA.defaultLocked??false,savedFingerprint=null;
 let localRecord=null,publishedFingerprint=null,publishedRevision=null,draftBase=null;
 const initialBoundary=DATA.segments.map(segment=>segment.map(([x,y])=>[x+PAD,y+PAD]));
@@ -21,7 +23,7 @@ for(const station of STATIONS){const option=document.createElement('option');opt
 
 for(const t of DATA.trees){const option=document.createElement('option');option.value=t.id;option.textContent=(t.label||t.name)+' '+t.species.split('/')[0];$('tree').append(option)}
 for(const [name,color] of Object.entries(DATA.palette)){const s=document.createElement('span');const d=document.createElement('i');d.className='dot';d.style.background=color;s.append(d,document.createTextNode(name));$('legend').append(s)}
-function settings(){return {stationState:stationEditor.getState(),schemaVersion:1,canvas:[W,H],locked:boundaryLocked,visibility:Object.fromEntries(['showTrees','showStations','showColors','showMask'].map(id=>[id,$(id).checked])),size:+$('size').value,minimum:+$('minimum').value,feather:+$('feather').value,individual:{...individual},boundarySegments:boundary.getSegments(),protectTrees:$('protectTrees').checked,smoothHandles:$('smoothHandles').checked}}
+function settings(){return {...(objectState?{objectState}:{}),stationState:stationEditor.getState(),schemaVersion:1,canvas:[W,H],locked:boundaryLocked,visibility:Object.fromEntries(['showTrees','showStations','showColors','showMask'].map(id=>[id,$(id).checked])),size:+$('size').value,minimum:+$('minimum').value,feather:+$('feather').value,individual:{...individual},boundarySegments:boundary.getSegments(),protectTrees:$('protectTrees').checked,smoothHandles:$('smoothHandles').checked}}
 function radius(t){return treeRadius(t,{minimum:+$('minimum').value,size:+$('size').value,individual})}
 function coverageMessage(state,coverage){
  if(!state.visibility.showMask)return '邊界遮罩已關閉，顯示完整底圖。';
@@ -33,7 +35,7 @@ function coverageMessage(state,coverage){
 function schedule(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;render()})}
 function render({exporting=false}={}){
  if(!images.base||!images.aerial)return;
- stationEditor.setEnabled($('editStations').checked&&$('showStations').checked);updateStationControls();
+ stationEditor.setEnabled(false);updateStationControls();
  const selection=boundary.getSelection();$('node-status').textContent=selection.adding?'新增模式：請點選曲線上的位置。':`共 ${selection.count} 個節點｜${selection.active<0?'請點選白色節點':`已選第 ${selection.active+1} 點`}`;$('splitBoundaryPoint').disabled=boundaryLocked||selection.active<0;$('deleteBoundaryPoint').disabled=boundaryLocked||selection.active<0||selection.count<=3;$('smoothBoundaryPoint').disabled=boundaryLocked||selection.active<0;
  syncLock();
  const state=settings(),current=fingerprint(state);
@@ -45,14 +47,15 @@ function render({exporting=false}={}){
  // Keep the cyan editor outline behind station text. Compose labels into
  // the downloaded PNG only, without the selection ring or editing handles.
  labelCtx.clearRect(0,0,W,H);
- if(state.visibility.showStations)stationEditor.draw(labelCtx);
+ if(state.visibility.showStations)stationEditor.draw(labelCtx,objectState);
  ctx.fillStyle='#fffdf8';ctx.fillRect(0,0,W,H);ctx.drawImage(merged,0,0);
  if(exporting)ctx.drawImage(labels,0,0);
  else if($('tree').value){
   const t=DATA.trees.find(t=>t.id===$('tree').value);
   ctx.save();
   if(state.visibility.showMask)ctx.clip(new Path2D(boundary.getPath()));
-  ctx.beginPath();ctx.arc(t.px+offset,t.py+offset,radius(t)+3,0,2*Math.PI);
+  const shift=objectOffset(objectState,'tree:'+t.id);
+  ctx.beginPath();ctx.arc(t.px+offset+shift.dx,t.py+offset+shift.dy,radius(t)+3,0,2*Math.PI);
   ctx.strokeStyle='#eeac1c';ctx.lineWidth=2;ctx.stroke();ctx.restore();
  }
  const message=coverageMessage(state,coverage);
@@ -118,6 +121,7 @@ function rememberPublication(data,{apply=false,explicit=false,draftBase:base=dat
 function applySettings(raw){
  const state=validateSettings(raw,new Set(DATA.trees.map(t=>t.id)),W,H,STATIONS);
  for(const id of ['size','minimum','feather'])$(id).value=state[id];
+ if(raw.objectState!==undefined)objectState=state.objectState;
  if(state.stationState)stationEditor.restore(state.stationState);else stationEditor.reset();
  $('stationTarget').value='';updateStationControls();
  for(const id of Object.keys(individual))delete individual[id];Object.assign(individual,state.individual);
@@ -154,9 +158,9 @@ function updateStationControls(){
 }
 $('stationTarget').onchange=()=>{stationEditor.select($('stationTarget').value);updateStationControls();};
 for(const [id,key]of [['stationFont','fontSize'],['stationBox','boxScale'],['stationStroke','strokeWidth']])$(id).oninput=()=>{stationEditor.changeStyle($('stationTarget').value,key,+$(id).value);updateStationControls();};
-$('editStations').onchange=()=>{if($('editStations').checked){$('editBoundary').checked=false;boundary.setEnabled(false);}$('showStations').checked=true;stationEditor.setEnabled($('editStations').checked);schedule();};
-$('resetStations').onclick=()=>{stationEditor.reset();$('stationTarget').value='';updateStationControls();};
-$('exportStations').onclick=()=>{const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;stationEditor.draw(canvas.getContext('2d'));download(canvas.toDataURL('image/png'),'capture-stations-adjusted.png');};
+$('editStations').disabled=true;
+$('resetStations').onclick=()=>{const next=stationEditor.getState();next.style={...DEFAULT_STYLE};for(const p of next.points)delete p.style;stationEditor.restore(next);$('stationTarget').value='';updateStationControls();};
+$('exportStations').onclick=()=>{const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;stationEditor.draw(canvas.getContext('2d'),objectState);download(canvas.toDataURL('image/png'),'capture-stations-adjusted.png');};
 updateStationControls();
 
 const initialSettingsFingerprint=fingerprint(settings());

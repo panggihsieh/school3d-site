@@ -1,3 +1,4 @@
+import {validateObjects} from '../dist/map-object-state.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -27,7 +28,7 @@ test('automatic reads continue for students, manual layer actions require a veri
   .replace(/^import .*;\r?$/gm,'').replaceAll('export function','function').replace('export async function','async function')
   .replace(/const \[app,auth\]=await Promise\.all\(.*\);/,'');
  const connect=vm.runInNewContext(source+'\nconnectLayerCloud',{
-  document:{getElementById:el},structuredClone,DEFAULT_SHARED_SETTINGS:seed,isAtlasAdmin,
+  document:{getElementById:el},structuredClone,validateObjects,DEFAULT_SHARED_SETTINGS:seed,isAtlasAdmin,
   app:{getApps:()=>[{}],getApp:()=>({})},auth,isPreview:()=>false,
   pollLayers:fn=>{poll=fn;},readPublication:async()=>({revision:4,settings:seed})
  });

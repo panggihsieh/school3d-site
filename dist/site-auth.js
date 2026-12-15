@@ -28,15 +28,16 @@ async function start(){
   finally{login.removeAttribute('aria-busy');}
  });
  const announce=()=>document.dispatchEvent(new CustomEvent('campus-admin-change',{detail:{user:isAuthorizedAdmin(auth.currentUser)?auth.currentUser:null}}));document.addEventListener('campus-admin-request',announce);
+ let layoutUser=null;const announceLayout=()=>document.dispatchEvent(new CustomEvent('campus-layout-admin-change',{detail:{user:layoutUser}}));document.addEventListener('campus-layout-admin-request',announceLayout);
  let check=0;
  api.onIdTokenChanged(auth,async user=>{
   const current=++check;
-  setAtlasAccess(false);
+  setAtlasAccess(false);layoutUser=null;announceLayout();
   if(!user)return;
   try{
    const {claims}=await user.getIdTokenResult();
    if(current!==check||auth.currentUser!==user)return;
-   setAtlasAccess(isAtlasAdmin(claims));
+   setAtlasAccess(isAtlasAdmin(claims));layoutUser=isAtlasAdmin(claims)?user:null;announceLayout();
   }catch{
    if(current===check)setAtlasAccess(false);
   }

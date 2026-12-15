@@ -1,3 +1,4 @@
+import {objectOffset} from '../map-object-state.js';
 import {pathData} from './boundary-editor.js?v=3';
 
 const MW=1604,MH=1345;
@@ -16,7 +17,7 @@ export function treeCoverage(ctx,trees,state){
  ctx.save();
  ctx.lineJoin='round';
  for(const tree of trees){
-  const x=tree.px+offset,y=tree.py+offset,r=treeRadius(tree,state);
+  const shift=objectOffset(state.objectState,'tree:'+tree.id),x=tree.px+offset+shift.dx,y=tree.py+offset+shift.dy,r=treeRadius(tree,state);
   const id=tree.label||tree.id;
   ctx.lineWidth=2*(r+TREE_MARGIN);
   if(!ctx.isPointInPath(path,x,y))clipped.push(id);
@@ -86,7 +87,24 @@ export function createRenderer(trees){
   lc.globalCompositeOperation='destination-in';
   lc.drawImage(mask,0,0);
   lc.globalCompositeOperation='source-over';
-  if(showColors)for(const {x,y,color} of crowns){
+  const moved=trees.some(t=>{const p=objectOffset(state.objectState,'tree:'+t.id);return p.dx||p.dy;});
+  if(moved){
+   lc.clearRect(0,0,W,H);
+   const piece=document.createElement('canvas'),pc=piece.getContext('2d');
+   for(let i=0;i<trees.length;i++){
+    const {x,y,r}=crowns[i],{dx,dy}=objectOffset(state.objectState,'tree:'+trees[i].id),size=Math.ceil(r*2);
+    piece.width=size;piece.height=size;
+    pc.drawImage(images.aerial,PAD-x+r,PAD-y+r,MW,MH);
+    pc.globalCompositeOperation='destination-in';
+    const inner=r*(1-state.feather/100),g=pc.createRadialGradient(r,r,inner,r,r,Math.max(inner+.01,r));
+    g.addColorStop(0,'white');g.addColorStop(.3,'rgba(255,255,255,.86)');g.addColorStop(.7,'rgba(255,255,255,.26)');g.addColorStop(1,'transparent');
+    pc.fillStyle=g;pc.fillRect(0,0,size,size);pc.globalCompositeOperation='source-over';
+    lc.drawImage(piece,x-r+dx,y-r+dy);
+   }
+  }
+  if(showColors)for(let i=0;i<crowns.length;i++){
+   const source=crowns[i],p=objectOffset(state.objectState,'tree:'+trees[i].id),x=source.x+p.dx,y=source.y+p.dy,color=source.color;
+
    lc.beginPath();lc.arc(x,y,2.5,0,Math.PI*2);lc.fillStyle=color;lc.fill();
    lc.strokeStyle='white';lc.lineWidth=.7;lc.stroke();
   }

@@ -1,3 +1,4 @@
+import {objectOffset} from '../map-object-state.js';
 import {STATIONS} from './station-data.js?v=1';
 
 const limits={fontSize:[10,60],boxScale:[.6,3],strokeWidth:[0,8]};
@@ -95,8 +96,9 @@ export function createStationEditor(svg,defaults,width,height,onChange,onSelect)
   getStyle(id){return id?effective(state.points.find(p=>p.id===id)):state.style;},
   changeStyle(id,key,value){if(id){const p=state.points.find(p=>p.id===id);p.style={...p.style,[key]:value};}else{state.style[key]=value;for(const p of state.points)if(p.style)delete p.style[key];}update();onChange();},
   reset(){state=initial();selected='';update();onChange();},
-  draw(ctx){
-   for(const b of stationBoxes(state,width,height).values()){
+  draw(ctx,objects){
+   for(const [id,original] of stationBoxes(state,width,height)){
+    const shift=objectOffset(objects,'station:'+id),b={...original,x:original.x+shift.dx,y:original.y+shift.dy};
     const s=b.style;
     ctx.beginPath();ctx.roundRect(b.x-b.width/2,b.y-b.height/2,b.width,b.height,Math.min(8,b.height/3));
     ctx.fillStyle='#124b60';ctx.fill();ctx.lineWidth=s.strokeWidth;ctx.strokeStyle='white';if(s.strokeWidth>0)ctx.stroke();

@@ -1,11 +1,13 @@
+import {validateObjects} from '../map-object-state.js';
 import {firebaseConfig} from '../firebase-config.js';
 import {isAtlasAdmin} from '../admin-auth.js?v=atlas1';
-import {endpoint,isPreview,pollLayers,readPublication,validatePublication} from './layer-feed.js?v=3';
-import {DEFAULT_SHARED_SETTINGS} from './layer-published-default.js?v=3';
+import {endpoint,isPreview,pollLayers,readPublication,validatePublication} from './layer-feed.js?v=4';
+import {DEFAULT_SHARED_SETTINGS} from './layer-published-default.js?v=4';
 export function fingerprint(value){
  const sort=v=>Array.isArray(v)?v.map(sort):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,sort(v[k])])):v;
  // A saved per-station override may contain just one field. The server
  // validates and returns the equivalent, fully resolved station style.
+ if(value)value={...value,objectState:validateObjects(value.objectState)};
  const stations=value?.stationState;
  if(stations)value={...value,stationState:{labelMode:'id',...stations,points:stations.points.map(p=>
   p.style?{...p,style:{...stations.style,...p.style}}:p)}};

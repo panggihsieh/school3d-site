@@ -48,7 +48,7 @@ function sync(){
  for(const bird of layer.children)if(!ids.has(bird.dataset.station))bird.remove();
  for(const pin of pins){
   const id=pin.textContent,bird=birds[id];let el=layer.querySelector(`[data-station="${id}"]`);
-  if(!el){el=document.createElement('button');el.type='button';el.className='seasonal-bird';el.dataset.station=id;el.setAttribute('aria-label',`${id} ${bird.name}，情境示意，點選介紹`);const video=document.createElement('video');video.src=bird.video;video.poster=bird.image;video.muted=true;video.loop=true;video.playsInline=true;video.preload='metadata';video.setAttribute('aria-hidden','true');video.onerror=()=>{const image=document.createElement('img');image.src=bird.image;image.alt=bird.name;video.replaceWith(image);};el.append(video);el.onclick=()=>describe(id);layer.append(el);}
+  if(!el){el=document.createElement('button');el.type='button';el.className='seasonal-bird';el.dataset.station=id;el.dataset.mapObject='bird:'+id;el.dataset.objectName=bird.name+'（鳥類圖形）';el.setAttribute('aria-label',`${id} ${bird.name}，情境示意，點選介紹`);const video=document.createElement('video');video.src=bird.video;video.poster=bird.image;video.muted=true;video.loop=true;video.playsInline=true;video.preload='metadata';video.setAttribute('aria-hidden','true');video.onerror=()=>{const image=document.createElement('img');image.src=bird.image;image.alt=bird.name;video.replaceWith(image);};el.append(video);el.onclick=()=>describe(id);layer.append(el);}
   el.style.left=pin.style.left;el.style.top=pin.style.top;el.classList.toggle('bird-right',parseFloat(pin.style.left)<35);
  }
  update();

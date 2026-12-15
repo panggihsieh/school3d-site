@@ -57,3 +57,25 @@ test('public read works but public write is rejected by Firebase auth before sto
  const read=await worker.fetch(new Request('https://worker/campus/layers',{headers:{Origin:env.ALLOWED_ORIGIN}}),env);assert.equal(read.status,200);assert.equal(calls,1);
  const write=await worker.fetch(new Request('https://worker/campus/layers',{method:'POST',headers:{Origin:env.ALLOWED_ORIGIN,'X-Verified-Uid':'forged'},body:'{}'}),env);assert.equal(write.status,401);assert.equal(calls,1);
 });
+
+test('shared object locks and positions survive old editor writes; stale and malformed writes cannot overwrite them',async()=>{
+ const store=state(),settings=structuredClone(DEFAULT_SHARED_SETTINGS);
+ settings.objectState={defaultLocked:false,items:{'building:R05':{dx:40,dy:-15,locked:true},'region:R05':{dx:5,dy:0,locked:false},'ecology:EC02':{dx:-100,dy:200}}};
+ const read=async()=>await(await store.fetch(new Request('https://internal/published'))).json();
+ assert.equal((await store.fetch(req(0,settings))).status,200);
+ assert.deepEqual((await read()).settings.objectState,settings.objectState);
+ const old=structuredClone(DEFAULT_SHARED_SETTINGS);delete old.objectState;old.size=4;
+ assert.equal((await store.fetch(req(1,old))).status,200);
+ assert.deepEqual((await read()).settings.objectState,settings.objectState);
+ assert.equal((await read()).settings.size,4);
+ assert.equal((await store.fetch(req(1,DEFAULT_SHARED_SETTINGS))).status,409);
+ const invalid=structuredClone(settings);invalid.objectState.items['building:R05'].locked='true';
+ assert.equal((await store.fetch(req(2,invalid))).status,400);
+ assert.equal((await read()).revision,2);
+});
+test('a legacy stored map receives locked defaults on GET without rewriting its revision',async()=>{
+ const settings=structuredClone(DEFAULT_SHARED_SETTINGS);delete settings.objectState;
+ const store=new CampusLayerStore({storage:{get:async()=>({settings,revision:7,updatedAt:null})}});
+ const result=await(await store.fetch(new Request('https://internal/published'))).json();
+ assert.equal(result.revision,7);assert.deepEqual(result.settings.objectState,{defaultLocked:true,items:{}});assert.equal(settings.objectState,undefined);
+});

@@ -1,4 +1,5 @@
-import {mountLayerView} from './layer-view.js?v=4';
+import {objectOffset} from '../map-object-state.js';
+import {mountLayerView} from './layer-view.js?v=6';
 import {treePoint} from '../aerial-coordinates.js';
 import {voiceSearch,searchInventory} from './atlas-search.js?v=2';
 const el=id=>document.getElementById(id);
@@ -51,9 +52,10 @@ mountLayerView(map,el('stations'),{controls:el('fit'),onLayout(frame){
  trees=frame.trees;
  el('dots').replaceChildren();pins.clear();
  for(const t of [...trees].sort((a,b)=>b.radius-a.radius)){
-  const p=treePoint(t,frame.view),b=document.createElement('button');
+  const p=treePoint(t,frame.view,frame.publication.settings.objectState),b=document.createElement('button');
   b.className='pin';b.dataset.name=t.label+' '+t.species.split('/')[0];b.title=b.dataset.name;b.setAttribute('aria-label',b.title);
   Object.assign(b.style,{left:p.x+'%',top:p.y+'%',background:t.displayColor,width:'clamp(9px,'+200*t.radius/frame.view.width+'cqw,48px)'});
+  const label=objectOffset(frame.publication.settings.objectState,'label:'+t.id);b.style.setProperty('--label-x',label.dx/frame.view.width*100+'cqw');b.style.setProperty('--label-y',label.dy/frame.view.width*100+'cqw');
   b.onclick=()=>lookup([t.label]);el('dots').append(b);pins.set(t.id,b);
  }
  lookup([query.value]);

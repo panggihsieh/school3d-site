@@ -1,3 +1,4 @@
+import {validateObjects} from '../dist/map-object-state.js';
 import {validateSettings} from '../dist/tree/layer-state.js';
 import {TREE_IDS} from '../dist/tree/layer-inventory.js';
 import {STATIONS} from '../dist/tree/station-data.js';
@@ -11,7 +12,7 @@ export function validSharedSettings(value){
 // the editor can tell when the storage service supports the new field.
 function publicState({revision,settings,updatedAt}){
  const stationState={labelMode:'id',...settings.stationState};
- return {revision,settings:{...settings,stationState},updatedAt};
+ return {revision,settings:{...settings,stationState,objectState:validateObjects(settings.objectState)},updatedAt};
 }
 export class CampusLayerStore {
  constructor(ctx){this.storage=ctx.storage;}
@@ -29,6 +30,7 @@ export class CampusLayerStore {
     // Editors predating the label switch cannot send a mode. Keep the last
     // published choice when such an editor moves a point or changes a style.
     settings.stationState.labelMode??=prior.settings.stationState.labelMode??'id';
+    if(body.settings.objectState===undefined)settings.objectState=validateObjects(prior.settings.objectState);
     const next={revision:prior.revision+1,settings,updatedAt:new Date().toISOString(),updatedBy:uid};
     await tx.put('published',next);return next;
    });

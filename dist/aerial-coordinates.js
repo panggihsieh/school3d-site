@@ -1,4 +1,5 @@
-import {W,H,offset} from './tree/layer-renderer.js?v=2';
+import {objectOffset} from './map-object-state.js';
+import {W,H,offset} from './tree/layer-renderer.js?v=3';
 
 // The v3 editor, ecology API and existing browser drafts store percentages
 // of the illustration. Register them to the *uncropped* aerial canvas first.
@@ -23,8 +24,9 @@ export function inView(point,view){
  return {x:(point.x-view.x)*100/view.width,y:(point.y-view.y)*100/view.height};
 }
 
-export function treePoint(tree,view){
- return inView({x:tree.px+offset,y:tree.py+offset},view);
+export function treePoint(tree,view,objects){
+ const {dx,dy}=objectOffset(objects,'tree:'+tree.id);
+ return inView({x:tree.px+offset+dx,y:tree.py+offset+dy},view);
 }
 
 export function mapPoint(point,view){

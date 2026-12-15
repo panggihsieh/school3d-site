@@ -1,4 +1,4 @@
-import {createEcologySpots} from './ecology-spots.js?v=topic-aerial-1';
+import {createEcologySpots} from './ecology-spots.js?v=objects-1';
 import {openTreeQuest} from './tree-quest.js';
 import * as THREE from 'three';
 import {showSpeciesReference} from './species-library.js?v=live-follow-20261106';

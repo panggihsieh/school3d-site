@@ -1,4 +1,4 @@
-import {mountLayerView} from './tree/layer-view.js?v=3';
+import {mountLayerView} from './tree/layer-view.js?v=6';
 import {createPlantAudio} from './plant-audio.js?v=station-review-20261109';
 import {createFieldSpeaker} from './field-speech.js?v=voice-diagnostic-20261106';
 import {addCampusBrand,applyCampusBase} from './campus-map.js?v=base-upload-20261111';

@@ -1,6 +1,6 @@
 import {mountCampusBaseUpload} from './campus-base-upload.js?v=base-only-20261111';
 import {loadCampusBase} from './campus-map.js?v=base-upload-20261111';
-import {mountRegionEditor} from './region-editor.js?v=base-upload-20261111';
+import {mountRegionEditor} from './region-editor.js?v=objects-1';
 import {mountEcologyCapture} from './ecology-capture.js';
 import {createPlantAudio} from './plant-audio.js?v=station-review-20261109';
 import {mountSpeechTest} from './field-stt.js?v=stt-success-20261106';

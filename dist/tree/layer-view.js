@@ -1,6 +1,7 @@
-import {readPublication,pollLayers,isPreview} from './layer-feed.js?v=3';
-import {createRenderer,loadImages,W,H} from './layer-renderer.js?v=2';
-import {stationBoxes,setupLabelSelect} from './station-editor.js?v=3';
+import {objectOffset} from '../map-object-state.js';
+import {readPublication,pollLayers,isPreview} from './layer-feed.js?v=4';
+import {createRenderer,loadImages,W,H} from './layer-renderer.js?v=3';
+import {stationBoxes,setupLabelSelect} from './station-editor.js?v=4';
 
 // Changing a crown radius or a warning threshold must not move the map.
 export function viewBounds(settings){
@@ -58,7 +59,8 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null,
    const box=boxes.get(pin.dataset.station);
    if(!box)continue;
    const x=box.x/view.width*100,y=box.y/view.height*100;
-   const scale=width/view.width;
+   const scale=width/view.width,shift=objectOffset(state.objectState,'station:'+pin.dataset.station);
+   pin.style.translate=shift.dx*scale+'px '+shift.dy*scale+'px';
    const text=box.lines.join('\n');
    if(pin.textContent!==text)pin.textContent=text;
    Object.assign(pin.style,{
@@ -84,7 +86,7 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null,
    toggle.hidden=!publication;
    toggle.textContent=active?'查看原區域圖':'查看校樹站點圖';
   }
-  onLayout(active?{view,trees:data.trees}:null);layoutPins();
+  onLayout(active?{view,trees:data.trees,publication}:null);layoutPins();
  }
  function render(next){
   const settings=next.settings;
@@ -110,7 +112,7 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null,
    }catch(error){
     if(publication)throw error;
     // The shipped snapshot uses the same aerial frame, even without the API.
-    const {DEFAULT_SHARED_SETTINGS}=await import('./layer-published-default.js?v=3');
+    const {DEFAULT_SHARED_SETTINGS}=await import('./layer-published-default.js?v=4');
     next={revision:0,settings:DEFAULT_SHARED_SETTINGS};
     offline=true;
    }
@@ -149,5 +151,5 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null,
   if(visible)refresh();
  },{rootMargin:'240px'}).observe(map);
  pollLayers(refresh);
- return {setEnabled,layoutPins};
+ return {setEnabled,layoutPins,preview(settings){if(publication)render({...publication,settings});}};
 }
