@@ -148,3 +148,5 @@ main:has(> .map-panel.photo-mode) > .sidebar{
  main:has(> .map-panel.photo-mode) > .sidebar:not(.photo-mode)>*{grid-column:1;min-width:0}
  main:has(> .map-panel.photo-mode) > .sidebar:not(.photo-mode)>#detail{grid-column:2;grid-row:1 / span 8}
 }
+
+.space-map .space-location-labels{z-index:1}.space-map #space-pins{z-index:2}.space-map:not(.using-layers) #space-pins{visibility:hidden}

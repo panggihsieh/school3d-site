@@ -1,5 +1,5 @@
 import {objectOffset} from '../map-object-state.js';
-import {mountLayerView} from './layer-view.js?v=fast-map-1';
+import {mountLayerView} from './layer-view.js?v=field-aerial-1';
 import {treePoint} from '../aerial-coordinates.js';
 import {voiceSearch,searchInventory} from './atlas-search.js?v=2';
 const el=id=>document.getElementById(id);

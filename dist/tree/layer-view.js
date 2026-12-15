@@ -150,5 +150,5 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null,
   if(visible)refresh();
  },{rootMargin:'240px'}).observe(map);
  pollLayers(refresh);
- return {setEnabled,layoutPins,preview(settings){if(publication)render({...publication,settings});}};
+ return {setEnabled,layoutPins,setLabelMode(mode){if(['id','name','both'].includes(mode)){select.value=mode;layoutPins();}},preview(settings){if(publication)render({...publication,settings});}};
 }

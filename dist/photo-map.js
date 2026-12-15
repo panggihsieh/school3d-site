@@ -1,5 +1,5 @@
 import {mountObjectEditor} from './map-object-editor.js?v=fast-map-1';
-import {mountLayerView} from './tree/layer-view.js?v=fast-map-1';
+import {mountLayerView} from './tree/layer-view.js?v=field-aerial-1';
 import {campusMapImage,addCampusBrand,loadRegions,applyCampusBase} from './campus-map.js?v=fast-map-1';
 import {mapPoint,regionPoint,treePoint} from './aerial-coordinates.js';
 import {stations} from './space-domain.js?v=base-upload-20261111';

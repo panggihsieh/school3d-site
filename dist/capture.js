@@ -1,4 +1,4 @@
-import {mountLayerView} from './tree/layer-view.js?v=fast-map-1';
+import {mountLayerView} from './tree/layer-view.js?v=field-aerial-1';
 import {addCampusBrand} from './campus-map.js?v=fast-map-1';
 // 百分比依既有俯視示意圖估計；出入口與植物群需現場確認。
 import {stations,resolveStationId,stationChangeNotice} from './space-domain.js?v=base-upload-20261111';
