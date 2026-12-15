@@ -19,7 +19,7 @@ http.createServer(async(req,res)=>{
   const {sdp,context}=JSON.parse(raw);
   if(!sdp?.startsWith('v=0')||typeof context!=='string'||context.length>5000)return reply(400);
   const form=new FormData();form.set('sdp',sdp);
-  form.set('session',new Blob([JSON.stringify({type:'realtime',model:process.env.OPENAI_REALTIME_MODEL||'gpt-realtime-2.1',instructions:skill+'\n'+context})],{type:'application/json'}));
+  form.set('session',new Blob([JSON.stringify({type:'realtime',audio:{input:{turn_detection:{type:'server_vad',create_response:false,interrupt_response:true}}},model:process.env.OPENAI_REALTIME_MODEL||'gpt-realtime-2.1',instructions:skill+'\n'+context})],{type:'application/json'}));
   const result=await fetch('https://api.openai.com/v1/realtime/calls',{method:'POST',headers:{Authorization:'Bearer '+key},body:form,signal:AbortSignal.timeout(20000)});
   if(!result.ok)return reply(502);
   reply(200,await result.text(),'application/sdp');

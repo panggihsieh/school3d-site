@@ -26,3 +26,15 @@ export function distance(a,b){
  const r=Math.PI/180;
  return 12742000*Math.asin(Math.min(1,Math.sqrt(Math.sin((a.latitude-b.latitude)*r/2)**2+Math.cos(a.latitude*r)*Math.cos(b.latitude*r)*Math.sin((a.longitude-b.longitude)*r/2)**2)));
 }
+
+export function sendTurn(channel,context,frame){
+ let image;
+ if(frame){
+  try{image=frame();}catch{ /* A missing camera frame must not block voice. */ }
+ }
+ const content=[{type:'input_text',text:context+(image?' 本次發言附上當下鏡頭快照。':' 本次發言沒有新影像，請勿把舊照片當成目前畫面。')}];
+ if(image)content.push({type:'input_image',image_url:image});
+ channel.send(JSON.stringify({type:'conversation.item.create',item:{type:'message',role:'user',content}}));
+ channel.send(JSON.stringify({type:'response.create'}));
+ return Boolean(image);
+}

@@ -16,7 +16,7 @@
 <button class="primary" id="open">開啟後鏡頭</button> <button id="snap" disabled>拍照</button> <button id="close">關閉鏡頭</button>
 <label class="file">選擇照片<input id="photo" type="file" hidden accept="image/*"></label> <button id="download" disabled>下載快照</button>
 <p id="camera" role="status">先拍全株，再拍葉序和葉緣。避開人臉與名牌。</p>
-<small>相機預覽不會自動傳送。快照會重新編碼，不保留原圖 EXIF。</small></section>
+<small>預設只在按下傳送時分享照片。快照會重新編碼，不保留原圖 EXIF。</small></section>
 <section id="live"><h2>03　開啟植物對話</h2>
 <p>共用指引可貼到 ChatGPT 或 Gemini。下載快照後自行附上，若要核對全校清冊，請另附原始 CSV。</p>
 <button id="copy" class="primary">複製指引與候選樹名</button> <a href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT ↗</a>　<a href="https://gemini.google.com/" target="_blank" rel="noopener">Gemini ↗</a>　<a href="./SKILL.md" download>下載 Skill</a>
@@ -25,6 +25,8 @@
 <hr><h2>本機即時語音 · OpenAI Realtime</h2>
 <p id="local">需要本機服務及另外計費的 API。開始後會傳送麥克風聲音、教學指引與候選樹名和樹號。請勿錄入他人對話。</p>
 <button id="start" disabled>開始即時語音</button> <button id="send" disabled>傳送目前快照給 AI</button> <button id="end" disabled>結束對話</button>
+<p><label><input type="checkbox" id="share" disabled autocomplete="off"> 每次說完話，自動傳一張鏡頭畫面給 OpenAI（另計影像費用）</label></p>
+<small>請先開啟後鏡頭再勾選。關閉鏡頭、切換頁面或結束通話即停止分享。每次發言會附上最新候選樹名。</small>
 <p id="status" role="status"></p><audio id="audio" autoplay></audio><div id="log" aria-live="polite"></div></section></main>
-<script type="module" src="./app.js"></script><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.150 ｜ 最後修改：2026/12/15 10:33（臺灣時間）</footer><!-- project-version:end -->
+<script type="module" src="./app.js"></script><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.151 ｜ 最後修改：2026/12/15 10:35（臺灣時間）</footer><!-- project-version:end -->
 </body></html>

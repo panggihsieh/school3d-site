@@ -1,4 +1,4 @@
-import {parseCSV,distance} from './core.js';
+import {parseCSV,distance,sendTurn} from './core.js';
 const $=id=>document.getElementById(id);
 let trees=[],position,shown=[],skill='',stream,session;
 function render(){
@@ -43,12 +43,20 @@ $('copy').onclick=async()=>{
  try{await navigator.clipboard.writeText(text);$('copied').textContent='已複製，請貼至對話。';}catch{$('prompt').select();$('copied').textContent='請手動複製下方文字。';}
 };
 const video=$('cam'),canvas=$('shot');
-function stopCam(){stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.hidden=true;$('snap').disabled=true;}
+function shareControl(){
+ const box=$('share');
+ box.disabled=!stream||session?.channel?.readyState!=='open'||document.hidden;
+ if(box.disabled)box.checked=false;
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCam();});
+let cameraRequest=0;
+function stopCam(){cameraRequest++;stream?.getTracks().forEach(t=>t.stop());stream=null;shareControl();video.srcObject=null;video.hidden=true;$('snap').disabled=true;}
 $('close').onclick=stopCam;
 $('open').onclick=async()=>{
  stopCam();
- try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});video.srcObject=stream;video.hidden=false;await video.play();$('snap').disabled=false;$('camera').textContent='預覽中，按拍照保留一張快照。';}
- catch{stopCam();$('camera').textContent='無法使用相機，請確認權限或選擇照片。';}
+ const id=cameraRequest;
+ try{const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});if(id!==cameraRequest||document.hidden){media.getTracks().forEach(t=>t.stop());return;}stream=media;video.srcObject=stream;video.hidden=false;await video.play();if(id!==cameraRequest)return;stream.getVideoTracks()[0].onended=stopCam;shareControl();$('snap').disabled=false;$('camera').textContent='預覽中，按拍照保留一張快照。';}
+ catch{if(id!==cameraRequest)return;stopCam();$('camera').textContent='無法使用相機，請確認權限或選擇照片。';}
 };
 function capture(img,w,h){
  if(!w||!h)return;
@@ -69,7 +77,7 @@ if(local){
  try{const config=await (await fetch('/config')).json();$('start').disabled=!config.enabled;if(!config.enabled)$('status').textContent='未設定 OPENAI_API_KEY，仍可複製指引至對話。';}catch{$('status').textContent='本機服務未啟動。';}
 }else $('status').textContent='網頁版可複製指引搭配 App 使用。要在本頁通話，請下載並啟動本機版。';
 function finish(message){
- const s=session;session=null;
+ const s=session;session=null;stopCam();
  if(s){clearTimeout(s.timer);s.abort.abort();s.mic?.getTracks().forEach(t=>t.stop());s.pc.close();$('audio').srcObject=null;$('start').disabled=false;}
  $('end').disabled=$('send').disabled=true;$('status').textContent=message;
 }
@@ -90,11 +98,18 @@ $('start').onclick=async()=>{
   ch.onopen=()=>{
    if(s!==session)return;
    clearTimeout(s.timer);s.timer=setTimeout(()=>finish('已達 5 分鐘，已結束通話。'),300000);
-   $('status').textContent='通話中 · 每次最多 5 分鐘。請開始說話，按傳送才會提供照片。';$('send').disabled=canvas.hidden;
+   $('status').textContent='通話中 · 每次最多 5 分鐘。請開始說話，預設只傳語音與候選資料。';shareControl();$('send').disabled=canvas.hidden;
   };
   ch.onmessage=e=>{
    if(session!==s)return;
    const msg=JSON.parse(e.data);
+   if(msg.type==='input_audio_buffer.committed'){
+    const share=$('share').checked&&!document.hidden&&stream?.getVideoTracks()[0]?.readyState==='live';
+    try{
+     const sent=sendTurn(ch,context(),share?()=>snapshotURL(s.pc.sctp?.maxMessageSize,video):null);
+     $('status').textContent=sent?'本次發言已附鏡頭畫面及候選資料。':'本次發言未附畫面，已提供候選資料。';
+    }catch{finish('傳送失敗，請重新通話。');}
+   }
    if(msg.type==='response.output_audio_transcript.delta')$('log').textContent+=msg.delta;
    if(msg.type==='response.done')$('log').textContent+='\n';
    if(msg.type==='error')$('status').textContent='請求失敗，請稍後再試或結束通話。';
@@ -107,12 +122,15 @@ $('start').onclick=async()=>{
   await s.pc.setRemoteDescription({type:'answer',sdp:await res.text()});
  }catch{if(session===s)finish('無法通話，請檢查麥克風權限、API 額度與模型設定。');}
 };
-function snapshotURL(limit){
+function snapshotURL(limit,source=canvas){
+ const w=source.videoWidth||source.width,h=source.videoHeight||source.height;
+ if(!w||!h||source===video&&video.readyState<2)throw Error('尚無畫面');
+ const k=Math.min(1,960/Math.max(w,h));
  const small=document.createElement('canvas');
  for(const scale of [1,.75,.5,.35,.25]){
-  small.width=Math.max(1,Math.round(canvas.width*scale));
-  small.height=Math.max(1,Math.round(canvas.height*scale));
-  small.getContext('2d').drawImage(canvas,0,0,small.width,small.height);
+  small.width=Math.max(1,Math.round(w*k*scale));
+  small.height=Math.max(1,Math.round(h*k*scale));
+  small.getContext('2d').drawImage(source,0,0,small.width,small.height);
   const url=small.toDataURL('image/jpeg',.78);
   if(url.length+new Blob([context()]).size+1024<(limit||65536))return url;
  }
