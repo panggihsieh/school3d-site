@@ -11,7 +11,7 @@ const sounds={
 let birdAudio=null;
 function stopBirdSound(){if(birdAudio){birdAudio.pause();birdAudio.currentTime=0;birdAudio=null;}}
 const panel=document.querySelector('.map-panel');
-const bar=document.createElement('section');bar.className='seasonal-bar';bar.setAttribute('aria-label','季節鳥類情境');
+const bar=document.createElement('section');bar.className='seasonal-bar';bar.hidden=true;bar.setAttribute('aria-label','季節鳥類情境');
 bar.innerHTML='<span>季節鳥類 · 情境動畫</span><label>季節 <select aria-label="鳥類動畫季節"><option value="auto">依臺灣目前月份</option><option value="spring">春季</option><option value="summer">夏季</option><option value="autumn">秋季</option><option value="winter">冬季</option></select></label><button type="button" class="bird-toggle">暫停動畫</button><button type="button" class="bird-show">看看季節鳥</button><small>固定於 B01／B02；情境示意，非目擊紀錄</small>';
 document.querySelector('.topics').after(bar);
 const layer=document.createElement('div');layer.className='seasonal-birds';
@@ -38,6 +38,7 @@ function describe(id){
  const close=document.createElement('button');close.type='button';close.textContent='關閉';close.onclick=()=>{stopBirdSound();info.hidden=true;};info.append(title,text,credit,source,play,close,audio,audioCredit,reminder,hint);
 }
 function sync(){
+ bar.hidden=document.querySelector('.topic.active')?.dataset.topic!=='birds';
  const stage=document.querySelector('.photo-stage'),photo=document.querySelector('#photo-map');
  if(!stage)return;
  if(layer.parentElement!==stage)stage.append(layer);
@@ -58,6 +59,7 @@ toggle.onclick=()=>{enabled=!enabled;update();};
 bar.querySelector('.bird-show').onclick=()=>{sync();if(!layer.hidden&&layer.children.length)describe(layer.firstElementChild.dataset.station);};
 seasonSelect.onchange=()=>{stopBirdSound();info.hidden=true;sync();};
 document.addEventListener('campus-photo-points',sync);
+document.addEventListener('campus-topic',sync);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopBirdSound();update();});
 window.addEventListener('pagehide',stopBirdSound);
 motion.addEventListener('change',()=>{enabled=!motion.matches;update();});
