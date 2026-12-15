@@ -1,6 +1,6 @@
-import {setupGrid} from './aerial-grid.js';
+import {setupGrid} from './aerial-grid.js?v=photo-frame-1';
 import {findTrees,voiceSearch,searchInventory} from './atlas-search.js?v=2';
-import {atlasFrame,projectAtlasPoint} from './atlas-frame.js?v=wall-strip-20261214';
+import {atlasFrame,projectAtlasPoint} from './atlas-frame.js?v=photo-frame-1';
 import {color,group,family,palette,slots} from './atlas-labels.js?v=4';
 import {validateView} from './atlas-view.js?v=4';
 import {loadPlants} from './tree-source.js';
@@ -17,7 +17,7 @@ const short=p=>p.species.split('/')[0];
 const amount=p=>Number.isFinite(p.sourceStockCO2e)?p.sourceStockCO2e.toLocaleString('zh-TW')+' kg CO₂e':'碳儲量待補';
 async function init(){
  if(location.hash.startsWith('#find=')){
-  const {showLesson}=await import('./atlas-lesson.js?v=wall-strip-20261214');
+  const {showLesson}=await import('./atlas-lesson.js?v=photo-frame-1');
   return showLesson(await loadPlants(),drawLabels,svg);
  }
  const {plants}=await loadPlants();

@@ -1,4 +1,4 @@
-import {atlasFrame, projectAtlasPoint} from './atlas-frame.js?v=wall-strip-20261214';
+import {atlasFrame, projectAtlasPoint} from './atlas-frame.js?v=photo-frame-1';
 
 // Both calibration models are affine. Sample the continuous projection,
 // bypassing the manual pixel override for individual anchor trees.

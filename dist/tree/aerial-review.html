@@ -26,48 +26,158 @@ body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{di
 <nav><label>構圖 <select id="frame" style="font:inherit;padding:6px"><option>橫式全寬</option><option>等比例橫式（含圍牆邊）</option><option>原始方向</option></select></label><button data-a="0">空拍</button><button data-a="55">疊圖</button><button data-a="100">重繪</button><label>圖層 α <input id="alpha" type="range" value="36"><output id="pct"></output></label><label><input type="checkbox" id="names"> 地名</label></nav>
 <nav style="padding-top:0"><label><input type="checkbox" id="showTrees" checked> 校樹</label><label><input type="checkbox" id="treeNames"> 全部樹名</label><select id="pick" aria-label="選擇校樹" style="font:inherit;max-width:200px;padding:5px"><option value="">全部校樹</option></select><strong id="summary" role="status">讀取校樹…</strong></nav>
 <div id="quick"></div><div id="actions"><button id="undo" disabled>復原</button><button id="release" disabled>解除固定</button><span id="status" role="status"></span></div>
-<script type="module" src="./atlas-admin.js?v=grid-1"></script>
+<script type="module" src="./atlas-admin.js?v=photo-frame-1"></script>
 <div id="legend" class="families"></div><nav id="voice-bar"><button id="voice-tree" style="background:#145848;color:white;font-weight:bold">🎙 語音搜尋</button><input type="search" id="map-query" aria-label="地圖搜尋" placeholder="榕樹、柏科、T058" style="padding:9px;border-radius:8px;border:1px solid #779886"><button id="map-find">地圖搜尋</button><button id="map-clear">清除標示</button><strong role="status" id="map-result">說出樹名、科別或樹號</strong><span id="voice-choices"></span></nav><div id="zoom-bar"><button id="lock-map">鎖定</button><button id="zoom-out" aria-label="縮小">−</button><input type="range" id="zoom" aria-label="地圖縮放" min="50" max="400" value="100"><button id="zoom-in" aria-label="放大">＋</button><output id="zoom-level">100%</output><button id="zoom-fit">顯示全圖</button><button id="zoom-wide">滿寬</button><small>單點查看，雙點保留或取消樹名，拖空白處平移</small></div>
 <nav><label><input type="checkbox" id="gps-toggle"> GPS 經緯度格線</label>
 <label>格距 <select id="gps-step"><option value="0.0002">0.00020°</option><option value="0.0001" selected>0.00010°</option><option value="0.00005">0.00005°</option><option value="0.00002">0.00002°</option></select></label>
 <small id="gps-info" hidden>藍線為經度，黃線為緯度，每五格加粗。<span id="gps-fit"></span> <strong id="gps-position"></strong></small></nav>
 <div id="map-pane" tabindex="0" aria-label="校園地圖"><svg viewBox="0 0 1460 1179" aria-label="依實際空拍位置描繪的校園空間">
 <defs>
-<pattern id="pv" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" fill="#47667c" stroke="#adc5ca" stroke-width="2"/></pattern>
-<pattern id="forest" width="92" height="96" patternUnits="userSpaceOnUse"><rect width="92" height="96" fill="#326650"/><circle cx="23" cy="23" r="29" fill="#427c57"/><circle cx="62" cy="72" r="36" fill="#50855c"/><circle cx="73" cy="12" r="19" fill="#69965c"/></pattern>
-<g id="tree"><circle cy="6" r="41" fill="#184331" opacity=".5"/><circle r="40" fill="#54844d" stroke="#285e42" stroke-width="3"/><circle cx="-9" cy="-8" r="29" fill="#83ab5e"/><circle cx="-17" cy="-16" r="15" fill="#a4c973"/></g>
+  <linearGradient id="turf" x2="1" y2=".3">
+    <stop stop-color="#82af61"/><stop offset=".55" stop-color="#a4c86b"/><stop offset="1" stop-color="#96ba60"/>
+  </linearGradient>
+  <pattern id="forest" width="119" height="113" patternUnits="userSpaceOnUse" patternTransform="rotate(17)">
+    <rect width="119" height="113" fill="#34664e"/>
+    <path fill="#427756" d="M0 0H79Q76 38 44 35Q28 61 0 48ZM119 0V63Q75 48 88 21Q94 9 119 0M37 113Q11 89 37 71Q28 48 56 49Q82 35 91 69Q111 97 78 113Z"/>
+    <path fill="#578659" d="M0 113V60Q21 53 23 74Q35 82 11 101ZM34 0H67Q54 31 24 20ZM119 49V100Q96 98 98 78Q89 57 119 49ZM44 88Q38 63 52 61Q73 48 80 72Z"/>
+  </pattern>
+  <pattern id="crown" width="76" height="88" patternUnits="userSpaceOnUse" patternTransform="rotate(25)">
+    <rect width="76" height="88" fill="#47774a"/>
+    <path fill="#64954e" d="M0 0H53Q61 20 43 25Q19 58 0 34ZM76 8V70Q55 55 57 41Q45 14 76 8ZM15 88Q-4 59 21 52Q36 36 50 57Q78 75 53 88Z"/>
+    <path fill="#83aa52" d="M9 5H40Q35 24 14 19ZM76 34V58Q52 46 76 34M23 80Q16 63 34 58Q52 57 52 74Z"/>
+  </pattern>
+  <pattern id="pv" width="8.5" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(3)">
+    <rect width="8.5" height="13" fill="#3d617e" stroke="#95b4c6" stroke-width="1"/>
+  </pattern>
+  <pattern id="pv-wing" width="10" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+    <rect width="10" height="9" fill="#405e74" stroke="#b0c9d2" stroke-width="1.2"/>
+  </pattern>
+  <pattern id="pv-court" width="10" height="7.5" patternUnits="userSpaceOnUse" patternTransform="rotate(1)">
+    <rect width="10" height="7.5" fill="#45657a" stroke="#c4d5d6" stroke-width="1.2"/>
+  </pattern>
 </defs>
-<g id="scene"><image href="assets/campus-aerial-20261214.jpg" width="1460" height="1179"/>
-<g id="drawing">
-<rect width="1460" height="1179" fill="url(#forest)"/>
-<path fill="#acb77d" d="M0 930L400 870 705 964 636 1179H0Z"/>
-<path fill="#dbd4c0" d="M525 211L705 115 878 106 1070 0H1283L1344 996 950 973 583 882 358 797 404 522 548 450Z"/>
-<path fill="#b7ca83" d="M407 541L512 490 558 289 1287 224 1310 884 1022 914 602 877 359 784Z"/>
-<path fill="#53636a" d="M1280 0H1460V1179H1352L1325 478Z"/>
-<path d="M1354 0L1396 464 1416 1179" stroke="#ffe1a3" stroke-width="6" stroke-dasharray="32 21" fill="none"/>
-<path d="M1344 981L1460 968M1346 1062L1460 1054" stroke="white" stroke-width="32" stroke-dasharray="6 7"/>
-<path fill="#9cbf6c" stroke="#efe8c4" stroke-width="7" d="M590 395Q692 209 868 345L859 788Q774 972 576 791Z"/>
-<g transform="rotate(1 720 600)"><rect x="639" y="361" width="163" height="481" rx="81" fill="#97bd63" stroke="#d4bd91" stroke-width="13"/><rect x="639" y="361" width="163" height="481" rx="81" fill="none" stroke="white" stroke-width="3"/></g>
-<g transform="rotate(5 454 662)" stroke="#f8f3dd" stroke-width="3" fill="#438f95"><rect x="397" y="553" width="114" height="218"/><path d="M397 662H511M431 553v47h46v-47M431 771v-47h46v47" fill="#c97656"/><circle cx="454" cy="662" r="16" fill="none"/></g>
-<path d="M886 374L874 913M1046 252L1013 908M1210 574L1189 970M1010 582L1289 602" stroke="#eae1c8" stroke-width="42" fill="none"/>
-<g stroke="#fff2d4" stroke-width="6" fill="#cf7451" stroke-linejoin="round">
-<path d="M563 223H628V175H686V147H758V190H822V196H905V296H661V282H563Z"/>
-<path d="M924 206L1154 199V142H1243V226H1156V247H1065V335H1034V266H924Z"/>
-<path d="M1183 309L1294 376 1253 460 1296 492 1251 574 1104 557 1105 517 1059 489Z"/>
-<path d="M937 328L1036 334 1004 949 904 934Z"/>
-<path d="M1184 639L1269 645 1261 839 1176 830Z"/>
-<path d="M202 758L289 773 277 850 193 835Z"/>
-<path d="M755 1041L1306 1131 1324 1179H696Z" fill="#b5aaa0"/>
-</g>
-<g fill="url(#pv)" stroke="#dfd8c1" stroke-width="5">
-<path d="M697 149H747L740 260H694ZM786 193H901L897 290H780Z"/>
-<path d="M944 335L1031 340 1000 933 908 918Z"/>
-<path d="M1189 318L1290 378 1252 452 1134 392ZM1182 442L1287 504 1248 565 1131 505Z"/>
-<path d="M1188 643L1265 648 1259 834 1180 826Z"/>
-</g>
-<path d="M985 333L954 926" stroke="#cc795d" stroke-width="10"/>
-<path d="M1014 779L1180 797M631 217H685" stroke="#3399bb" stroke-width="60"/><path d="M1016 761L1180 779M631 198H685" stroke="#6db772" stroke-width="21"/>
-<g id="canopy"></g>
+<!-- 圖層 1 與 2 共用原始空拍像素座標，台 3 線在右側。構圖只對 scene 做一次轉換。 -->
+<g id="scene">
+<image href="assets/campus-aerial-20261214.jpg" width="1460" height="1179"/>
+<g id="drawing" pointer-events="none" stroke-linejoin="round">
+  <g id="surroundings">
+    <rect width="1460" height="1179" fill="url(#forest)"/>
+    <path fill="#97aa74" d="M5 1019L139 886L316 862L558 961L399 1113L0 1116Z"/>
+    <path fill="#859863" d="M0 1092L250 883L301 881L22 1119Z M116 1114L377 897L427 912L171 1117Z M262 1117L469 930L529 944L312 1124Z"/>
+    <path fill="#afb788" d="M645 1179L709 966L1180 1074L1334 1140L1408 1179Z"/>
+    <path fill="#a59d8b" d="M556 253L539 187L700 115L859 110Q958 33 1058 0H1164L939 155L858 309Z"/>
+    <path fill="none" stroke="#685f50" stroke-width="18" d="M867 120Q962 40 1060 4"/>
+    <path fill="none" stroke="#d6c493" stroke-width="3" d="M532 188L696 114L856 108Q973 25 1062 -2"/>
+    <path fill="#7da359" d="M584 305L833 214L1054 0H1273L1314 294L1312 945L1278 1036L934 962L706 915L396 822L367 493Z"/>
+    <path fill="none" stroke="#ded4bb" stroke-width="6" d="M1061 287L1274 278L1270 402M586 774L554 792L415 808M1065 819L1059 907L1187 914"/>
+    <path fill="#b4ac99" d="M0 1023L133 866L187 838L281 847L403 828L473 863L627 918L774 933L994 972L1234 1027L1315 1057L1375 1179H1330L1292 1112L736 1004L678 1179H639L705 998L488 934L369 888L273 888L153 879Z"/>
+    <path d="M138 859Q240 891 360 851Q528 937 736 972L1288 1085L1358 1160M728 969L663 1179" fill="none" stroke="#737978" stroke-width="22"/>
+    <g stroke="#e9dcc6" stroke-width="3">
+      <path fill="#d0bfa2" d="M199 798L208 759L283 775L275 850L200 838Z"/>
+      <path fill="#f4eacf" d="M199 798L275 815L275 850L200 838Z"/>
+      <path fill="#d7c6aa" d="M28 1119L287 1137L281 1179H25Z M775 1041L1292 1139L1350 1179H759Z"/>
+      <path fill="#ae775f" d="M775 1041L847 1056L834 1179H759Z M918 1070L985 1082L977 1179H904Z"/>
+      <path fill="#79979a" d="M1147 1111L1300 1138L1350 1179H1131Z"/>
+    </g>
+  </g>
+  <g id="campus-roads">
+    <path fill="#d7d2bf" d="M878 199L916 136L1080 139L1116 134L1152 145L1303 120L1307 156L1192 172L1162 221L885 245Z"/>
+    <path fill="#cec7b1" d="M876 392L952 392L907 914L1019 929L1058 972L1272 990L1265 1030L794 946L798 909L860 916Z"/>
+    <path fill="#c6b9a2" d="M1064 861L1221 874L1277 952L1344 957L1344 1052L1291 1055L1241 1032L1125 998L1050 912Z"/>
+    <path fill="#9a9182" d="M1006 944L1138 971L1152 921L1241 933L1254 990L1284 1005L1281 1042L1002 972Z"/>
+    <path fill="#58636b" d="M1273 0H1460V1179H1356L1312 1082L1301 1039L1341 1041L1342 963L1321 958Q1307 842 1314 604Q1322 377 1295 205L1292 156L1305 150L1297 125L1286 130Z"/>
+    <g fill="none" stroke="#f7f4e2" stroke-width="2">
+      <path d="M1288 0L1310 111M1300 184Q1326 278 1326 451L1324 882M1308 0Q1352 224 1345 501L1342 940M1375 0Q1414 227 1412 412L1409 939M1394 0Q1438 235 1433 515L1432 939M1443 0Q1459 198 1456 423L1454 942"/>
+      <path d="M1307 205L1315 279L1342 279M1332 300L1365 296M1360 296Q1365 488 1362 923L1361 937L1397 939M1311 536L1369 551M1310 790L1369 805M1351 1179L1330 1119Q1344 1136 1373 1137L1382 1179M1416 1113L1460 1110"/>
+    </g>
+    <path d="M1345 0Q1396 246 1398 528L1396 934M1419 1111L1433 1179" stroke="#f4cd7b" stroke-width="2.5" stroke-dasharray="34 46" fill="none"/>
+    <path id="front-crossings" d="M1375 978L1460 982M1327 1062L1460 1068" fill="none" stroke="#faf7e9" stroke-width="27" stroke-dasharray="4.5 6.5"/>
+    <path fill="none" stroke="#fbf0d7" stroke-width="4" d="M1311 944L1307 815M1311 733L1309 492M1306 280L1295 205M1279 1013L1279 1045"/>
+  </g>
+  <g id="sports">
+    <!-- 操場的內圈、外緣步道分別描繪，保留空拍透視。 -->
+    <path fill="#618d52" d="M438 540L575 516L624 347L743 294L866 313L864 749L811 927L651 895L566 809L378 791Z"/>
+    <path fill="url(#turf)" stroke="#d6d3ac" stroke-width="5" d="M589 395L620 335Q656 315 708 305Q791 308 831 350L866 420L859 778Q828 862 757 890Q677 921 618 846L589 793L581 789Z"/>
+    <path fill="none" stroke="#dddbb8" stroke-width="5" d="M589 395L568 363M582 788L528 781M859 517L923 515M861 646L879 649"/>
+    <path id="running-track" fill="#93bd65" stroke="#f2ebc9" stroke-width="4" d="M642 444C643 397 678 360 722 360C769 360 805 399 805 447L800 756C799 803 767 841 721 841C674 841 634 805 635 755Z"/>
+    <g id="court" transform="translate(457 666) rotate(4)" stroke="#f1e9cc" stroke-width="1.8" fill="none">
+      <rect x="-57" y="-108" width="114" height="214" fill="#286875" stroke="#405b73" stroke-width="5"/>
+      <rect x="-50" y="-99" width="100" height="195" fill="#36868a"/>
+      <path d="M-50 0H50M-50 -68H-28A33 33 0 0 0 28 -68H50M-50 69H-29A34 34 0 0 1 29 69H50"/>
+      <path d="M-16 -99V-58H16V-99Z M-16 96V58H16V96Z" fill="#b9674e"/>
+      <circle r="11" fill="#b9674e"/><circle r="6"/>
+      <path d="M-12 -58A12 12 0 0 0 12 -58M-12 58A12 12 0 0 1 12 58M-9 96V91H9V96M-9 -99V-94H9V-99"/>
+    </g>
+    <path fill="#706960" stroke="#ebe1c7" stroke-width="3" d="M878 588L919 590L916 650L876 650Z"/>
+  </g>
+  <g id="roofs" stroke="#f5e5cb" stroke-width="2.5">
+    <!-- 球場旁的校舍、連廊與分段屋頂。 -->
+    <g id="court-buildings">
+      <path fill="#e2d5bb" d="M539 226L629 221L686 213L686 173L739 173L737 207L818 205L809 321L777 301L673 300L666 287L565 279Z"/>
+      <path fill="#417c93" d="M564 222L628 220L628 282L565 276Z M628 245L672 244L672 291L629 290Z"/>
+      <path fill="#377bca" d="M630 175L688 173L686 263L628 265Z"/>
+      <path d="M630 185L687 184M629 254L673 254" stroke="#46b5bd" stroke-width="16"/>
+      <path d="M630 208L686 207" stroke="#6eac52" stroke-width="22"/>
+      <path fill="#d06a4d" d="M688 148L757 148L751 267L685 266Z M809 198L901 199L898 294L806 293Z"/>
+      <path fill="#6e7a7a" d="M746 192L782 192L782 295L742 293Z M782 189L812 189L809 289L779 289Z"/>
+      <path fill="url(#pv-court)" d="M699 150L749 150L745 191H739L737 260L696 259Z
+        M785 195L810 195L808 239L784 239Z M784 243L808 243L806 287L782 287Z
+        M815 201L855 201L854 245L813 244Z M859 201L895 201L894 245L858 245Z
+        M813 247L853 247L852 289L811 288Z M857 247L893 247L892 289L856 289Z"/>
+      <path fill="#f4ead5" d="M750 197H777V210H750Z M754 222H771V229H754Z M754 245H770V252H754Z"/>
+      <path fill="#829291" d="M899 215L961 215L961 262L900 262Z M943 264L1039 261L1038 332L949 328Z"/>
+      <path fill="#576d71" d="M962 205L1152 204L1151 248L1072 249L1069 336L1036 334L1039 248L961 248Z"/>
+      <path fill="none" stroke="#bcd1bf" stroke-width="7" d="M1046 264L1044 330L1063 330L1070 253"/>
+      <path fill="#cd7051" d="M1154 167L1175 165L1176 139L1245 139L1245 162L1239 224L1153 229Z"/>
+      <path fill="#aaa995" d="M1176 167L1243 165L1241 224L1171 227Z"/>
+    </g>
+    <g id="long-building">
+      <path fill="#bd654d" d="M939 327L1036 332L1006 948L903 934Z"/>
+      <path fill="url(#pv)" d="M944 332L981 334L978 389L940 387Z M987 334L1031 336L1029 389L984 387Z
+        M934 404L976 407L965 624L921 619Z M987 408L1029 410L1019 629L976 625Z
+        M921 624L964 628L950 924L907 917Z M976 630L1019 633L1005 931L962 928Z"/>
+      <path fill="none" stroke="#f2b087" stroke-width="3" d="M983 332L955 936"/>
+    </g>
+    <g id="courtyard">
+      <path fill="#b1c4bf" d="M1026 555L1255 568L1266 659L1231 908L1063 888L1078 808L1157 750L1156 600L1024 593Z"/>
+      <path fill="#7b9590" d="M1070 808L1157 820L1153 888L1064 878Z"/>
+      <path fill="#518dc5" d="M1015 748L1182 747L1179 831L1012 808Z"/>
+      <path fill="#4eb77d" stroke="none" d="M1015 748L1182 747L1181 779L1015 758Z"/>
+      <path fill="#da6296" stroke="none" d="M1015 758L1181 779L1180 806L1014 783Z"/>
+      <path fill="#526271" d="M1186 637L1272 643L1262 838L1177 831Z"/>
+      <path fill="url(#pv)" d="M1190 643L1229 645L1221 832L1181 829Z M1232 646L1269 648L1260 836L1224 833Z"/>
+    </g>
+    <g id="angled-building">
+      <path fill="#db9762" d="M1060 488L1139 344L1170 323L1191 306L1297 382L1292 426L1260 457L1243 458L1292 500L1286 549L1251 575L1105 559L1104 516Z"/>
+      <path fill="#646a65" d="M1129 416L1151 355L1191 306L1297 382L1292 426L1260 457L1187 430L1182 431L1292 500L1286 549L1251 575L1125 535L1144 477L1183 431Z"/>
+      <path fill="url(#pv-wing)" d="M1185 319L1253 355L1250 361L1290 383L1273 416L1164 359Z
+        M1154 361L1273 419L1251 453L1135 402Z
+        M1183 444L1276 490L1272 497L1290 506L1272 542L1161 483Z
+        M1155 486L1271 544L1250 575L1198 549L1173 527L1157 547L1131 533Z"/>
+      <circle cx="1117" cy="446" r="13" fill="#53afa6"/>
+      <path d="M1104 443L1130 449M1120 433L1114 459" stroke="#ffde87" stroke-width="3"/>
+      <path fill="#b0a08b" d="M1162 536L1190 538L1189 563L1160 562Z"/>
+    </g>
+  </g>
+  <!-- 只描出照片可見的樹叢範圍。獨立的 trees 圖層才代表校樹清冊。 -->
+  <g id="canopy" fill="url(#crown)">
+    <path d="M882 116Q889 83 919 80Q932 50 959 85Q978 117 953 145Q921 175 892 138Z
+      M1056 0L1111 0Q1100 49 1116 92Q1152 99 1130 146Q1108 160 1080 147Q1044 185 1041 140Q1035 107 1052 85Q1039 47 1056 0Z
+      M1225 0H1283Q1292 52 1248 51Q1210 42 1225 0Z
+      M1240 146Q1249 70 1289 96Q1304 70 1318 116Q1355 124 1342 163Q1346 204 1306 202Q1279 233 1245 206Z"/>
+    <path d="M369 484Q403 411 467 434Q471 389 521 409Q534 390 552 425Q591 421 570 474Q597 515 558 530Q562 565 515 563Q483 553 461 565Q404 544 369 579Z
+      M472 287Q478 248 525 260Q535 275 559 274Q580 306 549 340Q517 379 482 333Z
+      M288 793Q276 766 315 751Q297 714 352 705Q382 666 399 713Q398 744 381 778Q400 849 324 853Q292 867 288 793Z"/>
+    <path d="M488 617Q479 579 512 568Q553 566 551 611Q572 643 544 664Q552 691 531 715Q558 764 535 788Q510 838 481 787Q487 744 480 721Q494 702 484 674Q471 641 488 617Z
+      M454 865Q470 818 505 847Q524 818 545 859Q560 902 511 923Q462 925 454 865Z
+      M577 887Q589 838 635 847Q706 833 682 910Q676 958 621 951Q568 960 577 887Z"/>
+    <path d="M797 374Q795 341 819 335Q828 292 874 313Q902 289 928 314Q970 307 972 355Q991 392 953 410Q927 401 927 432Q909 461 865 447Q824 452 817 416Q785 401 797 374Z
+      M835 705Q823 655 875 644Q908 646 901 710Q946 729 917 765Q952 813 905 848Q922 877 886 890Q895 939 842 928Q825 904 846 872Q809 835 810 787Q781 757 803 718Z"/>
+    <path d="M1017 629Q1018 570 1074 592Q1110 583 1112 633Q1139 644 1124 677Q1169 677 1166 726Q1182 756 1140 779Q1112 802 1079 784Q1032 803 1026 754Q998 728 1037 692Q1005 672 1017 629Z
+      M1047 924Q1053 882 1093 897Q1148 882 1148 941Q1154 992 1102 982Q1049 982 1047 924Z
+      M1237 951Q1222 904 1263 897Q1296 862 1334 899Q1376 917 1365 961Q1395 1018 1328 1020Q1261 1031 1237 951Z
+      M1262 665Q1260 628 1314 639Q1364 661 1343 698Q1308 714 1324 760Q1359 844 1306 838Q1273 834 1274 790Q1257 739 1272 717Z"/>
+  </g>
 </g>
 </g>
 <g id="gps-grid" pointer-events="none"></g><g id="labels"></g><g id="trees"></g></svg></div><script type="module" src="./aerial-zoom.js?v=5"></script>
@@ -76,30 +186,37 @@ body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{di
 <nav><label>科別 <select id="find-family" aria-label="科別"><option value="">全部科別</option></select></label><label>樹種 <select id="find-species" aria-label="樹種"><option value="">全部樹種</option></select></label><input id="find-tree" type="search" placeholder="搜尋樹號、樹名或科別" aria-label="搜尋校樹"><button id="select-trees">全選符合的校樹</button><button id="clear-trees">取消選取符合的校樹</button><button id="reset-filter">清除篩選</button></nav>
 <p>批次操作只影響篩選結果，其他校樹保留原有選取狀態。點選下方樹木可切換圖上樹名，深色為已選。只列印已選且位於圖內的校樹。</p><p id="tree-results" role="status" aria-live="polite"></p><div id="tree-list"></div></section><p>黃圈可優先拖曳，橘圈已固定。按 Esc 取消拖動。拖曳自動保留本機草稿，與同站 GPS 校準頁共用。按「儲存互動圖」保存基準樹、構圖和圖層設定。</p><p>樹冠符號越大，碳儲量越高（kg CO₂e），顏色依科別分組。單點查看編號和樹名，點另一棵時會隱藏上一棵的暫時標籤。雙點保留樹名，再雙點取消保留。只有保留的樹木會納入列印和學生連結，重疊時請從選單選樹。</p><p id="note"></p>
 <script type="module">
-import {atlasFrame} from './atlas-frame.js?v=wall-strip-20261214';
+import {atlasFrame,projectAtlasPoint} from './atlas-frame.js?v=photo-frame-1';
 const locations=[
- [721,615,'操場'],[454,662,'綜合球場'],[746,220,'2F 視聽大樓','1F 幼兒園'],
- [982,223,'2F 圖書館'],[1190,191,'鼓隊練習室'],[956,798,'東邊校舍'],[970,611,'辦公室'],
- [1183,443,'西邊校舍'],[1220,737,'保健室'],[1290,977,'前門'],[1278,105,'後門'],[1401,579,'台 3 線']
+ [720,600,'操場'],[457,666,'綜合球場'],[746,220,'2F 視聽大樓','1F 幼兒園'],
+ [1001,226,'2F 圖書館'],[1199,187,'鼓隊練習室'],[961,798,'東邊校舍'],[973,611,'辦公室'],
+ [1183,443,'西邊校舍'],[1224,737,'保健室'],[1306,1003,'前門'],[1299,139,'後門'],[1398,579,'台 3 線']
 ];
 function layout(){
  const mode=el('frame').selectedIndex,svg=document.querySelector('svg');
- const {width:w,height:h,scale:k}=atlasFrame(mode);
+ const {width:w,height:h,matrix}=atlasFrame(mode);
  svg.setAttribute('viewBox','0 0 '+w+' '+h);
- el('scene').setAttribute('transform',mode===2?'':'matrix(0 '+k+' -1 0 '+w+' '+(-155*k)+')');
+ el('scene').setAttribute('transform','matrix('+matrix.join(' ')+')');
+ const textWidth=s=>Array.from(s).reduce((width,c)=>width+(c===' '?7:c.charCodeAt(0)<128?16:25),0);
  el('labels').innerHTML=locations.map(([a,b,label,second])=>{
- const x=mode===2?a:w-b,y=mode===2?b:(a-155)*k;
- const wide=Math.max(label.length,second?.length||0)*25+28;
+ const {x,y}=projectAtlasPoint(a,b,mode);
+ const wide=Math.max(textWidth(label),textWidth(second||''))+28;
  return '<g transform="translate('+x+' '+y+')"><rect x="'+(-wide/2)+'" y="'+(second?-33:-20)+'" width="'+wide+'" height="'+(second?66:40)+'" rx="17" fill="#fffae9" stroke="#77684d" stroke-width="1.5"/><text style="stroke:none;font-size:24px" y="'+(second?-5:8)+'">'+label+'</text>'+(second?'<text style="stroke:none;font-size:24px" y="23">'+second+'</text>':'')+'</g>';
  }).join('')+(mode===0?'<g transform="translate(12 14) scale(.82)"><rect width="272" height="88" rx="40" fill="#fffdf3" opacity=".95"/><text x="136" y="39" style="font-size:34px">大南國小</text><text x="136" y="70" style="font-size:22px;letter-spacing:4px">校園俯覽圖</text></g><g transform="translate(956 64)"><circle r="45" fill="#fffdf3"/><path d="M-28 22L-5 -12L-1 1L24 -18L30 -10L5 8L16 15Z" fill="#185744"/><text x="0" y="-18" style="font-size:18px">北</text></g>':'');
- el('note').textContent=['橫式取景恢復原圖圍牆邊，縱向壓縮以容納校區。北向依舊圖朝前門示意，不供量測。','順時針轉 90°，保留空拍比例與原圖完整橫向範圍（含圍牆邊）。','保留原始方向及比例。'][mode]+' 建物名稱待核對，樹冠大小非實測，位置待現場核對。';
+ el('note').textContent=['橫式全寬會壓縮高度以容納校區。北向依舊圖朝前門示意，不供量測。','順時針轉 90°，保留空拍比例與圍牆邊。','保留原始方向及比例。'][mode]+' 重繪輪廓依空拍圖描繪，樹蔭遮蔽處為推估。建物名稱與校樹位置待現場核對。';
 }
 
 const el=id=>document.getElementById(id);
 el('frame').onchange=layout;layout();
-function update(){const n=+el('alpha').value;el('drawing').setAttribute('opacity',n/100);el('pct').value=n+'%';el('labels').style.display=n&&el('names').checked?'':'none';document.querySelectorAll('button[data-a]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===n))}
+function update(){
+ const n=+el('alpha').value;
+ el('drawing').setAttribute('opacity',n/100);
+ el('pct').value=n+'%';
+ el('labels').style.display=el('names').checked?'':'none';
+ document.querySelectorAll('button[data-a]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===n));
+}
 document.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>{el('alpha').value=b.dataset.a;update()});el('alpha').oninput=el('names').onchange=update;update();
-</script></main><section id="paper" hidden><nav><button id="back-map">回到地圖</button><button id="print-now">列印地圖</button></nav><h2>大南國小｜校樹分布圖</h2><p id="paper-info"></p><div id="paper-map"></div><div id="paper-legend" class="families"></div><div id="paper-index"></div></section><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.152 ｜ 最後修改：2026/12/15 13:33（臺灣時間）</footer><!-- project-version:end -->
+</script></main><section id="paper" hidden><nav><button id="back-map">回到地圖</button><button id="print-now">列印地圖</button></nav><h2>大南國小｜校樹分布圖</h2><p id="paper-info"></p><div id="paper-map"></div><div id="paper-legend" class="families"></div><div id="paper-index"></div></section><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.153 ｜ 最後修改：2026/12/15 19:17（臺灣時間）</footer><!-- project-version:end -->
 </body></html>
 
 

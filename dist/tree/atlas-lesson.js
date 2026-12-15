@@ -1,4 +1,4 @@
-import {projectAtlasPoint} from './atlas-frame.js?v=wall-strip-20261214';
+import {projectAtlasPoint} from './atlas-frame.js?v=photo-frame-1';
 const get=id=>document.getElementById(id);
 export function showLesson({plants},drawLabels,svg){
  const {points,frame,alpha,names}=JSON.parse(atob(location.hash.slice(6)));
