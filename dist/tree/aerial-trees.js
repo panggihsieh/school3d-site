@@ -1,3 +1,4 @@
+import {mountTreeLockMenu} from './tree-lock-menu.js?v=1';
 import {setupGrid} from './aerial-grid.js?v=photo-frame-1';
 import {findTrees,voiceSearch,searchInventory} from './atlas-search.js?v=2';
 import {atlasFrame,projectAtlasPoint} from './atlas-frame.js?v=photo-frame-1';
@@ -168,9 +169,10 @@ async function init(){
    toggleName(t.id);
    get('showTrees').checked=true;picker.value='';render();
   };
-  const entry=document.createElement('div');entry.className='tree-entry';const lock=document.createElement('button');lock.type='button';lock.onclick=()=>toggleTreeLock(t.id);lockButtons.set(t.id,lock);entry.append(button,lock);
+  const entry=document.createElement('div');entry.className='tree-entry';entry.dataset.treeId=t.id;const lock=document.createElement('button');lock.type='button';lock.onclick=()=>toggleTreeLock(t.id);lockButtons.set(t.id,lock);entry.append(button,lock);
   button.dataset.species=t.species;button.dataset.family=family(t);sections.get(family(t)).grid.append(entry);items.set(t.id,button);
  }
+ const lockMenu=mountTreeLockMenu({map,list,fallbackFocus:picker,getState:id=>{const t=valid.find(t=>t.id===id);return t?{name:t.label+' '+t.species,locked:treeLocks.has(id),disabled:locked}:null},onChange:id=>toggleTreeLock(id)});
  for(const [name,hex] of Object.entries(palette)){
   if(!valid.some(t=>group(t)===name))continue;
   const item=document.createElement('span');item.style.setProperty('--species',hex);
@@ -276,6 +278,7 @@ async function init(){
  const drawGrid=setupGrid(map,photo,svg);
  get('gps-toggle').onchange=get('gps-step').onchange=render;
  function render(){
+  lockMenu.close();
   fit=fitTrees(controls);
   rows=valid.map(t=>({...t,xy:photo(t)}));
   for(const b of buttons)b.setAttribute('aria-pressed',picker.value===b.dataset.id);

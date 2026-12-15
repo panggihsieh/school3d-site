@@ -24,3 +24,5 @@
 #map-pane{height:calc(100dvh - 102px)}
 
 .tree-entry{display:flex;gap:4px;min-width:0}.tree-entry>button:first-child{flex:1;min-width:0}.tree-entry>button:last-child{flex:none;min-width:76px;font-size:13px!important}.tree-entry[hidden]{display:none}#tree-list .tree-entry>button:last-child:before{content:none}#tree-list .tree-entry>button:last-child[aria-pressed=true]:after{content:none}
+
+.tree-lock-menu{position:fixed;z-index:10000;width:240px;max-width:calc(100vw - 16px);padding:8px;border:1px solid #9bb3a6;border-radius:10px;background:#fffef7;box-shadow:0 6px 24px #1234;box-sizing:border-box}.tree-lock-menu[hidden]{display:none}.tree-lock-menu .tree-lock-menu-title{margin:4px 6px 8px;font-size:14px;font-weight:bold;overflow-wrap:anywhere}.tree-lock-menu button{display:block;width:100%;text-align:left;margin:3px 0;min-height:42px;font-size:15px}.tree-lock-menu button:focus-visible{outline:3px solid #b47b21;outline-offset:1px}.tree-lock-menu small{display:block;margin:8px 6px 3px;font-size:12px;line-height:1.5}@media print{.tree-lock-menu{display:none!important}}

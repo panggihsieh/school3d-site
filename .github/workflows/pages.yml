@@ -37,6 +37,7 @@ jobs:
           node --check dist/tree/app.js
           node --check dist/tree/carbon.js
           node --check dist/tree/aerial-trees.js
+          node --check dist/tree/tree-lock-menu.js
           node --check dist/tree/atlas-admin.js
           node --check dist/tree/atlas-view.js
           node --test tests/atlas-view.test.mjs
