@@ -101,7 +101,7 @@ function drawPlants(){
  const ready=!!view||stage.classList.contains('layer-unavailable');
  const selected=document.querySelector('#point-list .active')?.dataset.id;
  placePlant.disabled=!ready||!selected;
- if(carbon)plantNote.textContent=view?'點選彩色樹點查看單株資料。校樹位置待現場核對，手動標示只儲存在此裝置。':'正在載入校樹空拍圖…';
+ if(carbon)plantNote.textContent=view?'顏色代表科別，圓點越大表示估算碳儲量越高，虛線圈表示缺值。位置待核對，手動標示僅存本機。':'正在載入校樹空拍圖…';
  if(birds)plantNote.textContent='觀察點為建議位置，未經現場確認。手動標示只儲存在此裝置。';
  if(currentTopic==='ecology')plantNote.textContent='只顯示已標示的景點。教師登入後可點圖放置或拖曳標記。';
  if(!view&&ready)plantNote.textContent='暫用原區域圖，空拍校樹位置暫不顯示。';
@@ -119,12 +119,28 @@ function drawPlants(){
   if(carbon){
    pin.classList.add('tree-point');
    pin.style.setProperty('--tree-color',tree?.displayColor||'#23543b');
+   const stock=tree?.sourceStockCO2e;
+   const known=Number.isFinite(stock)&&stock>=0;
+   // Match the square-root scale of the atlas, with a readable minimum.
+   const ratio=known?Math.min(1,Math.sqrt(stock/12565)):0;
+   pin.style.setProperty('--size',known
+    ? 'clamp('+(6+11*ratio)+'px,'+(1.2+3.6*ratio)+'cqw,'+(10+24*ratio)+'px)'
+    : 'clamp(8px,1.6cqw,12px)');
+   pin.dataset.stock=known?stock:-1;
+   pin.classList.toggle('stock-missing',!known);
+   pin.title+=known?' · 估算儲碳 '+stock.toLocaleString('zh-TW')+' kg CO₂e':' · 儲碳待補';
    pin.dataset.label=pin.textContent;
    pin.classList.toggle('near-left',p.x<14);
    pin.classList.toggle('near-right',p.x>86);
   }
   pin.setAttribute('aria-label',pin.title);pin.setAttribute('aria-pressed',String(id===selected));pin.onclick=()=>row.click();plantLayer.append(pin);
  });
+ // Stack smaller crowns above larger ones without changing the sidebar order.
+ if(carbon){
+  const pins=[...plantLayer.querySelectorAll('.tree-point')];
+  pins.sort((a,b)=>b.dataset.stock-a.dataset.stock);
+  plantLayer.append(...pins);
+ }
  document.dispatchEvent(new CustomEvent('campus-photo-points',{detail:view}));
 }
 new MutationObserver(drawPlants).observe(document.querySelector('#point-list'),{childList:true,subtree:true});
