@@ -157,3 +157,11 @@ main:has(> .map-panel.photo-mode) > .sidebar{
 .photo-plants .tree-point:has([data-map-object^="label:"]:focus-visible) .tree-object-label{display:block}
 .photo-plants .tree-point.near-left .tree-object-label{transform:translateX(-10%)}
 .photo-plants .tree-point.near-right .tree-object-label{transform:translateX(-90%)}
+.map-panel.photo-mode #photo-map.with-family-legend:not([hidden]){display:grid;grid-template-columns:145px minmax(0,1fr);align-items:start;gap:16px}
+.with-family-legend .photo-plant-note{grid-column:1/-1}
+.tree-family-legend{box-sizing:border-box;border:1px solid #91aa92;border-radius:12px;background:#fffdf7ed;padding:16px 12px;color:#24483c;font:14px/1.5 system-ui,sans-serif}
+.tree-family-legend strong{display:block;margin-bottom:12px}
+.tree-family-legend>div{display:flex;align-items:center;gap:8px;margin:10px 0}
+.tree-family-legend i{width:14px;height:14px;flex:none;border-radius:50%;border:1px solid #fff;box-shadow:0 0 0 1px #24483c33}
+.tree-family-legend[hidden]{display:none}
+@media(max-width:720px){.map-panel.photo-mode #photo-map.with-family-legend:not([hidden]){grid-template-columns:minmax(0,1fr)}.tree-family-legend{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px}.tree-family-legend strong{width:100%;margin:0}.tree-family-legend>div{margin:0}}

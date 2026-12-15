@@ -1,5 +1,5 @@
 import {createPinnedTreeLabels} from './tree-labels.js';
-import {mountObjectEditor} from './map-object-editor.js?v=photos-labels-1';
+import {mountObjectEditor} from './map-object-editor.js?v=family-legend-1';
 import {mountLayerView} from './tree/layer-view.js?v=field-aerial-1';
 import {campusMapImage,addCampusBrand,loadRegions,applyCampusBase} from './campus-map.js?v=fast-map-1';
 import {mapPoint,regionPoint,treePoint} from './aerial-coordinates.js';
@@ -30,6 +30,12 @@ const photo=document.createElement('div');photo.id='photo-map';photo.hidden=true
 const image=document.createElement('img');image.loading='lazy';image.alt='大南國小校方校對版校園俯視示意圖，北朝左下；非測繪圖。';
 const stage=document.createElement('div');stage.className='photo-stage';stage.append(image);addCampusBrand(stage,{applyBase:false});
 photo.append(stage);panel.append(photo);
+const familyLegend=document.createElement('aside');familyLegend.className='tree-family-legend';familyLegend.setAttribute('aria-label','校樹科別顏色圖例');familyLegend.hidden=true;photo.prepend(familyLegend);
+function drawFamilyLegend(){
+ familyLegend.replaceChildren();const heading=document.createElement('strong');heading.textContent='科別圖例';familyLegend.append(heading);
+ const groups=new Map();for(const tree of trees.values()){const name=tree.displayCategory||'其他科',color=tree.displayColor||'#23543b';if(!groups.has(name))groups.set(name,{color,count:0});groups.get(name).count++;}
+ for(const [name,{color,count}] of groups){const row=document.createElement('div'),dot=document.createElement('i'),label=document.createElement('span');dot.style.backgroundColor=color;dot.setAttribute('aria-hidden','true');label.textContent=name+'（'+count+'）';row.append(dot,label);familyLegend.append(row);}
+}
 const stationLayer=document.createElement('div');stationLayer.className='campus-station-layer';stage.append(stationLayer);
 for(const s of stations){const pin=document.createElement('a');pin.className='campus-station-pin';pin.dataset.station=s.id;pin.dataset.mapObject='station:'+s.id;pin.dataset.objectName=s.id+' '+s.name;pin.textContent=s.id;pin.title=`${s.id} ${s.name}（新版圖片概略位置，待現場核對）`;pin.setAttribute('aria-label',pin.title);pin.style.left=`${s.x}%`;pin.style.top=`${s.y}%`;pin.href=`./capture.html?station=${s.id}`;stationLayer.append(pin);}
 let showStations=true;
@@ -75,6 +81,7 @@ function layoutMap(frame){
  if(stage.classList.contains('layer-unavailable')&&!image.getAttribute('src')){image.src=campusMapImage;void applyCampusBase(image); }
  view=frame?.view??null;
  trees=new Map(frame?.trees.map(t=>[t.id,t]));
+ drawFamilyLegend();
  regionToggle.hidden=!view||currentTopic==='campus';
  objectEditor.frame(frame);fitPhoto();drawRegions();drawBuildings();drawPlants();
 }
@@ -165,6 +172,7 @@ places.forEach((p,i)=>{
 function show(){
  const visible=['campus','carbon','birds','ecology'].includes(currentTopic);spaceCaptureLink.hidden=currentTopic!=='campus';
  stage.dataset.topic=currentTopic;
+ photo.classList.toggle('with-family-legend',currentTopic==='carbon');familyLegend.hidden=currentTopic!=='carbon';
  photo.hidden=!visible;guide.hidden=!(visible&&currentTopic==='campus');panel.classList.toggle('photo-mode',visible);sidebar.classList.toggle('photo-mode',visible&&currentTopic==='campus');sidebar.classList.toggle('photo-carbon',visible&&currentTopic==='carbon');
  const overlay=['birds','ecology'].includes(currentTopic);
  panel.classList.toggle('topic-photo-overlay',visible&&overlay);
