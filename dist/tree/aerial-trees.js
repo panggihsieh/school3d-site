@@ -2,7 +2,7 @@ import {setupGrid} from './aerial-grid.js?v=photo-frame-1';
 import {findTrees,voiceSearch,searchInventory} from './atlas-search.js?v=2';
 import {atlasFrame,projectAtlasPoint} from './atlas-frame.js?v=photo-frame-1';
 import {color,group,family,palette,slots} from './atlas-labels.js?v=4';
-import {validateView} from './atlas-view.js?v=4';
+import {validateView,validateTreeLocks} from './atlas-view.js?v=tree-locks-1';
 import {loadPlants} from './tree-source.js';
 import {fitTrees} from './calibration.js';
 const get=id=>document.getElementById(id);
@@ -26,6 +26,9 @@ async function init(){
   const p=plants.find(t=>t.id===a.id);
   return p&&Number.isFinite(a.x)&&Number.isFinite(a.y)?[{...p,x:a.x,y:a.y}]:[];
  });}catch{}
+ const lockKey='danan-aerial-20261214-tree-locks-v1';
+ let treeLocks=new Map(),lockDraft=false;
+ try{const raw=localStorage.getItem(lockKey);lockDraft=raw!==null;treeLocks=new Map(validateTreeLocks(JSON.parse(raw||'[]'),plants).map(p=>[p.id,p]));}catch{}
  const map=layer.ownerSVGElement,scene=get('scene'),undo=[],key='danan-aerial-20261214-anchors-v1';
  const focus=['T058','T001','T002','T030','T056'];
  let drag=null,fit,rows,notice='';
@@ -38,14 +41,14 @@ async function init(){
   get('quick').append(b);buttons.push(b);
  }
  function store(){
-  try{localStorage.setItem(key,JSON.stringify(controls.map(({id,x,y})=>({id,x,y}))));}
+  try{localStorage.setItem(key,JSON.stringify(controls.map(({id,x,y})=>({id,x,y}))));localStorage.setItem(lockKey,JSON.stringify([...treeLocks.values()]));lockDraft=true;}
   catch{notice='暫時無法保存，僅本頁有效';}
  }
  function commit(next){
   undo.push(controls);controls=next;notice='';store();render();
  }
  get('undo').onclick=()=>{if(undo.length){controls=undo.pop();notice='';store();render();}};
- get('release').onclick=()=>commit(controls.filter(p=>p.id!==picker.value));
+ get('release').onclick=()=>{if(!locked&&!treeLocks.has(picker.value))commit(controls.filter(p=>p.id!==picker.value));};
  function point(e){
   const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(scene.getScreenCTM().inverse());
   return {x:p.x*600/1460,y:12+p.y*485/1179};
@@ -69,7 +72,7 @@ async function init(){
   if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
   const p=point(e),x=p.x+drag.dx,y=p.y+drag.dy;
   drag.moved=true;
-  if(locked||drag.duplicate){drag.invalid=true;return;}
+  if(locked||treeLocks.has(drag.t.id)||drag.duplicate){drag.invalid=true;return;}
   drag.invalid=x<0||x>600||y<12||y>497||drag.others.some(a=>Math.hypot(x-a.x,y-a.y)<3);
   if(drag.invalid){get('status').textContent='請移回圖內並避開其他基準樹';return;}
   controls=[...drag.others,{...drag.t,x,y}];render();
@@ -98,6 +101,7 @@ async function init(){
  }
 
  function photo(t){
+  const pinned=treeLocks.get(t.id);if(pinned)return [pinned.x*1460/600,(pinned.y-12)*1179/485];
   const manual=controls.find(a=>a.id===t.id);
   if(manual||fit){
    const [x,y]=manual?[manual.x,manual.y]:fit.project(t);
@@ -132,6 +136,16 @@ async function init(){
  get('map-clear').addEventListener('click',()=>choices.replaceChildren());
  const selected=new Set();
  let locked=false;
+ const lockButtons=new Map();
+ function toggleTreeLock(id){
+  if(locked)return;end(true);
+  if(treeLocks.has(id))treeLocks.delete(id);
+  else {const t=valid.find(t=>t.id===id);if(!t)return;const [a,b]=photo(t),x=a*600/1460,y=12+b*485/1179;
+   if(x<0||x>600||y<12||y>497){notice='此樹位置在圖外，請先拖曳到圖片內再鎖定。';render();return;}
+   treeLocks.set(id,{id,x,y});}
+  notice='已更新逐株鎖定草稿；請按「儲存互動圖」保存至存檔。';store();render();
+ }
+ get('lock-tree').onclick=()=>toggleTreeLock(picker.value);
  const items=new Map(),list=get('tree-list'),search=get('find-tree'),familyFilter=get('find-family'),sections=new Map();
  const sorted=[...valid].sort((a,b)=>a.label.localeCompare(b.label,'en',{numeric:true}));
  const families=[...new Set(sorted.map(family))].sort((a,b)=>a.localeCompare(b,'zh-TW'));
@@ -147,7 +161,8 @@ async function init(){
    toggleName(t.id);
    get('showTrees').checked=true;picker.value='';render();
   };
-  button.dataset.species=t.species;button.dataset.family=family(t);sections.get(family(t)).grid.append(button);items.set(t.id,button);
+  const entry=document.createElement('div');entry.className='tree-entry';const lock=document.createElement('button');lock.type='button';lock.onclick=()=>toggleTreeLock(t.id);lockButtons.set(t.id,lock);entry.append(button,lock);
+  button.dataset.species=t.species;button.dataset.family=family(t);sections.get(family(t)).grid.append(entry);items.set(t.id,button);
  }
  for(const [name,hex] of Object.entries(palette)){
   if(!valid.some(t=>group(t)===name))continue;
@@ -163,7 +178,7 @@ async function init(){
  }
  function filterList(){
   const query=search.value.trim().toLowerCase();let count=0;
-  for(const b of items.values()){b.hidden=!!(speciesFilter.value&&b.dataset.species!==speciesFilter.value)||!!(familyFilter.value&&b.dataset.family!==familyFilter.value)||!b.textContent.toLowerCase().includes(query);if(!b.hidden)count++;}
+  for(const b of items.values()){b.hidden=!!(speciesFilter.value&&b.dataset.species!==speciesFilter.value)||!!(familyFilter.value&&b.dataset.family!==familyFilter.value)||!b.textContent.toLowerCase().includes(query);b.parentElement.hidden=b.hidden;if(!b.hidden)count++;}
   for(const [name,{section,heading,grid,total}] of sections){const n=[...grid.children].filter(b=>!b.hidden).length;section.hidden=!n;heading.textContent=name+' · '+(n===total?total:n+' / '+total)+' 株';}
   const chosen=[...items].filter(([id,b])=>!b.hidden&&selected.has(id)).length;
   get('tree-results').textContent=count?'符合 '+count+' 株，已選 '+chosen+' 株':'沒有符合的校樹，請調整篩選。';
@@ -186,7 +201,10 @@ async function init(){
   if(drag)return;
   get('lock-map').textContent=locked?'🔒 已鎖定 · 解鎖':'🔓 可拖曳 · 鎖定';
   get('lock-map').setAttribute('aria-pressed',locked);
-  get('release').disabled||=locked;
+  get('release').disabled||=locked||treeLocks.has(picker.value);
+  const lockTree=get('lock-tree');lockTree.disabled=locked||!picker.value;lockTree.textContent=treeLocks.has(picker.value)?'🔒 解鎖此樹':'🔓 鎖定此樹';lockTree.setAttribute('aria-pressed',String(treeLocks.has(picker.value)));
+  get('tree-lock-count').textContent='逐株已鎖定 '+treeLocks.size+' / '+valid.length+' 株';
+  for(const t of valid){const on=treeLocks.has(t.id),b=lockButtons.get(t.id);b.textContent=on?'🔒 解鎖':'🔓 鎖定';b.disabled=locked;b.setAttribute('aria-label',t.label+(on?'解鎖位置':'鎖定位置'));b.setAttribute('aria-pressed',String(on));b.title=on?'保留此樹圖片位置；點選解鎖':'鎖定目前圖片位置';}
   get('undo').disabled||=locked;
   if(locked)get('status').textContent='位置已鎖定，可選樹、縮放與列印';
   for(const [id,b] of items)b.setAttribute('aria-pressed',selected.has(id));
@@ -268,7 +286,7 @@ async function init(){
   if(hits.size)result.textContent=[...new Set(valid.filter(t=>hits.has(t.id)).map(t=>t.species))].slice(0,3).join('、')+' · 找到 '+hits.size+' 株，圖內 '+matches.length+' 株'+(matches.length<hits.size?'，部分在圖外，請切換原始方向。':'');
   const chosen=rows.find(t=>t.id===picker.value);
   const active=visible.find(t=>t.id===picker.value);
-  summary.textContent=chosen?chosen.label+' '+chosen.species+' · '+amount(chosen)+' · '+chosen.latitude+', '+chosen.longitude+(!active?'（圖外，請切換原始方向）':''):
+  summary.textContent=chosen?chosen.label+' '+chosen.species+' · '+amount(chosen)+' · '+chosen.latitude+', '+chosen.longitude+(treeLocks.has(chosen.id)?' · 🔒 此樹位置已鎖定':'')+(!active?'（圖外，請切換原始方向）':''):
    (fit?'依 '+controls.length+' 棵基準樹校準':'GPS 粗估 · 尚未校準')+' ｜ 圖內 '+visible.length+' / '+rows.length+' 棵';
   if(!get('showTrees').checked){summary.textContent='校樹圖層已隱藏';return;}
 
@@ -278,12 +296,13 @@ async function init(){
   for(const t of [...ordered].sort((a,b)=>priority(a)-priority(b))){
    const v=t.sourceStockCO2e,missing=!Number.isFinite(v);
    const r=missing?8:6+18*Math.sqrt(v/12565);
-   const g=svg('g',{transform:'translate('+t.x+' '+t.y+')',opacity:hits.size?(hits.has(t.id)?1:.22):active&&active.id!==t.id ? .42 : 1,'data-drag':t.id,style:'cursor:grab;touch-action:none'},layer);
+   const g=svg('g',{transform:'translate('+t.x+' '+t.y+')',opacity:hits.size?(hits.has(t.id)?1:.22):active&&active.id!==t.id ? .42 : 1,'data-drag':t.id,style:'cursor:'+(treeLocks.has(t.id)?'default':'grab')+';touch-action:none'},layer);
    g.setAttribute('aria-label',t.label+' '+t.species+' · '+family(t)+' · '+amount(t));
    svg('circle',{r:r+1,cy:2,fill:'#12372e',opacity:.7},g);
    svg('circle',{r,fill:color(t),stroke:'#fffddd','stroke-width':1.8},g);
    svg('circle',{cx:-r*.24,cy:-r*.28,r:r*.52,fill:'white',opacity:.22},g);
    svg('circle',{r:1.8,fill:'#143b27'},g);
+   if(treeLocks.has(t.id))svg('text',{x:r+6,y:-r,style:'font-size:16px;stroke:none','pointer-events':'none'},g,'🔒');
    if(priority(t))svg('circle',{r:r+3,fill:'transparent',stroke:controls.some(p=>p.id===t.id)?'#ff8034':'#ffdf49','stroke-width':4},g);
   }
   if(active)svg('circle',{cx:active.x,cy:active.y,r:29,fill:'none',stroke:'#ffba26','stroke-width':6,'pointer-events':'none'},layer);
@@ -301,11 +320,12 @@ async function init(){
    return {points,frame:get('frame').selectedIndex,alpha:+get('alpha').value,names:get('names').checked};
   },
   inventory:()=>plants,
-  hasDraft:()=>controls.length>0,
-  read:()=>({image:'campus-aerial-20261214',anchors:controls.map(({id,x,y})=>({id,x,y})),frame:get('frame').selectedIndex,alpha:+get('alpha').value,names:get('names').checked,showTrees:get('showTrees').checked,treeNames:get('treeNames').checked,selected:[...selected],locked}),
+  hasDraft:()=>controls.length>0||lockDraft,
+  read:()=>({image:'campus-aerial-20261214',anchors:controls.map(({id,x,y})=>({id,x,y})),frame:get('frame').selectedIndex,alpha:+get('alpha').value,names:get('names').checked,showTrees:get('showTrees').checked,treeNames:get('treeNames').checked,selected:[...selected],locked,treeLocks:[...treeLocks.values()]}),
   restore(v){
    const next=validateView(v,valid);
-   locked=v.locked===true;
+   const nextLocks=validateTreeLocks(v.treeLocks,valid);
+   locked=v.locked===true;treeLocks=new Map(nextLocks.map(p=>[p.id,p]));
    selected.clear();
    for(const t of valid)if(v.selected?v.selected.includes(t.id):v.treeNames)selected.add(t.id);
    picker.value='';get('frame').selectedIndex=v.frame;get('alpha').value=v.alpha;

@@ -19,13 +19,13 @@ function enable(){
  el('restore-map').disabled=false;
 }
 async function loadMap(){
- const {editorReady}=await import('./aerial-trees.js?v=photo-frame-1');
+ const {editorReady}=await import('./aerial-trees.js?v=tree-locks-1');
  return editorReady;
 }
 function openSaved(snapshot){
  if(!snapshot)return false;
  const v=JSON.parse(snapshot);
- if(editor.hasDraft()&&JSON.stringify(editor.read().anchors)!==JSON.stringify(v.anchors))return false;
+ if(editor.hasDraft()&&(JSON.stringify(editor.read().anchors)!==JSON.stringify(v.anchors)||JSON.stringify(editor.read().treeLocks||[])!==JSON.stringify(v.treeLocks||[])))return false;
  editor.restore(v);share(editor.lesson());return true;
 }
 async function connect(){

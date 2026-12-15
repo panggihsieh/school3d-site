@@ -1,9 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateView} from '../dist/tree/atlas-view.js';
+import {validateView,validateTreeLocks} from '../dist/tree/atlas-view.js';
 const trees=[{id:'a',latitude:23,longitude:120},{id:'b',latitude:23,longitude:120}];
 const view={image:'campus-aerial-20261214',frame:0,alpha:36,names:true,showTrees:true,treeNames:false,anchors:[{id:'a',x:1,y:15,latitude:0}]};
 test('restore uses inventory GPS only',()=>assert.equal(validateView(view,trees)[0].latitude,23));
 test('reject invalid view, unknown trees, shared GPS and out of bounds',()=>{
  for(const patch of [{frame:4},{image:'other'},{alpha:200},{anchors:[{id:'c',x:1,y:22}]},{anchors:[...view.anchors,{id:'b',x:3,y:44}]},{anchors:[{id:'a',x:610,y:18}]}])assert.throws(()=>validateView({...view,...patch},trees));
+});
+
+test('per-tree locks keep independent image positions even with shared inventory GPS',()=>{
+ const locks=[{id:'a',x:50,y:100},{id:'b',x:60,y:110}];
+ assert.deepEqual(validateTreeLocks(locks,trees),locks);
+ assert.deepEqual(validateTreeLocks(undefined,trees),[]);
+ assert.doesNotThrow(()=>validateView({...view,treeLocks:locks},trees));
+ for(const invalid of [null,{},[{id:'c',x:50,y:100}],[locks[0],locks[0]],[{id:'a',x:601,y:12}],[{id:'a',x:0,y:11}],[{id:'a',x:NaN,y:100}]]){
+  assert.throws(()=>validateTreeLocks(invalid,trees));
+  assert.throws(()=>validateView({...view,treeLocks:invalid},trees));
+ }
 });

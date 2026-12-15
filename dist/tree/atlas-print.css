@@ -22,3 +22,5 @@
 }
 
 #map-pane{height:calc(100dvh - 102px)}
+
+.tree-entry{display:flex;gap:4px;min-width:0}.tree-entry>button:first-child{flex:1;min-width:0}.tree-entry>button:last-child{flex:none;min-width:76px;font-size:13px!important}.tree-entry[hidden]{display:none}#tree-list .tree-entry>button:last-child:before{content:none}#tree-list .tree-entry>button:last-child[aria-pressed=true]:after{content:none}
