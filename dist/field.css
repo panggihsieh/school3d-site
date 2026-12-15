@@ -8,3 +8,35 @@ header .header-logout{float:right;margin:0 0 12px 12px;background:#fff;color:#17
 .location-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.location-heading h2{margin:0}.location-heading button{white-space:nowrap}#stt-status{font-size:13px}#stt-result:not(:empty){padding:12px;background:#edf4e6;border-radius:8px;white-space:pre-wrap}
 
 #field-map-zoom{display:block;width:100%;padding:0;overflow:hidden;background:#eef4e7;border:1px solid #cad7c3;border-radius:10px;cursor:zoom-in}#field-map-zoom #field-map{display:block;border:0;border-radius:0}#field-map-zoom>span{display:block;padding:8px 12px;text-align:right;font-size:13px}#field-map-zoom:focus-visible,#field-map-detail:focus-visible{outline:3px solid #b9773d;outline-offset:3px}#field-map-dialog{width:min(1200px,96vw);max-width:96vw;max-height:94dvh;box-sizing:border-box;padding:16px;border:0;border-radius:12px;background:#fff;color:#173f32}#field-map-dialog::backdrop{background:#000b}.field-map-dialog-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}.field-map-dialog-heading h2{margin:0;font-size:20px}#field-map-close{white-space:nowrap}#field-map-detail{overflow:auto;max-height:72dvh}#field-map-detail #field-map{display:block;width:max(900px,100%);height:auto;aspect-ratio:3/2}
+
+/* Keep the source artwork and the four-topic reference side by side on wide screens. */
+[data-document="campus-ecology-map"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto min-content min-content 1fr;column-gap:20px;align-items:start}
+[data-document="campus-ecology-map"]>*{grid-column:1/-1}
+[data-document="campus-ecology-map"]>h3{margin:4px 0 8px}
+[data-document="campus-ecology-map"]>p{margin:0 0 12px}
+[data-document="campus-ecology-map"]>a,
+[data-document="campus-ecology-map"]>details{grid-column:1;min-width:0}
+[data-document="campus-ecology-map"]>a[download]{justify-self:start}
+#campus-base-upload{grid-column:2;grid-row:4/7;min-width:0;padding:16px;border:1px solid #cad7c3;border-radius:12px;margin:0}
+#campus-base-upload h3{display:flex;align-items:center;gap:9px;margin:0}
+#campus-base-upload svg{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#campus-base-upload p{line-height:1.65;margin:10px 0 14px}
+#campus-base-upload p:empty{display:none}
+#campus-base-upload a:not(.button){color:#256349;text-underline-offset:3px}
+.theme-draft-map{position:relative;width:100%;border-radius:8px;overflow:hidden;background:#f5f7f1}
+.theme-draft-map:not(.using-layers){aspect-ratio:4/3}
+.theme-draft-map:not(.using-layers)>.published-version:not([hidden]){inset:0;align-content:center;text-align:center;font-size:1rem}
+.theme-draft-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 12px}
+.theme-draft-actions>*{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:auto;min-height:44px;padding:9px 12px}
+.theme-draft-actions button{background:#edf4ee;color:#20583e;border:1px solid #b5ccba}
+#campus-base-upload .theme-draft-actions button{margin:0}
+.theme-draft-actions button:not(:disabled):hover{background:#deecdf}
+.theme-draft-actions .button:hover{background:#174833}
+.reference-upload{border-top:1px solid #dce3d7;margin-top:14px;padding-top:12px}
+.reference-upload summary{color:#506556;cursor:pointer}
+.reference-upload img{display:block;width:100%;height:auto}
+.reference-upload button{margin-top:6px}
+@media(max-width:800px){
+ [data-document="campus-ecology-map"]{display:block}
+ #campus-base-upload{margin-top:18px;padding:14px}
+}

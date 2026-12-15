@@ -25,7 +25,9 @@ export function viewStations(state,view,pixelWidth,count=0){
  const minFont=Math.min(62,11/scale);
  return stationBoxes({...state,points},view.width,view.height,{minFont,count});
 }
-export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null,controls=toggle,count=()=>0}={}){
+// Omit pins for the teacher's bare four-topic map. Use the same crop,
+// publication and renderer as the homepage without a station label selector.
+export function mountLayerView(map,pins=null,{route=null,onLayout=()=>{},toggle=null,controls=toggle,count=()=>0}={}){
  let data,images,renderer,publication,view,loading=false,enabled=true,visible=false,offline=false;
  const canvas=document.createElement('canvas');
  canvas.className='published-campus';
@@ -33,18 +35,23 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null,
  canvas.setAttribute('aria-label','校園空拍與校樹圖層，位置待現場核對，北指向左下方前門');
  const badge=document.createElement('span');
  badge.className='published-version';
+ if(!pins)badge.textContent='正在載入空拍底圖…';
  map.prepend(canvas);map.append(badge);
  const originalPins=new WeakMap();
  const originalRoute=route?.getAttribute('points');
- const labels=document.createElement('label'),select=document.createElement('select');
- labels.className='station-label-control';
- labels.hidden=true;
- labels.append('站點標籤',select);
- controls.after(labels);
- // A reader can preview any mode without changing the administrator's setting.
- setupLabelSelect(select,layoutPins);
+ let labels,select;
+ if(pins){
+  labels=document.createElement('label');select=document.createElement('select');
+  labels.className='station-label-control';
+  labels.hidden=true;
+  labels.append('站點標籤',select);
+  controls.after(labels);
+  // A reader can preview any mode without changing the administrator's setting.
+  setupLabelSelect(select,layoutPins);
+ }
 
  function layoutPins(){
+  if(!pins)return;
   const active=map.classList.contains('using-layers');
   const width=map.getBoundingClientRect().width;
   if(active&&!width)return;
@@ -80,8 +87,10 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null,
   const active=!!publication&&enabled;
   map.classList.toggle('using-layers',active);
   const hideStations=active&&!publication.settings.visibility.showStations;
-  pins.classList.toggle('published-hidden',hideStations);
-  labels.hidden=!active||pins.hidden||hideStations;
+  if(pins){
+   pins.classList.toggle('published-hidden',hideStations);
+   labels.hidden=!active||pins.hidden||hideStations;
+  }
   badge.hidden=!enabled;
   if(toggle){
    toggle.hidden=!publication;
@@ -96,7 +105,7 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null,
   renderer.render(images,settings);
   canvas.width=view.width;canvas.height=view.height;
   canvas.getContext('2d').drawImage(renderer.merged,-view.x,-view.y);
-  select.value=settings.stationState.labelMode??'id';
+  if(select)select.value=settings.stationState.labelMode??'id';
   publication=next;
   map.classList.remove('layer-unavailable');
   canvas.dataset.revision=String(next.revision);
@@ -134,7 +143,7 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null,
     if(badge.textContent!==text)badge.textContent=text;
    }else if(offline){
     map.classList.add('layer-unavailable');
-    badge.textContent='空拍圖載入失敗，暫用原區域圖';
+    badge.textContent=pins?'空拍圖載入失敗，暫用原區域圖':'空拍底圖暫時無法載入，將自動重試。';
     layout();
    }
   }
@@ -144,11 +153,11 @@ export function mountLayerView(map,pins,{route=null,onLayout=()=>{},toggle=null,
   if(enabled)refresh();
  }
  if(toggle){toggle.hidden=true;toggle.onclick=()=>setEnabled(!enabled);}
- new ResizeObserver(layoutPins).observe(map);
+ if(pins)new ResizeObserver(layoutPins).observe(map);
  new IntersectionObserver(entries=>{
   visible=entries.at(-1).isIntersecting;
   if(visible)refresh();
  },{rootMargin:'240px'}).observe(map);
  pollLayers(refresh);
- return {setEnabled,layoutPins,setLabelMode(mode){if(['id','name','both'].includes(mode)){select.value=mode;layoutPins();}},preview(settings){if(publication)render({...publication,settings});}};
+ return {setEnabled,layoutPins,setLabelMode(mode){if(select&&['id','name','both'].includes(mode)){select.value=mode;layoutPins();}},preview(settings){if(publication)render({...publication,settings});}};
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync,existsSync} from 'node:fs';
 import {campusMapImage} from '../dist/campus-map.js';import {stations,directions,latestViews} from '../dist/space-domain.js';
 import {mapPoint,regionPoint,storedPoint,treePoint} from '../dist/aerial-coordinates.js';
-import {viewBounds} from '../dist/tree/layer-view.js';
+import {mountLayerView,viewBounds} from '../dist/tree/layer-view.js';
 import {DEFAULT_SHARED_SETTINGS as settings} from '../dist/tree/layer-published-default.js';
 import {offset,W,H} from '../dist/tree/layer-renderer.js';
 import {validateEcologyPosition} from '../dist/ecology-position-core.js';
@@ -14,6 +14,41 @@ test('all active campus overview surfaces use the same current image and origina
  assert.ok(read('space-capture.js').includes('兩版俯視圖參考'));assert.ok(read('space-capture.js').includes('campus-overview-3d-north-v4.png'));
 });
 const crop=viewBounds(settings),full={x:0,y:0,width:W,height:H};
+test('the teacher draft shares the homepage crop and follows mask changes without any station controls',async t=>{
+ const nodes=[],classes=new Set();
+ let check,revision=4;
+ const map={prepend:node=>nodes.unshift(node),append:node=>nodes.push(node),classList:{
+  toggle:(name,on)=>on?classes.add(name):classes.delete(name),remove:name=>classes.delete(name)
+ }};
+ const context={clearRect(){},drawImage(){},fillRect(){},fill(){},beginPath(){},arc(){},stroke(){},
+  createRadialGradient:()=>({addColorStop(){}})};
+ const stubs={
+  window:{},location:{hostname:'example.test'},Image:class {async decode(){}},Path2D:class {},
+  document:{visibilityState:'visible',addEventListener(){},createElement:tag=>({tag,dataset:{},setAttribute(){},getContext:()=>context})},
+  IntersectionObserver:class {constructor(fn){this.observe=()=>fn([{isIntersecting:true}]);}}
+ };
+ for(const [key,value] of Object.entries(stubs)){
+  const previous=Object.getOwnPropertyDescriptor(globalThis,key);
+  t.after(()=>previous?Object.defineProperty(globalThis,key,previous):delete globalThis[key]);
+  globalThis[key]=value;
+ }
+ t.mock.method(globalThis,'setInterval',fn=>{check=fn;});
+ t.mock.method(globalThis,'fetch',async()=>({ok:true,json:async()=>({revision,settings:published})}));
+ const published=structuredClone(settings);
+ mountLayerView(map);
+ const [canvas,badge]=nodes;
+ assert.deepEqual(nodes.map(node=>node.tag),['canvas','span']);
+ const ready=async rev=>{
+  for(let i=0;i<100&&canvas.dataset.revision!==String(rev);i++)await new Promise(resolve=>setTimeout(resolve,5));
+  assert.equal(canvas.dataset.revision,String(rev),badge.textContent);
+  assert.ok(classes.has('using-layers'));
+ };
+ await ready(4);
+ assert.deepEqual([canvas.width,canvas.height],[crop.width,crop.height]);
+ published.visibility.showMask=false;revision++;check();
+ await ready(5);
+ assert.deepEqual([canvas.width,canvas.height],[W,H]);
+});
 const pixel=(p,view)=>[view.x+p.x*view.width/100,view.y+p.y*view.height/100];
 const near=(a,b,tolerance=1e-8)=>assert.ok(Math.abs(a-b)<tolerance,`${a} vs ${b}`);
 test('all carbon rows point to the same 127 aerial tree centres before and after a mask recrop',()=>{
