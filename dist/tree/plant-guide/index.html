@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>校園植物助理｜大南國小</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1100px;padding:18px;background:#eff3e9;color:#143e32;font:16px/1.6 system-ui}a{color:#11634d}header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}h1{margin:4px 0}h2{font-size:19px;margin:0 0 12px}main{display:grid;grid-template-columns:1fr 1fr;gap:16px}section{min-width:0;background:white;border-radius:18px;padding:18px;border:1px solid #d3dfcc}button,.file,select,input,textarea{font:inherit;border:1px solid #acc3b6;padding:9px;border-radius:9px;background:white;color:inherit;max-width:100%;margin:4px 0}button,.file{cursor:pointer;display:inline-block}button:disabled{opacity:.55;cursor:default}.primary{background:#146248;color:white}video,canvas{width:100%;max-height:44vh;object-fit:contain;border-radius:12px;background:#112f27}select,textarea{width:100%}small{display:block;color:#4a645b}p{margin:8px 0}#log{white-space:pre-wrap;max-height:220px;overflow:auto}#live{grid-column:1/-1;background:#fff9e9}#end{color:#922d14}summary{cursor:pointer} @media(max-width:720px){main{grid-template-columns:1fr}body{padding:10px}}
+</style></head>
+<body><header><h1>🌿 校園植物助理</h1><a href="./SKILL.md" target="_blank">查看共用 Skill</a><a href="./README.md" target="_blank">使用說明</a><a id="zip" href="./plant-guide.zip" download>下載本機版 ZIP</a></header>
+<p>從樹號或附近的樹開始，拍下葉子，試著說出兩個辨識線索。</p>
+<main><section><h2>01　找到觀察對象</h2>
+<label class="file">匯入校樹 CSV<input hidden type="file" id="file" accept=".csv,text/csv"></label>
+<a href="./campus.csv" download>下載大南校樹清冊</a>
+<p id="state" role="status"></p><button id="gps" class="primary">定位附近校樹</button> <button id="reset">清除定位</button>
+<p id="accuracy" role="status"></p><input id="query" placeholder="輸入樹名或樹號" aria-label="搜尋校樹">
+<select id="trees" aria-label="選取樹木" size="6"></select>
+<small>依距離排序，定位只在本頁計算。未提供樹號時依序編號。匯入資料只保留至重整。</small></section>
+<section><h2>02　拍攝辨識線索</h2>
+<video id="cam" muted autoplay playsinline hidden></video><canvas hidden id="shot"></canvas>
+<button class="primary" id="open">開啟後鏡頭</button> <button id="snap" disabled>拍照</button> <button id="close">關閉鏡頭</button>
+<label class="file">選擇照片<input id="photo" type="file" hidden accept="image/*"></label> <button id="download" disabled>下載快照</button>
+<p id="camera" role="status">先拍全株，再拍葉序和葉緣。避開人臉與名牌。</p>
+<small>相機預覽不會自動傳送。快照會重新編碼，不保留原圖 EXIF。</small></section>
+<section id="live"><h2>03　開啟植物對話</h2>
+<p>共用指引可貼到 ChatGPT 或 Gemini。下載快照後自行附上，若要核對全校清冊，請另附原始 CSV。</p>
+<button id="copy" class="primary">複製指引與候選樹名</button> <a href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT ↗</a>　<a href="https://gemini.google.com/" target="_blank" rel="noopener">Gemini ↗</a>　<a href="./SKILL.md" download>下載 Skill</a>
+<p id="copied" role="status"></p><textarea id="prompt" hidden readonly rows="6" aria-label="可複製的教學指引"></textarea>
+<details><summary>手機語音及攝影機使用方法</summary><p>在一般對話貼上指引並附檔，先確認助理能讀出清冊中的樹號。若 App 支援，可在同一對話開啟語音及相機，或改用快照。若語音模式讀不到檔案，請直接說出候選樹名。網址無法自動安裝指引或取得本頁權限。</p></details>
+<hr><h2>本機即時語音 · OpenAI Realtime</h2>
+<p id="local">需要本機服務及另外計費的 API。開始後會傳送麥克風聲音、教學指引與候選樹名和樹號。請勿錄入他人對話。</p>
+<button id="start" disabled>開始即時語音</button> <button id="send" disabled>傳送目前快照給 AI</button> <button id="end" disabled>結束對話</button>
+<p id="status" role="status"></p><audio id="audio" autoplay></audio><div id="log" aria-live="polite"></div></section></main>
+<script type="module" src="./app.js"></script><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.150 ｜ 最後修改：2026/12/15 10:33（臺灣時間）</footer><!-- project-version:end -->
+</body></html>
