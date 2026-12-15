@@ -13,3 +13,18 @@ export function projectAtlasPoint(x,y,mode){
  const {matrix:[a,b,c,d,e,f]}=atlasFrame(mode);
  return {x:a*x+c*y+e,y:b*x+d*y+f};
 }
+
+// Invert the same frame matrix for saved locks and student photo coordinates.
+export function originalAtlasPoint({x,y},mode){
+ const {matrix:[a,b,c,d,e,f]}=atlasFrame(mode);
+ const det=a*d-b*c;
+ return [((x-e)*d-(y-f)*c)/det,((y-f)*a-(x-e)*b)/det];
+}
+
+// The existing calibration file uses a 600 × 485 box starting at (0, 12).
+export function anchorPhoto({x,y}){
+ return [x*photoWidth/600,(y-12)*photoHeight/485];
+}
+export function photoAnchor([x,y]){
+ return {x:x*600/photoWidth,y:12+y*485/photoHeight};
+}

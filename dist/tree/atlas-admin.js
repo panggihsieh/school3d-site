@@ -19,7 +19,7 @@ function enable(){
  el('restore-map').disabled=false;
 }
 async function loadMap(){
- const {editorReady}=await import('./aerial-trees.js?v=basemap-1');
+ const {editorReady}=await import('./aerial-trees.js?v=grid-trees-1');
  return editorReady;
 }
 function openSaved(snapshot){

@@ -1,8 +1,8 @@
 import {mountTreeLockMenu} from './tree-lock-menu.js?v=1';
-import {setupGrid} from './aerial-grid.js?v=basemap-1';
-import {setupBasemap} from './atlas-map.js';
+import {matchTrees,setupGrid} from './aerial-grid.js?v=grid-trees-1';
+import {setupBasemap} from './atlas-map.js?v=grid-trees-1';
 import {findTrees,voiceSearch,searchInventory} from './atlas-search.js?v=2';
-import {atlasFrame,projectAtlasPoint} from './atlas-frame.js?v=photo-frame-1';
+import {atlasFrame,photoAnchor} from './atlas-frame.js?v=grid-trees-1';
 import {color,group,family,palette,slots} from './atlas-labels.js?v=4';
 import {validateView,validateTreeLocks,createTreeLocks} from './atlas-view.js?v=global-locks-1';
 import {loadPlants} from './tree-source.js';
@@ -33,7 +33,7 @@ async function init(){
  try{const raw=localStorage.getItem(lockKey);lockDraft=raw!==null;treeLocks=new Map(validateTreeLocks(JSON.parse(raw||'[]'),plants).map(p=>[p.id,p]));}catch{}
  const map=layer.ownerSVGElement,scene=get('scene'),undo=[],key='danan-aerial-20261214-anchors-v1';
  const focus=['T058','T001','T002','T030','T056'];
- let drag=null,fit,rows,notice='';
+ let drag=null,fit,rows=[],notice='';
  const buttons=[];
  for(const label of focus){
   const t=plants.find(p=>p.label===label);if(!t)continue;
@@ -53,7 +53,11 @@ async function init(){
  get('release').onclick=()=>{if(!locked&&!treeLocks.has(picker.value))commit(controls.filter(p=>p.id!==picker.value));};
  function point(e){
   const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(scene.getScreenCTM().inverse());
-  return {x:p.x*600/1460,y:12+p.y*485/1179};
+  return photoAnchor([p.x,p.y]);
+ }
+ function position(tree){
+  const row=rows.find(t=>t.id===tree.id);
+  return row?.anchor??(row?photoAnchor(row.xy):null);
  }
  let lastTap=null;
  function toggleName(id){
@@ -66,8 +70,9 @@ async function init(){
   if(!id||drag||e.button!==0)return;
   const t=plants.find(p=>p.id===id),others=controls.filter(p=>p.id!==id);
   const duplicate=others.some(p=>p.latitude===t.latitude&&p.longitude===t.longitude);
-  const p=point(e),[a,b]=photo(t);
-  drag={duplicate,pointer:e.pointerId,t,others,old:controls,dx:a*600/1460-p.x,dy:12+b*485/1179-p.y,x:e.clientX,y:e.clientY};
+  const p=point(e),start=position(t);
+  if(!start)return;
+  drag={duplicate,pointer:e.pointerId,t,others,old:controls,dx:start.x-p.x,dy:start.y-p.y,x:e.clientX,y:e.clientY};
   notice='';map.setPointerCapture(e.pointerId);picker.value=id;
  });
  map.addEventListener('pointermove',e=>{
@@ -98,23 +103,6 @@ async function init(){
  map.onpointerup=e=>{if(drag?.pointer===e.pointerId)end(false);};
  map.onpointercancel=map.onlostpointercapture=()=>end(true);
  window.addEventListener('keydown',e=>{if(e.key==='Escape')end(true);});
- function estimate(t){
-  const east=(t.longitude-120.5545)*102000,north=(t.latitude-23.5583)*111320;
-  return [862+5.95*(.8*east+.6*north),687+5.95*(.8*north-.6*east)];
- }
-
- function photo(t){
-  const pinned=treeLocks.get(t.id);if(pinned)return [pinned.x*1460/600,(pinned.y-12)*1179/485];
-  const manual=controls.find(a=>a.id===t.id);
-  if(manual||fit){
-   const [x,y]=manual?[manual.x,manual.y]:fit.project(t);
-   return [x*1460/600,(y-12)*1179/485];
-  }
-  const base=estimate(t);
-  if(!controls.length)return base;
-  const origin=estimate(controls[0]);
-  return [base[0]+controls[0].x*1460/600-origin[0],base[1]+(controls[0].y-12)*1179/485-origin[1]];
- }
  const valid=plants.filter(t=>Number.isFinite(t.latitude)&&Number.isFinite(t.longitude));
  for(const t of valid)picker.add(new Option(t.label+' '+t.species,t.id));
  const hits=new Set(),queryBox=get('map-query'),result=get('map-result');
@@ -143,15 +131,16 @@ async function init(){
  function toggleTreeLock(id){
   if(locked)return;end(true);
   if(treeLocks.has(id))treeLocks.delete(id);
-  else {const t=valid.find(t=>t.id===id);if(!t)return;const [a,b]=photo(t),x=a*600/1460,y=12+b*485/1179;
-   if(x<0||x>600||y<12||y>497){notice='此樹位置在圖外，請先拖曳到圖片內再鎖定。';render();return;}
-   treeLocks.set(id,{id,x,y});}
+  else {const t=valid.find(t=>t.id===id);if(!t)return;
+   const p=position(t);
+   if(!p||p.x<0||p.x>600||p.y<12||p.y>497){notice='此樹位置在圖外或無法換算，請先核對基準樹。';render();return;}
+   treeLocks.set(id,{id,x:p.x,y:p.y});}
   notice='已更新逐株鎖定草稿；請按「儲存互動圖」保存至存檔。';store();render();
  }
  get('lock-tree').onclick=()=>toggleTreeLock(picker.value);
  get('lock-all-trees').onclick=()=>{
   end(true);
-  const {locks,unplaced}=createTreeLocks(valid,t=>{const [a,b]=photo(t);return {x:a*600/1460,y:12+b*485/1179};});
+  const {locks,unplaced}=createTreeLocks(valid,position);
   treeLocks=new Map(locks.map(p=>[p.id,p]));locked=false;
   notice='全局：已鎖定 '+locks.length+' 株'+(unplaced.length?'；'+unplaced.length+' 株位置在圖外或無效，尚未鎖定':'')+'。請按「儲存互動圖」保存共用設定。';store();render();
  };
@@ -252,11 +241,8 @@ async function init(){
   copy.querySelectorAll('[fill^="url"]').forEach(n=>n.setAttribute('fill',n.getAttribute('fill').replace('url(#','url(#paper-')));
   host.replaceChildren();
   const index=get('paper-index');index.replaceChildren();
-  const targets=sorted.filter(t=>selected.has(t.id)).map(t=>{
-   const [a,b]=photo(t),p=new DOMPoint(a,b).matrixTransform(map.getScreenCTM().inverse().multiply(scene.getScreenCTM()));
-   return {...t,x:p.x,y:p.y};
-  });
-  const shown=targets.filter(t=>t.x>=0&&t.y>=0&&t.x<=w&&t.y<=h);
+  const targets=sorted.filter(t=>selected.has(t.id));
+  const shown=targets.map(t=>rows.find(r=>r.id===t.id)).filter(t=>t&&t.x>=0&&t.y>=0&&t.x<=w&&t.y<=h);
   for(const t of shown){
    svg('circle',{cx:t.x,cy:t.y,r:6+18*Math.sqrt((t.sourceStockCO2e||0)/12565),fill:color(t),stroke:'white','stroke-width':2},host);
    if(numbers){
@@ -266,7 +252,7 @@ async function init(){
   }
   drawLabels(host,shown,w,h,numbers,false);
   get('paper-map').replaceChildren(copy);get('paper-legend').replaceChildren(...Array.from(get('legend').children,n=>n.cloneNode(true)));
-  get('paper-info').textContent=(fit?'基準樹校準':'GPS 粗估，尚未校準')+' · '+shown.length+' 棵'+(targets.length!==shown.length?' · 圖外未列印 '+(targets.length-shown.length)+' 棵，請切換原始方向':'');
+  get('paper-info').textContent=(fit?'基準樹校準':'GPS 粗估，尚未校準')+' · '+shown.length+' 棵'+(targets.length!==shown.length?' · 圖外或無法定位 '+(targets.length-shown.length)+' 棵未列印':'');
   get('print-now').disabled=!shown.length;
   get('paper').hidden=false;
   get('workspace').hidden=true;
@@ -280,41 +266,68 @@ async function init(){
  get('back-map').onclick=()=>{get('paper').hidden=true;get('workspace').hidden=false;get('zoom-bar').scrollIntoView();};
  get('treeNames').onchange=()=>{picker.value='';lastTap=null;selected.clear();if(get('treeNames').checked)valid.forEach(t=>selected.add(t.id));};
 
- const drawGrid=setupGrid(map,svg);
- const basemap=setupBasemap(map,photo,drawGrid);
- get('gps-toggle').onchange=get('gps-step').onchange=render;
+ const drawGrid=setupGrid(map,svg,drawTrees);
+ const basemap=setupBasemap(map,drawGrid);
+ const checkGPS=get('gps-check');
+ get('gps-toggle').onchange=get('gps-step').onchange=checkGPS.onchange=render;
  function render(){
   lockMenu.close();
   fit=fitTrees(controls);
-  rows=valid.map(t=>({...t,xy:photo(t)}));
   for(const b of buttons)b.setAttribute('aria-pressed',picker.value===b.dataset.id);
   get('undo').disabled=!undo.length;
   get('release').disabled=!controls.some(p=>p.id===picker.value);
   get('status').textContent=notice||(controls.length===0?'拖曳樹冠，放開即固定':controls.length===1?'已平移，請再拖另一棵較遠的樹':fit?'已依 '+controls.length+' 棵基準樹對位':'基準樹過近，請改選較遠的樹');
-  updateLabels();layer.replaceChildren();
+  updateLabels();
+  basemap.update(get('frame').selectedIndex,controls,fit,valid.find(t=>t.id===picker.value));
+ }
+ function drawTrees(grid){
+  layer.replaceChildren();
   const mode=get('frame').selectedIndex;
-  basemap.update(mode,controls,fit,valid.find(t=>t.id===picker.value));
+  rows=matchTrees(grid,mode,valid,controls,treeLocks);
   const {width:w,height:h}=atlasFrame(mode);
-  const visible=rows.map(t=>{
-   const [a,b]=t.xy;
-   return {...t,...projectAtlasPoint(a,b,mode)};
-  }).filter(t=>t.x>=0&&t.x<=w&&t.y>=0&&t.y<=h);
+  const inside=t=>t.x>=0&&t.x<=w&&t.y>=0&&t.y<=h;
+  const visible=rows.filter(inside);
   const matches=visible.filter(t=>hits.has(t.id));
   if(hits.size)result.textContent=[...new Set(valid.filter(t=>hits.has(t.id)).map(t=>t.species))].slice(0,3).join('、')+' · 找到 '+hits.size+' 株，圖內 '+matches.length+' 株'+(matches.length<hits.size?'，部分在圖外，請切換原始方向。':'');
-  const chosen=rows.find(t=>t.id===picker.value);
+  const chosen=valid.find(t=>t.id===picker.value);
+  const row=rows.find(t=>t.id===picker.value);
   const active=visible.find(t=>t.id===picker.value);
-  summary.textContent=chosen?chosen.label+' '+chosen.species+' · '+amount(chosen)+' · '+chosen.latitude+', '+chosen.longitude+(treeLocks.has(chosen.id)?' · 🔒 此樹位置已鎖定':'')+(!active?'（圖外，請切換原始方向）':''):
-   (fit?'依 '+controls.length+' 棵基準樹校準':'GPS 粗估 · 尚未校準')+' ｜ 圖內 '+visible.length+' / '+rows.length+' 棵';
-  if(!get('showTrees').checked){summary.textContent='校樹圖層已隱藏';return;}
-
-
+  const matched=rows.filter(t=>t.gps);
+  const inGrid=matched.filter(t=>inside(t.gps));
+  const fixed=rows.filter(t=>t.placement!=='gps');
+  const show=get('showTrees').checked;
+  checkGPS.disabled=!show||!matched.length;
+  const checking=checkGPS.checked&&!checkGPS.disabled;
+  get('gps-key').hidden=!checking;
+  const status=get('tree-match');
+  if(!show){summary.textContent=status.textContent='⑤ 校樹位置已隱藏';return;}
+  const source={gps:'依③格線定位',anchor:'手動固定的基準樹',locked:'🔒 已鎖定圖片位置'};
+  const shared=chosen?valid.filter(t=>t.id!==chosen.id&&t.longitude===chosen.longitude&&t.latitude===chosen.latitude):[];
+  const overlap=shared.length?' · 與 '+shared.map(t=>t.label).join('、')+' 共用 GPS':'';
+  summary.textContent=chosen?chosen.label+' '+chosen.species+' · '+amount(chosen)+' · '+chosen.latitude+', '+chosen.longitude+(!row?'（無法定位）':!active?'（圖外，請切換原始方向）':''):
+   (fit?'依 '+controls.length+' 棵基準樹校準':'GPS 粗估 · 尚未校準')+' ｜ 圖內 '+visible.length+' / '+valid.length+' 棵';
+  const report=['⑤ 校樹依③換算 '+matched.length+' / '+valid.length+' 株','圖內 '+visible.length+' 株'];
+  if(matched.length>inGrid.length)report.push((matched.length-inGrid.length)+' 株 GPS 在圖外');
+  if(fixed.length)report.push('保留 '+fixed.length+' 株固定位置');
+  if(!grid)report.push('座標無法換算，請核對基準樹');
+  if(chosen)report.push(chosen.label+' '+(row?source[row.placement]:'無法定位')+overlap+(row?.gps&&!inside(row.gps)?'（GPS 在圖外）':''));
+  status.textContent=report.join(' · ');
+  if(checking){
+   const guides=svg('g',{'pointer-events':'none'},layer);
+   for(const t of fixed){
+    if(!t.gps||!inside(t.gps)||!inside(t)||Math.hypot(t.x-t.gps.x,t.y-t.gps.y)<1)continue;
+    const d='M'+t.x+' '+t.y+'L'+t.gps.x+' '+t.gps.y;
+    svg('path',{d,stroke:'#173c32','stroke-width':4},guides);
+    svg('path',{d,stroke:'#fff','stroke-width':2.5,'stroke-dasharray':'6 4'},guides);
+   }
+  }
   const ordered=visible.sort((a,b)=>(b.sourceStockCO2e||0)-(a.sourceStockCO2e||0));
   const priority=t=>t===active?3:controls.some(p=>p.id===t.id)?2:focus.includes(t.label)?1:0;
   for(const t of [...ordered].sort((a,b)=>priority(a)-priority(b))){
    const v=t.sourceStockCO2e,missing=!Number.isFinite(v);
    const r=missing?8:6+18*Math.sqrt(v/12565);
    const g=svg('g',{transform:'translate('+t.x+' '+t.y+')',opacity:hits.size?(hits.has(t.id)?1:.22):active&&active.id!==t.id ? .42 : 1,'data-drag':t.id,style:'cursor:'+(treeLocks.has(t.id)?'default':'grab')+';touch-action:none'},layer);
-   g.setAttribute('aria-label',t.label+' '+t.species+' · '+family(t)+' · '+amount(t));
+   g.setAttribute('aria-label',t.label+' '+t.species+' · '+family(t)+' · '+amount(t)+' · '+source[t.placement]);
    svg('circle',{r:r+1,cy:2,fill:'#12372e',opacity:.7},g);
    svg('circle',{r,fill:color(t),stroke:'#fffddd','stroke-width':1.8},g);
    svg('circle',{cx:-r*.24,cy:-r*.28,r:r*.52,fill:'white',opacity:.22},g);
@@ -326,6 +339,16 @@ async function init(){
   for(const t of matches){
    const r=12+18*Math.sqrt((t.sourceStockCO2e||0)/12565);
    for(const [stroke,width] of [['#fff',8],['#d00050',4]])svg('circle',{cx:t.x,cy:t.y,r,fill:'none',stroke,'stroke-width':width,'pointer-events':'none'},layer);
+  }
+  if(checking){
+   const crosses=svg('g',{'pointer-events':'none','stroke-linecap':'round'},layer);
+   for(const t of inGrid){
+    const {x,y}=t.gps;
+    const g=svg('g',{'data-gps':t.id,transform:'translate('+x+' '+y+')',opacity:chosen&&t.id!==chosen.id ? .45 : 1},crosses);
+    const d='M-6 0H6M0 -6V6';
+    svg('path',{d,stroke:'#082d39','stroke-width':5},g);
+    svg('path',{d,stroke:'#92ffff','stroke-width':2.5},g);
+   }
   }
   drawLabels(layer,hits.size?matches:ordered.filter(t=>t===active||selected.has(t.id)),w,h,false,true);
  }

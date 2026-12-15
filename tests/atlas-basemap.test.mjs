@@ -8,7 +8,7 @@ import {tmpdir} from 'node:os';
 import {fitTrees} from '../dist/tree/calibration.js';
 import {projectAtlasPoint} from '../dist/tree/atlas-frame.js';
 import {localBase,googleBase,googleMapsURL,validCoordinate} from '../dist/tree/atlas-basemap.js';
-import {gridLines} from '../dist/tree/aerial-grid.js';
+import {gridLines,matchTrees} from '../dist/tree/aerial-grid.js';
 import {createGoogleLayer,loadGoogleMaps} from '../dist/tree/atlas-google.js';
 
 const close=(x,y,eps=1e-8)=>assert.ok(Math.abs(x-y)<eps,x+' != '+y);
@@ -64,6 +64,11 @@ for(const mode of [0,1,2]){
   for(const projection of [mockProjection(17,-2188,410),mockProjection(21,1478,520)]){
    const live=googleBase(local,projection,Point);
    assert.equal(live.source,'google');
+   const [matched]=matchTrees(live,mode,[tree],[],new Map());
+   const localPoint=local.pixel(tree.longitude,tree.latitude);
+   close(matched.x,localPoint.x,1e-5);close(matched.y,localPoint.y,1e-5);
+   const [lng,lat]=live.at(matched.x,matched.y);
+   close(lng,tree.longitude);close(lat,tree.latitude);
    const [a,b,c,d,e,f]=live.matrix,[u,v,w,z]=live.upright;
    close(a*w+c*z,0);close(b*u+d*v,0);close(a*u+c*v,b*w+d*z);
    assert.ok(a*u+c*v>0);

@@ -1,4 +1,5 @@
 import {validCoordinate} from './atlas-basemap.js';
+import {anchorPhoto,originalAtlasPoint,projectAtlasPoint} from './atlas-frame.js?v=grid-trees-1';
 export {gridTransform} from './atlas-basemap.js';
 
 // Layer 3 only consumes the current layer 6 projection. Project each parallel
@@ -34,7 +35,25 @@ export function gridLines(base,step){
  return lines;
 }
 
-export function setupGrid(map,svg){
+// Layer 5 uses the continuous coordinates of layer 3, even when its lines
+// are hidden. Keep the unmodified GPS match alongside any image override.
+export function matchTrees(grid,mode,trees,controls,locks){
+ const anchors=new Map(controls.map(p=>[p.id,p]));
+ const rows=[];
+ for(const tree of trees){
+  const {id,longitude,latitude}=tree;
+  const gps=grid&&validCoordinate([longitude,latitude])?grid.pixel(longitude,latitude):null;
+  const match=Number.isFinite(gps?.x)&&Number.isFinite(gps?.y)?gps:null;
+  const fixed=locks.get(id)??anchors.get(id);
+  if(!match&&!fixed)continue;
+  const xy=fixed?anchorPhoto(fixed):originalAtlasPoint(match,mode);
+  const {x,y}=fixed?projectAtlasPoint(...xy,mode):match;
+  rows.push({...tree,gps:match,xy,x,y,anchor:fixed,placement:locks.has(id)?'locked':fixed?'anchor':'gps'});
+ }
+ return rows;
+}
+
+export function setupGrid(map,svg,onProjection){
  const get=id=>document.getElementById(id);
  const layer=get('gps-grid'),toggle=get('gps-toggle'),spacing=get('gps-step'),readout=get('gps-position');
  let current;
@@ -48,7 +67,8 @@ export function setupGrid(map,svg){
  map.addEventListener('pointerdown',inspect);
  function drawGrid(base,controls,fit){
   layer.replaceChildren();
-  current=null;
+  current=base;
+  onProjection(base);
   get('gps-info').hidden=!toggle.checked;
   if(!toggle.checked)return;
   readout.textContent='移動游標或輕點地圖查看座標';
@@ -58,7 +78,6 @@ export function setupGrid(map,svg){
    '基準樹對位偏差（公尺） '+controls.map(t=>t.label+' '+fit.error(t).toFixed(1)).join('、')+'。請另用未固定的樹核對。';
   const lines=gridLines(base,Number(spacing.value));
   if(!lines){readout.textContent='對位範圍異常，請檢查基準樹間距或加大格距。';return;}
-  current=base;
   const {width:w,height:h}=base;
   const labels=[];
   for(const {axis,value,major,x1,y1,x2,y2} of lines){

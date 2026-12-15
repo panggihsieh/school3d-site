@@ -1,8 +1,29 @@
 import {googleMapsURL,localBase,validCoordinate} from './atlas-basemap.js';
 import {createGoogleLayer,loadGoogleMaps} from './atlas-google.js';
+import {anchorPhoto} from './atlas-frame.js?v=grid-trees-1';
 
 const get=id=>document.getElementById(id);
-export function setupBasemap(map,photo,drawGrid){
+// Only the continuous campus calibration belongs to layer 6. Per-tree image
+// locks must never change the projection used for other trees.
+export function campusBase(mode,anchors,fit){
+ if(fit)return localBase(point=>{
+  const [x,y]=fit.project(point);
+  return anchorPhoto({x,y});
+ },mode);
+ // Keep the existing rough orientation until two usable controls are set.
+ function estimate({longitude,latitude}){
+  const east=(longitude-120.5545)*102000,north=(latitude-23.5583)*111320;
+  return [862+5.95*(.8*east+.6*north),687+5.95*(.8*north-.6*east)];
+ }
+ if(!anchors.length)return localBase(estimate,mode);
+ const [x,y]=anchorPhoto(anchors[0]),[u,v]=estimate(anchors[0]);
+ return localBase(point=>{
+  const [a,b]=estimate(point);
+  return [a+x-u,b+y-v];
+ },mode);
+}
+
+export function setupBasemap(map,drawGrid){
  const pane=get('map-pane'),host=get('google-basemap'),source=get('base-source');
  const status=get('base-status'),blend=get('base-blend'),opacity=get('base-opacity');
  const pick=get('base-pick'),marker=get('base-marker'),link=get('base-link'),coordinate=get('base-coordinate');
@@ -146,7 +167,7 @@ export function setupBasemap(map,photo,drawGrid){
    anchors=controls;
    fit=calibration;
    chosen=tree;
-   registration=localBase(photo,mode);
+   registration=campusBase(mode,anchors,fit);
    const available=!!(key&&fit&&registration);
    for(const option of source.options)if(option.value!=='local')option.disabled=!available;
    if(!registration||!available&&source.value!=='local'){
