@@ -37,9 +37,10 @@ function fitPhoto(){
  const published=stage.querySelector('.published-campus');
  const ratio=stage.classList.contains('using-layers')?published.width/published.height:
   image.naturalWidth&&image.naturalHeight?image.naturalWidth/image.naturalHeight:1.5;
- const width=Math.min(photo.clientWidth,photo.clientHeight*ratio);stage.style.width=`${width}px`;stage.style.height=`${width/ratio}px`;stage.style.aspectRatio=String(ratio);}
+ stage.style.aspectRatio=String(ratio);
+}
 image.addEventListener('load',fitPhoto);
-new ResizeObserver(fitPhoto).observe(photo);
+
 let view=null,trees=new Map(),regions=[],showRegions=true;
 const regionLayer=document.createElement('div');regionLayer.className='aerial-regions';stage.append(regionLayer);
 const regionToggle=document.createElement('button');

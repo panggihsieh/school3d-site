@@ -119,3 +119,32 @@
  .map-panel.photo-mode .map-toolbar button{padding:8px}
  .photo-plant-note{font-size:11px}
 }
+
+/* Full-width topic maps. Keep controls and captions outside the image bounds. */
+main:has(> .map-panel.photo-mode){
+ display:block;height:auto;min-height:0;margin:0;width:100%;
+}
+main > .map-panel.photo-mode{
+ display:flex;flex-direction:column;width:100%;min-height:0;height:auto;max-height:none;border-radius:0;
+}
+.map-panel.photo-mode .map-heading{
+ position:relative;inset:auto;padding:16px clamp(12px,3vw,40px) 8px;
+}
+.map-panel.photo-mode .map-toolbar{
+ position:relative;inset:auto;display:flex;align-items:center;flex-wrap:wrap;padding:8px clamp(12px,3vw,40px);
+}
+.map-panel.photo-mode #photo-map:not([hidden]){
+ position:relative;inset:auto!important;display:block;width:100%;height:auto;
+}
+.map-panel.photo-mode .photo-stage{width:100%;height:auto;max-height:none}
+.map-panel.photo-mode .photo-plant-note{position:static;margin:0;padding:8px 14px;font-size:13px}
+main:has(> .map-panel.photo-mode) > .sidebar{
+ overflow:visible;width:100%;padding:18px clamp(12px,3vw,40px);box-sizing:border-box;
+}
+@media(min-width:900px){
+ main:has(> .map-panel.photo-mode) > .sidebar:not(.photo-mode){
+  display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,2fr);gap:12px 32px;align-items:start
+ }
+ main:has(> .map-panel.photo-mode) > .sidebar:not(.photo-mode)>*{grid-column:1;min-width:0}
+ main:has(> .map-panel.photo-mode) > .sidebar:not(.photo-mode)>#detail{grid-column:2;grid-row:1 / span 8}
+}
