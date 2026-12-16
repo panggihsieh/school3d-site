@@ -1,5 +1,5 @@
 import {createPinnedTreeLabels} from './tree-labels.js';
-import {mountObjectEditor} from './map-object-editor.js?v=tree-photo-1';
+import {mountObjectEditor} from './map-object-editor.js?v=tree-box-1';
 import {mountLayerView} from './tree/layer-view.js?v=field-aerial-1';
 import {campusMapImage,addCampusBrand,loadRegions,applyCampusBase} from './campus-map.js?v=fast-map-1';
 import {mapPoint,regionPoint,treePoint} from './aerial-coordinates.js';

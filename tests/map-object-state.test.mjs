@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateObjects,objectLocked,objectOffset,lockObjects,moveObject,OBJECT_IDS} from '../dist/map-object-state.js';
+import {validateObjects,objectLocked,objectOffset,lockObjects,setObjectLocks,moveObject,OBJECT_IDS} from '../dist/map-object-state.js';
+import {treesInBox} from '../dist/tree-box-selection.js';
 import {TREE_IDS} from '../dist/tree/layer-inventory.js';
 import {validatePublication} from '../dist/tree/layer-feed.js';
 import {DEFAULT_SHARED_SETTINGS} from '../dist/tree/layer-published-default.js';
@@ -19,6 +20,30 @@ test('global locks cover filtered or unopened topics and individual exceptions c
  state.items['ecology:EC10']={locked:true};assert.equal(objectLocked(state,'ecology:EC10'),true);
  state=lockObjects(state,true);for(const id of OBJECT_IDS)assert.equal(objectLocked(state,id),true);
  assert.deepEqual(objectOffset(state,'bird:B01'),{dx:32,dy:4});
+});
+test('box selection includes pin centres on edges and coincident trees in every drag direction',()=>{
+ const points=[{x:40,y:51},{x:25,y:30},{x:25,y:30},{x:10,y:20},{x:41,y:50},{x:10,y:19}];
+ for(const x of [10,40])for(const y of [20,51]){
+  const box=treesInBox(points,{x,y},{x:50-x,y:71-y});
+  assert.deepEqual(box,{left:10,top:20,width:30,height:31,hits:points.slice(0,4)});
+ }
+ assert.deepEqual(treesInBox(points,{x:0,y:0},{x:3,y:5}).hits,[]);
+});
+test('locking a mixed selection preserves offsets, filtered trees, labels and the global default',()=>{
+ const [a,b,other]=TREE_IDS.map(id=>'tree:'+id);
+ const items={[a]:{dx:17,dy:-6,locked:false},[b]:{locked:true},[other]:{dx:2,dy:3},['label:'+TREE_IDS[0]]:{locked:false},'region:R08':{locked:true}};
+ for(const defaultLocked of [true,false]){
+  const initial=validateObjects({defaultLocked,items});
+  for(const value of [true,false]){
+   const changed=setObjectLocks(initial,[a,b],value);
+   assert.deepEqual(changed,{defaultLocked,items:{...items,[a]:{dx:17,dy:-6,locked:value},[b]:{locked:value}}});
+   const shared=validatePublication({revision:4,settings:{...DEFAULT_SHARED_SETTINGS,objectState:changed}});
+   assert.deepEqual(shared.settings.objectState,changed);
+  }
+  assert.throws(()=>setObjectLocks(initial,[a,'tree:unknown'],true));
+  assert.throws(()=>setObjectLocks(initial,[a,b],'true'));
+  assert.deepEqual(initial,{defaultLocked,items});
+ }
 });
 test('building outlines and names move independently and validated publications retain locks across readers',()=>{
  let state=lockObjects(validateObjects(),false);state=moveObject(state,'building:R05',58,-21);

@@ -31,6 +31,14 @@ export function lockObjects(state,locked){
  for(const item of Object.values(next.items))delete item.locked;
  return next;
 }
+export function setObjectLocks(state,ids,locked){
+ const items={...state.items};
+ for(const id of ids){
+  if(!OBJECT_IDS.has(id))throw Error('未知的圖形標示');
+  items[id]={...items[id],locked};
+ }
+ return validateObjects({...state,items});
+}
 export function moveObject(state,id,dx,dy){
  if(objectLocked(state,id))throw Error('請先 Unlock 再移動');
  return validateObjects({...state,items:{...state.items,[id]:{...state.items[id],dx,dy}}});
