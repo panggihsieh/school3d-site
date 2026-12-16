@@ -2,3 +2,21 @@
 
 .map-panel.photo-mode .map-toolbar .map-object-toggle:not([hidden]){display:inline-block}.map-object-tools{margin:12px 26px}.map-object-tools select{width:min(650px,100%)}
 .map-panel.photo-mode .map-toolbar button.map-object-toggle:not([hidden]){display:inline-block!important}
+.map-object-menu [hidden],.map-object-tools [hidden],.tree-point-camera [hidden]{display:none}
+.map-object-menu button{min-height:44px}
+.map-object-menu button+button{margin-top:5px}
+.map-object-menu [data-camera],.tree-point-camera :is([data-camera],[data-snap],[data-upload]){background:#135942;color:#fff;border-color:#135942}
+.map-object-menu [data-camera]:hover,.tree-point-camera :is([data-camera],[data-snap],[data-upload]):enabled:hover{background:#0f4636}
+.tree-point-camera{width:min(430px,94vw);max-height:92dvh;padding:18px;border:1px solid #87a998;border-radius:15px;background:#fffef8;color:#163f33;overscroll-behavior:contain}
+.tree-point-camera::backdrop{background:#0b302b99}
+.tree-point-camera .camera-row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.tree-point-camera h2{margin:0;font-size:20px}
+.tree-point-camera strong{font-size:17px;overflow-wrap:anywhere}
+.tree-point-camera p{font-size:14px;line-height:1.6;margin:8px 0 14px}
+.tree-point-camera [role=status]{margin:0;font-weight:600}
+.tree-point-camera :is(button,select){min-height:44px;padding:8px;font-size:16px}
+.tree-point-camera button:not([data-close]){flex:1}
+.tree-point-camera :is(video,img){display:block;width:100%;max-height:36dvh;object-fit:contain;border-radius:8px;background:#173f32;margin-bottom:12px}
+.tree-point-camera select{color:inherit;background:white;border:1px solid #87a998;border-radius:6px;margin-left:4px}
+.tree-point-camera .camera-confirm{display:flex;align-items:flex-start;gap:6px;margin:12px 0;line-height:1.6}
+.tree-point-camera [type=checkbox]{width:20px;height:20px;flex-shrink:0;accent-color:#135942}

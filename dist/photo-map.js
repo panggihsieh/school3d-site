@@ -1,5 +1,5 @@
 import {createPinnedTreeLabels} from './tree-labels.js';
-import {mountObjectEditor} from './map-object-editor.js?v=family-legend-1';
+import {mountObjectEditor} from './map-object-editor.js?v=tree-photo-1';
 import {mountLayerView} from './tree/layer-view.js?v=field-aerial-1';
 import {campusMapImage,addCampusBrand,loadRegions,applyCampusBase} from './campus-map.js?v=fast-map-1';
 import {mapPoint,regionPoint,treePoint} from './aerial-coordinates.js';
@@ -88,7 +88,7 @@ function layoutMap(frame){
 const publishedMap=mountLayerView(stage,stationLayer,{onLayout:layoutMap,controls:stationToggle});
 const buildingLayer=document.createElement('div');buildingLayer.className='map-building-layer';stage.append(buildingLayer);
 const hitLayer=document.createElement('div');hitLayer.className='map-tree-hit-layer';stage.append(hitLayer);
-const objectEditor=mountObjectEditor(stage,toolbar,{preview:settings=>publishedMap.preview(settings)});
+const objectEditor=mountObjectEditor(stage,toolbar,{preview:settings=>publishedMap.preview(settings),getTree:id=>trees.get(id)});
 function drawBuildings(){
  buildingLayer.replaceChildren();hitLayer.replaceChildren();if(!view)return;
  // School building footprints are schematic overlays, separate from the aerial photograph.
@@ -111,7 +111,7 @@ function drawPlants(){
  const carbon=currentTopic==='carbon',birds=currentTopic==='birds';
  const ready=!!view||stage.classList.contains('layer-unavailable');
  const selected=document.querySelector('#point-list .active')?.dataset.id;
- if(carbon)plantNote.textContent=view?'顏色代表科別，圓點越大表示估算碳儲量越高，虛線圈表示缺值。移到圓點顯示樹名／編號，雙擊固定或取消。位置待核對；管理者可右鍵 Lock／Unlock，儲存後同步全站。':'正在載入校樹空拍圖…';
+ if(carbon)plantNote.textContent=view?'顏色代表科別，圓點越大表示估算碳儲量越高，虛線圈表示缺值。移到圓點顯示樹名／編號，雙擊固定或取消。位置待核對。'+(objectEditor.authorized?'老師可右鍵或長按樹點拍照、Lock／Unlock，位置儲存後同步全站。':''):'正在載入校樹空拍圖…';
  if(birds)plantNote.textContent='觀察點為建議位置，未經現場確認。管理者可右鍵 Lock／Unlock，儲存後同步全站。';
  if(currentTopic==='ecology')plantNote.textContent='只顯示已標示的景點。管理者可在「管理圖形與標示」解鎖後定位，儲存同步全站。';
  if(!view&&ready)plantNote.textContent='暫用原區域圖，空拍校樹位置暫不顯示。';
