@@ -6,18 +6,25 @@ const el=id=>document.getElementById(id);
 const pane=el('pane'),map=el('map'),query=el('query'),info=el('info'),choices=el('options'),matches=el('matches');
 const pins=new Map();
 let trees=[],zoom=1,pan=null;
-function resize(value,focus){
- const cx=(pane.scrollLeft+pane.clientWidth/2)/map.clientWidth,cy=(pane.scrollTop+pane.clientHeight/2)/map.clientHeight;
+// Fit the published crop below the controls, even when they wrap on a phone.
+new ResizeObserver(([entry])=>{
+ pane.style.setProperty('--controls-height',Math.ceil(entry.contentRect.height)+'px');
+}).observe(el('controls'));
+function resize(value){
+ const cx=map.clientWidth<=pane.clientWidth ? .5 : (pane.scrollLeft+pane.clientWidth/2)/map.clientWidth;
+ const cy=map.clientHeight<=pane.clientHeight ? .5 : (pane.scrollTop+pane.clientHeight/2)/map.clientHeight;
  zoom=Math.min(5,Math.max(1,value));
- map.style.width=zoom*100+'%';el('level').textContent=Math.round(zoom*100)+'%';
- pane.scrollLeft=(focus?focus.offsetLeft:cx*map.clientWidth)-pane.clientWidth/2;
- pane.scrollTop=(focus?focus.offsetTop:cy*map.clientHeight)-pane.clientHeight/2;
+ pane.classList.toggle('zoomed',zoom>1);
+ map.style.setProperty('--zoom',zoom);el('level').textContent=Math.round(zoom*100)+'%';
+ pane.scrollLeft=cx*map.clientWidth-pane.clientWidth/2;
+ pane.scrollTop=cy*map.clientHeight-pane.clientHeight/2;
 }
 el('plus').onclick=()=>resize(zoom+.5);
 el('minus').onclick=()=>resize(zoom-.5);
-el('fit').onclick=()=>{resize(1);pane.scrollTop=0;};
+el('fit').onclick=()=>resize(1);
+el('wide').onclick=()=>resize(zoom*pane.clientWidth/map.getBoundingClientRect().width);
 pane.onpointerdown=e=>{
- if(e.pointerType==='touch'||e.target.closest('button')||e.button!==0||e.target===pane)return;
+ if(zoom===1||e.pointerType==='touch'||e.target.closest('button')||e.button!==0||e.target===pane)return;
  pan={id:e.pointerId,x:e.clientX+pane.scrollLeft,y:e.clientY+pane.scrollTop};
  pane.setPointerCapture(e.pointerId);
 };
@@ -36,8 +43,7 @@ function show(text,found){
  }
  if(found.length===1){
   const t=found[0];info.textContent=t.label+' '+t.species+' · '+t.family+' · '+(t.sourceStockCO2e==null?'碳儲量待補':t.sourceStockCO2e+' kg CO₂e');
-  resize(Math.max(zoom,2),pins.get(t.id));
- }else el('fit').click();
+ }
 }
 function lookup(phrases){
  if(!trees.length)return;
@@ -46,14 +52,16 @@ function lookup(phrases){
 }
 el('find').onclick=()=>lookup([query.value]);
 query.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)el('find').click();};
-el('clear').onclick=()=>lookup(['']);
+el('clear').onclick=()=>{lookup(['']);resize(1);};
 mountLayerView(map,el('stations'),{controls:el('fit'),onLayout(frame){
  if(!frame){info.textContent='空拍圖尚未載入，請稍後再試。';return;}
+ map.style.setProperty('--ratio',frame.view.width/frame.view.height);
  trees=frame.trees;
  el('dots').replaceChildren();pins.clear();
  for(const t of [...trees].sort((a,b)=>b.radius-a.radius)){
   const p=treePoint(t,frame.view,frame.publication.settings.objectState),b=document.createElement('button');
   b.className='pin';b.dataset.name=t.label+' '+t.species.split('/')[0];b.title=b.dataset.name;b.setAttribute('aria-label',b.title);
+  b.classList.toggle('near-left',p.x<20);b.classList.toggle('near-right',p.x>80);b.classList.toggle('near-top',p.y<20);
   Object.assign(b.style,{left:p.x+'%',top:p.y+'%',background:t.displayColor,width:'clamp(9px,'+200*t.radius/frame.view.width+'cqw,48px)'});
   const label=objectOffset(frame.publication.settings.objectState,'label:'+t.id);b.style.setProperty('--label-x',label.dx/frame.view.width*100+'cqw');b.style.setProperty('--label-y',label.dy/frame.view.width*100+'cqw');
   b.onclick=()=>lookup([t.label]);el('dots').append(b);pins.set(t.id,b);

@@ -7,19 +7,41 @@ header,nav,#matches,#options{display:flex;align-items:center;gap:8px;flex-wrap:w
 header{background:#123e34;color:white}header a{color:#ffeba9}h1{font-size:20px;margin:0 auto 0 0}
 button,input{font:inherit;padding:9px 13px;border:1px solid #a2b8af;border-radius:9px;background:white;color:inherit;cursor:pointer}
 input{width:190px;max-width:100%;cursor:text}#voice{background:#12614c;color:white}button:disabled{opacity:.6}
-#options:empty,#matches:empty{display:none}#info{margin:4px 14px;font-size:14px}#zoom{background:#e0ebdd}
-#pane{max-height:75dvh;overflow:auto;cursor:grab;background:#e9edde;overscroll-behavior-x:contain}
-#map{position:relative;width:100%;min-height:60px;container-type:inline-size;user-select:none}
+#options:empty,#matches:empty{display:none}#info{margin:4px 14px;font-size:14px;line-height:1.5}#zoom{background:#e0ebdd}
+#pane{--available:max(160px,100dvh - var(--controls-height,182px));max-height:var(--available);overflow:clip;background:#e9edde;overscroll-behavior-x:contain}
+#pane.zoomed{overflow:auto;cursor:grab}
+#map{position:relative;margin-inline:auto;width:calc(min(100%,var(--available) * var(--ratio,1)) * var(--zoom,1));min-height:60px;container-type:inline-size;user-select:none}
+@media(min-width:860px){
+ #controls{display:grid;grid-template-columns:auto 1fr}
+ #controls>:not(nav){grid-column:1/-1}
+ #controls nav{background:#e0ebdd}
+ #zoom{grid-column:2;grid-row:2;justify-content:flex-end}
+ #zoom small{flex:1;min-width:90px}
+}
+@media(max-width:859px){
+ nav{padding:6px 8px;gap:5px}
+ button,input{padding-inline:8px}
+ #query{flex:1;min-width:70px}
+ #zoom button{padding-inline:6px}
+}
+@media(max-width:600px){
+ #info{min-height:3em}
+ #zoom small{flex-basis:100%}
+}
 canvas{display:block;width:100%;height:auto}.published-version{position:absolute;right:4px;bottom:4px;font-size:12px;background:#fffef0;padding:3px}
 .pin{position:absolute;transform:translate(-50%,-50%);padding:0;border-radius:50%;border:1px solid white;box-shadow:0 1px 4px #0008;aspect-ratio:1}
 .pin.hit{outline:3px solid #d00050;box-shadow:0 0 0 5px white;z-index:2}
 .pin.hit:after{translate:var(--label-x,0px) var(--label-y,0px);content:attr(data-name);position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);font-size:13px;white-space:nowrap;background:#fffbea;color:#15362a;padding:3px 6px;border-radius:5px;pointer-events:none}
+.pin.hit.near-left:after{transform:translateX(-10%)}.pin.hit.near-right:after{transform:translateX(-90%)}
+@container(max-width:550px){.pin.hit.near-top:after{bottom:auto;top:calc(100% + 5px)}}
 .pin.hit:hover,.pin.hit:focus{z-index:4}#matches button{font-size:14px;padding:6px}#matches{max-height:145px;overflow:auto}
 </style></head><body>
+<div id="controls">
 <header><h1>大南國小 · 校樹互動定位</h1>唯讀瀏覽 <a href="../">首頁</a><a href="./atlas-login.html">管理老師登入</a></header>
 <nav><button id="voice">🎙 語音搜尋</button><input id="query" type="search" placeholder="榕樹、桃花心木、T058" aria-label="搜尋樹名、樹號或科別"><button id="find">搜尋</button><button id="clear">清除</button></nav>
 <p id="info" role="status">載入校樹圖層中…</p><div id="options"></div>
-<nav id="zoom"><button id="minus" aria-label="縮小">−</button><output id="level">100%</output><button id="plus" aria-label="放大">＋</button><button id="fit">適合頁寬</button><small>拖曳平移 · 點樹看名稱 · 位置待現場核對</small></nav>
+<nav id="zoom"><button id="minus" aria-label="縮小">−</button><output id="level">100%</output><button id="plus" aria-label="放大">＋</button><button id="fit">全圖自適應</button><button id="wide">適合頁寬</button><small>點樹看名稱 · 放大後可拖曳平移 · 位置待現場核對</small></nav>
+</div>
 <div id="pane" tabindex="0"><div id="map"><div id="stations" hidden></div><div id="dots"></div></div></div><div id="matches"></div>
-<script type="module" src="./atlas-public.js?v=objects-1"></script><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.176 ｜ 最後修改：2026/12/16 13:16（臺灣時間）</footer><!-- project-version:end -->
+<script type="module" src="./atlas-public.js?v=fit-1"></script><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.177 ｜ 最後修改：2026/12/18 07:59（臺灣時間）</footer><!-- project-version:end -->
 </body></html>
