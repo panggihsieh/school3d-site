@@ -1,8 +1,9 @@
 export const PARTS=['全樹／環境','樹幹／樹皮','枝條／葉序','葉片正面','葉片背面','花／果實','其他／待確認'];
+export function normalizeVideoFile(file){if(!file)throw Error('請先錄影或選取影片');if(['video/mp4','video/webm','video/quicktime'].includes(file.type))return file;const extension=file.name?.split('.').at(-1)?.toLowerCase(),type={mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm'}[extension];if(type&&['','application/octet-stream','video/x-m4v'].includes(file.type))return new File([file],file.name,{type,lastModified:file.lastModified});throw Error('請選取 MP4、WebM 或 MOV 影片');}
 export function compressionPlan(width,height,duration){sampleTimes(duration,1);if(!Number.isFinite(width)||!Number.isFinite(height)||width<1||height<1)throw Error('影片尺寸無效');const scale=Math.min(1,1280/Math.max(width,height));return {width:Math.max(2,Math.floor(width*scale/2)*2),height:Math.max(2,Math.floor(height*scale/2)*2),fps:20,bitrate:Math.min(900000,Math.floor(24*1024*1024*8/duration*.85))};}
 export async function compressVideo(source,onProgress=()=>{}){
  if(!source||source.size>200*1024*1024)throw Error('請選取 200 MB 以下的影片');
- if(document.hidden)throw Error('請回到此分頁再開始壓縮');
+ if(document.hidden){onProgress(null);await new Promise((resolve,reject)=>{const done=()=>{if(!document.hidden){clearTimeout(timer);document.removeEventListener('visibilitychange',done);resolve();}},timer=setTimeout(()=>{document.removeEventListener('visibilitychange',done);reject(Error('請返回此分頁，再按壓縮上傳重試'));},60000);document.addEventListener('visibilitychange',done);done();});}
  if(!globalThis.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error('此瀏覽器不支援影片壓縮，請使用新版 Chrome／Edge完成壓縮上傳。');
  const mime=['video/mp4;codecs=avc1.42E01E','video/webm;codecs=vp8','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime)throw Error('此瀏覽器沒有可用的影片壓縮編碼器');
  const video=document.createElement('video'),url=URL.createObjectURL(source);video.muted=true;video.playsInline=true;video.preload='auto';video.style.cssText='position:fixed;left:-9999px;width:2px;height:2px';document.body.append(video);let stream,recorder,raf,timer,visibility;
