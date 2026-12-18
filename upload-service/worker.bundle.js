@@ -8,6 +8,29 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
+// expert-preview.js
+async function expertPreview(request, env) {
+  const url = new URL(request.url), match = url.pathname.match(/^\/expert-preview\/(MOE\d+)\/([a-f0-9-]{36})\/([a-f0-9-]{36})(\/image)?$/);
+  const headers = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow", "X-Content-Type-Options": "nosniff" };
+  if (!match) return new Response("\u9810\u89BD\u4E0D\u5B58\u5728", { status: 404, headers });
+  if (request.method !== "GET") return new Response("Method not allowed", { status: 405, headers });
+  if (!env.EXPERT_CASES) return new Response("\u670D\u52D9\u5C1A\u672A\u555F\u7528", { status: 503, headers });
+  const [, tree, id, key, image] = match, stub = env.EXPERT_CASES.get(env.EXPERT_CASES.idFromName(tree));
+  const result = await stub.fetch(new Request(`https://expert.internal/expert/${tree}/${id}/preview${image ? "/image" : ""}`, { headers: { "X-Preview-Key": key } }));
+  if (!result.ok) return new Response("\u5206\u4EAB\u9810\u89BD\u5DF2\u5931\u6548", { status: result.status, headers });
+  if (image) return new Response(result.body, { headers: { ...headers, "Content-Type": "image/jpeg" } });
+  const data = await result.json(), title = escape(data.label + "\uFF5C\u6821\u6A39\u8FA8\u8B58\u6C42\u6551"), target = SITE + "?tree=" + tree + "&case=" + id;
+  const imageURL = escape(url.origin + url.pathname + "/image");
+  return new Response(`<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>${title}</title><meta property="og:title" content="${title}"><meta property="og:description" content="\u8ACB\u5C08\u5BB6\u5354\u52A9\u8FA8\u8B58\u6821\u6A39\uFF0C\u63D0\u4F9B\u8FA8\u8B58\u4F9D\u64DA\u8207\u88DC\u62CD\u9700\u6C42\u3002"><meta property="og:image" content="${imageURL}"><meta property="og:type" content="website"></head><body><h1>${title}</h1><p>\u6B63\u5728\u958B\u555F\u5C08\u5BB6\u8FA8\u8B58\u6848\u4EF6\u2026</p><a id="open" href="${escape(target)}">\u958B\u555F\u6848\u4EF6</a><noscript>\u8ACB\u555F\u7528 JavaScript \u4EE5\u50B3\u905E\u5C08\u5BB6\u9023\u7D50\u6191\u8B49\u3002</noscript><script>const target=${JSON.stringify(target)};document.getElementById('open').href=target+location.hash;if(new URLSearchParams(location.hash.slice(1)).has('token'))location.replace(target+location.hash);<\/script></body></html>`, { headers: { ...headers, "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'" } });
+}
+var SITE, escape;
+var init_expert_preview = __esm({
+  "expert-preview.js"() {
+    SITE = "https://panggihsieh.github.io/school3d-site/expert.html";
+    escape = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  }
+});
+
 // ../dist/ecology-photo-state.js
 function validatePhotoOverride(value) {
   if (value === null || value === void 0) return null;
@@ -1102,6 +1125,20 @@ var init_expert_store = __esm({
         if (!/^[a-f0-9-]{36}$/.test(id)) fail("\u6848\u4EF6\u4E0D\u5B58\u5728", 404);
         const c = await this.storage.get("case:" + id);
         if (!c) fail("\u6848\u4EF6\u4E0D\u5B58\u5728", 404);
+        if (action === "preview") {
+          if (request.method !== "GET") fail("Method not allowed", 405);
+          if (!c.previewKey || request.headers.get("X-Preview-Key") !== c.previewKey || Date.now() >= c.expiresAt || !c.tokenHash || !["shared", "responded", "approved"].includes(c.status)) fail("\u5206\u4EAB\u9810\u89BD\u5DF2\u5931\u6548", 403);
+          const frame = c.frames.find((f) => f.id === c.selected[0]);
+          if (!frame) fail("\u7167\u7247\u4E0D\u5B58\u5728", 404);
+          if (path[4] !== "image") return Response.json({ label: c.label });
+          const chunks = [];
+          for (let i = 0; i < frame.chunks; i++) {
+            const bytes = await this.storage.get("asset:" + id + ":" + frame.id + ":" + i);
+            if (!bytes) fail("\u7167\u7247\u4E0D\u5B8C\u6574", 404);
+            chunks.push(new Uint8Array(bytes));
+          }
+          return new Response(new Blob(chunks, { type: "image/jpeg" }), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" } });
+        }
         const share = request.headers.get("X-Share-Hash"), validShare = share && share === c.tokenHash && Date.now() < c.expiresAt && ["shared", "responded", "approved"].includes(c.status);
         if (!admin && !validShare) fail("\u9023\u7D50\u7121\u6548\u3001\u5DF2\u64A4\u92B7\u6216\u5DF2\u5230\u671F", 403);
         if (request.method === "GET" && !action) {
@@ -1187,14 +1224,16 @@ var init_expert_store = __esm({
           c.selected = selected;
           c.tokenHash = await digest(new TextEncoder().encode(token));
           c.expiresAt = Date.now() + v.days * 864e5;
+          c.previewKey = crypto.randomUUID();
           c.shareVersion++;
           c.status = "shared";
           c.version++;
           await this.storage.put("case:" + id, c);
-          return Response.json({ token, version: c.version, expiresAt: c.expiresAt });
+          return Response.json({ token, previewKey: c.previewKey, version: c.version, expiresAt: c.expiresAt });
         }
         if (action === "revoke") {
           delete c.tokenHash;
+          delete c.previewKey;
           c.status = c.status === "approved" ? "approved" : "draft";
           c.version++;
           await this.storage.put("case:" + id, c);
@@ -1620,6 +1659,7 @@ async function publishCampusBase(env, body) {
 var keys, MAX_IMAGE, utf8base64, worker_default;
 var init_worker = __esm({
   "worker.js"() {
+    init_expert_preview();
     init_ecology_photo_state();
     init_ecology_position_core();
     init_webapi();
@@ -1640,6 +1680,7 @@ var init_worker = __esm({
       const origin = request.headers.get("Origin");
       const headers = { "Content-Type": "application/json", "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN, "Vary": "Origin", "Cache-Control": "no-store" };
       const reply = (value, status = 200) => new Response(JSON.stringify(value), { status, headers });
+      if (new URL(request.url).pathname.startsWith("/expert-preview/")) return expertPreview(request, env);
       if (origin !== env.ALLOWED_ORIGIN) return reply({ error: "\u4F86\u6E90\u7DB2\u57DF\u4E0D\u5141\u8A31" }, 403);
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...headers, "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type, X-File-Name, X-Media-Consent, X-Video-Info", "Access-Control-Max-Age": "3600" } });
       if (new URL(request.url).pathname.startsWith("/expert/")) {

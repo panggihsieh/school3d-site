@@ -1,3 +1,4 @@
+import {expertPreview} from './expert-preview.js';
 import {validPhotoKey,validatePhotoOverride,validatePhotoManifest,photoLocked} from '../dist/ecology-photo-state.js';
 import {validEcologyId,validateEcologyPosition} from '../dist/ecology-position-core.js';
 import {createRemoteJWKSet, jwtVerify} from 'jose';
@@ -107,6 +108,7 @@ export default {async fetch(request,env){
  env={FIREBASE_PROJECT:'school3d-site',ADMIN_EMAIL:'teacher.hsieh@gmail.com',ALLOWED_ORIGIN:'https://panggihsieh.github.io',GITHUB_REPO:'panggihsieh/school3d-site',GITHUB_BRANCH:'main',...env};
  const origin=request.headers.get('Origin');const headers={'Content-Type':'application/json','Access-Control-Allow-Origin':env.ALLOWED_ORIGIN,'Vary':'Origin','Cache-Control':'no-store'};
  const reply=(value,status=200)=>new Response(JSON.stringify(value),{status,headers});
+ if(new URL(request.url).pathname.startsWith('/expert-preview/'))return expertPreview(request,env);
  if(origin!==env.ALLOWED_ORIGIN)return reply({error:'來源網域不允許'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type, X-File-Name, X-Media-Consent, X-Video-Info','Access-Control-Max-Age':'3600'}});
  if(new URL(request.url).pathname.startsWith('/expert/')){

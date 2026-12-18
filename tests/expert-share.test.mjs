@@ -5,7 +5,7 @@ import {expertHelpTitle,expertHelpMessage} from '../dist/expert-share.js';
 test('clipboard help includes tree label and preserves complete guest URL',()=>{
  const url='https://example.com/expert.html?tree=MOE1&case=case#token=secret';
  const message=expertHelpMessage({label:'T046',question:'private question'},url);
- assert.equal(expertHelpTitle({label:'T046'}),'【校樹辨識求救】大南國小 T046');
+ assert.equal(expertHelpTitle({label:'T046'}),'T046｜校樹辨識求救');
  assert.ok(message.endsWith('\n'+url));
  assert.ok(!message.includes('private question'));
  assert.throws(()=>expertHelpMessage({},''));

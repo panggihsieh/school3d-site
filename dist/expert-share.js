@@ -1,5 +1,5 @@
 export function expertHelpTitle(caseInfo){
- return '【校樹辨識求救】大南國小 '+(caseInfo?.label||'校樹');
+ return (caseInfo?.label||'校樹')+'｜校樹辨識求救';
 }
 export function expertHelpMessage(caseInfo,url){
  if(!url)throw Error('請先產生專家連結');

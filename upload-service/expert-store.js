@@ -22,6 +22,14 @@ export class ExpertCaseStore{
   }
   if(!/^[a-f0-9-]{36}$/.test(id))fail('案件不存在',404);
   const c=await this.storage.get('case:'+id);if(!c)fail('案件不存在',404);
+  if(action==='preview'){
+   if(request.method!=='GET')fail('Method not allowed',405);
+   if(!c.previewKey||request.headers.get('X-Preview-Key')!==c.previewKey||Date.now()>=c.expiresAt||!c.tokenHash||!['shared','responded','approved'].includes(c.status))fail('分享預覽已失效',403);
+   const frame=c.frames.find(f=>f.id===c.selected[0]);if(!frame)fail('照片不存在',404);
+   if(path[4]!=='image')return Response.json({label:c.label});
+   const chunks=[];for(let i=0;i<frame.chunks;i++){const bytes=await this.storage.get('asset:'+id+':'+frame.id+':'+i);if(!bytes)fail('照片不完整',404);chunks.push(new Uint8Array(bytes));}
+   return new Response(new Blob(chunks,{type:'image/jpeg'}),{headers:{'Content-Type':'image/jpeg','Cache-Control':'no-store'}});
+  }
   const share=request.headers.get('X-Share-Hash'),validShare=share&&share===c.tokenHash&&Date.now()<c.expiresAt&&['shared','responded','approved'].includes(c.status);
   if(!admin&&!validShare)fail('連結無效、已撤銷或已到期',403);
   if(request.method==='GET'&&!action){if(admin&&c.status==='approving'&&Date.now()-(c.approvalStartedAt||0)>120000){c.status='responded';c.version++;await this.storage.put('case:'+id,c);}return Response.json(admin?{...c,tokenHash:undefined}:publicCase(c));}
@@ -58,9 +66,9 @@ export class ExpertCaseStore{
    if(!c.video||c.status==='approved')fail('請先上傳原始影片');if(v.confirmed!==true||!Array.isArray(v.selected)||!v.selected.length||v.selected.length>24)fail('請確認並勾選至少一張清晰候選照片');
    const selected=[...new Set(v.selected)];if(selected.some(key=>!c.frames.some(f=>f.id===key)))fail('候選照片不存在');
    if(![3,7,30].includes(v.days))fail('分享期限無效');
-   const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');c.selected=selected;c.tokenHash=await digest(new TextEncoder().encode(token));c.expiresAt=Date.now()+v.days*86400000;c.shareVersion++;c.status='shared';c.version++;await this.storage.put('case:'+id,c);return Response.json({token,version:c.version,expiresAt:c.expiresAt});
+   const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');c.selected=selected;c.tokenHash=await digest(new TextEncoder().encode(token));c.expiresAt=Date.now()+v.days*86400000;c.previewKey=crypto.randomUUID();c.shareVersion++;c.status='shared';c.version++;await this.storage.put('case:'+id,c);return Response.json({token,previewKey:c.previewKey,version:c.version,expiresAt:c.expiresAt});
   }
-  if(action==='revoke'){delete c.tokenHash;c.status=c.status==='approved'?'approved':'draft';c.version++;await this.storage.put('case:'+id,c);return Response.json({ok:true});}
+  if(action==='revoke'){delete c.tokenHash;delete c.previewKey;c.status=c.status==='approved'?'approved':'draft';c.version++;await this.storage.put('case:'+id,c);return Response.json({ok:true});}
   if(action==='approve'){
    const reply=c.replies.find(r=>r.id===v.replyId&&r.shareVersion===c.shareVersion);if(c.status!=='responded'||!reply||!reply.name||v.confirmed!==true)fail('請選擇本次分享的辨識結果並確認核准');
    c.status='approving';c.approvalStartedAt=Date.now();await this.storage.put('case:'+id,c);
