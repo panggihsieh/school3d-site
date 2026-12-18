@@ -1000,6 +1000,20 @@ var init_expert_publish = __esm({
 });
 
 // expert-store.js
+function videoProcessing(info, size, sha256) {
+  if (!info) return void 0;
+  let v;
+  try {
+    if (info.length > 1800) fail("\u5F71\u7247\u8655\u7406\u8CC7\u8A0A\u904E\u9577");
+    v = JSON.parse(decodeURIComponent(info));
+  } catch {
+    fail("\u5F71\u7247\u8655\u7406\u8CC7\u8A0A\u7121\u6548");
+  }
+  if (typeof v.compressed !== "boolean" || !Number.isSafeInteger(v.sourceSize) || v.sourceSize < size || v.sourceSize > 200 * 1024 * 1024 || !/^[a-f0-9]{64}$/.test(v.sourceSha256 || "") || !Number.isFinite(v.duration) || v.duration <= 0 || v.duration > 600 || ![v.width, v.height].every((n) => Number.isInteger(n) && n > 0 && n <= 16384) || v.audioRemoved !== v.compressed) fail("\u5F71\u7247\u8655\u7406\u8CC7\u8A0A\u7121\u6548");
+  if (v.compressed && (size >= v.sourceSize || Math.max(v.width, v.height) > 1280)) fail("\u58D3\u7E2E\u5F71\u7247\u5C3A\u5BF8\u7121\u6548");
+  if (!v.compressed && (size !== v.sourceSize || sha256 !== v.sourceSha256)) fail("\u539F\u6A94\u8CC7\u8A0A\u4E0D\u7B26");
+  return { compressed: v.compressed, sourceName: str(v.sourceName, 180), sourceSize: v.sourceSize, sourceSha256: v.sourceSha256, width: v.width, height: v.height, duration: v.duration, audioRemoved: v.audioRemoved, method: v.compressed ? "browser-canvas-mediarecorder" : "original-smaller" };
+}
 function expertReply(v) {
   return { expert: str(v.expert, 100), name: str(v.name, 120, false), scientificName: str(v.scientificName, 180, false), family: str(v.family, 120, false), confidence: ["\u9AD8", "\u4E2D", "\u4F4E", "\u8CC7\u6599\u4E0D\u8DB3"].includes(v.confidence) ? v.confidence : fail("\u8ACB\u9078\u64C7\u4FE1\u5FC3\u7A0B\u5EA6"), basis: str(v.basis, 3e3), needs: str(v.needs, 2e3, false) };
 }
@@ -1143,8 +1157,9 @@ var init_expert_store = __esm({
           if (bytes.length < 12) fail("\u5F71\u7247\u6A94\u6848\u7121\u6548");
           const mp4 = new TextDecoder().decode(bytes.slice(4, 8)) === "ftyp", webm = [26, 69, 223, 163].every((v2, i) => bytes[i] === v2);
           if (!(type === "video/webm" ? webm : mp4)) fail("\u5F71\u7247\u5BB9\u5668\u8207\u683C\u5F0F\u4E0D\u7B26");
+          const sha256 = await digest(bytes), processing = videoProcessing(request.headers.get("X-Video-Info"), bytes.length, sha256);
           const media = await this.putAsset(c, bytes, type);
-          c.video = { ...media, sha256: await digest(bytes), name: decodeURIComponent(request.headers.get("X-File-Name") || "original-video").slice(0, 180), rightsConfirmedAt: (/* @__PURE__ */ new Date()).toISOString(), uploadedBy: admin };
+          c.video = { ...media, sha256, ...processing ? { processing } : {}, name: decodeURIComponent(request.headers.get("X-File-Name") || "original-video").slice(0, 180), rightsConfirmedAt: (/* @__PURE__ */ new Date()).toISOString(), uploadedBy: admin };
           c.version++;
           await this.storage.put("case:" + id, c);
           return Response.json(c.video, { status: 201 });
@@ -1626,7 +1641,7 @@ var init_worker = __esm({
       const headers = { "Content-Type": "application/json", "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN, "Vary": "Origin", "Cache-Control": "no-store" };
       const reply = (value, status = 200) => new Response(JSON.stringify(value), { status, headers });
       if (origin !== env.ALLOWED_ORIGIN) return reply({ error: "\u4F86\u6E90\u7DB2\u57DF\u4E0D\u5141\u8A31" }, 403);
-      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...headers, "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type, X-File-Name, X-Media-Consent", "Access-Control-Max-Age": "3600" } });
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...headers, "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type, X-File-Name, X-Media-Consent, X-Video-Info", "Access-Control-Max-Age": "3600" } });
       if (new URL(request.url).pathname.startsWith("/expert/")) {
         if (!env.EXPERT_CASES) return reply({ error: "\u5C08\u5BB6\u8FA8\u8B58\u670D\u52D9\u5C1A\u672A\u555F\u7528" }, 503);
         const authorization = request.headers.get("Authorization") || "";
@@ -1646,7 +1661,7 @@ var init_worker = __esm({
           const isVideo = new URL(request.url).pathname.endsWith("/video");
           const body = request.method === "POST" ? await limitedBytes(request, isVideo ? 30 * 1024 * 1024 : 4e5) : void 0;
           const stub = env.EXPERT_CASES.get(env.EXPERT_CASES.idFromName(treeId));
-          const result = await stub.fetch(new Request("https://expert.internal" + new URL(request.url).pathname, { method: request.method, headers: { "Content-Type": request.headers.get("Content-Type") || "application/json", "X-File-Name": request.headers.get("X-File-Name") || "", "X-Media-Consent": request.headers.get("X-Media-Consent") || "", ...uid ? { "X-Verified-Uid": uid } : { "X-Share-Hash": hash } }, body }));
+          const result = await stub.fetch(new Request("https://expert.internal" + new URL(request.url).pathname, { method: request.method, headers: { "Content-Type": request.headers.get("Content-Type") || "application/json", "X-File-Name": request.headers.get("X-File-Name") || "", "X-Media-Consent": request.headers.get("X-Media-Consent") || "", "X-Video-Info": request.headers.get("X-Video-Info") || "", ...uid ? { "X-Verified-Uid": uid } : { "X-Share-Hash": hash } }, body }));
           return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers, "Content-Type": result.headers.get("Content-Type") || "application/json", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow" } });
         } catch (e) {
           return reply({ error: e.status ? e.message : "\u8FA8\u8B58\u670D\u52D9\u66AB\u6642\u7121\u6CD5\u9023\u7DDA" }, e.status || 503);
