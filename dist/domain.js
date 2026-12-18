@@ -34,7 +34,11 @@ export function validateData(raw){
 }
 
 export function mergeOfficialData(defaults,saved,legacy) {
- if(saved.dataset===defaults.dataset)return saved;
+ if(saved.dataset===defaults.dataset){
+  const approved=new Map(defaults.points.filter(p=>p.identification?.caseId).map(p=>[p.id,p]));
+  const fields=['name','species','scientificName','family','sourceSpeciesCode','originalTaxonomy','identification'];
+  return {...saved,points:saved.points.map(p=>{const source=approved.get(p.id);if(!source)return p;const next={...p};for(const field of fields)next[field]=source[field];return next;})};
+ }
  const sourceIds=new Set(defaults.points.filter(p=>p.sourceTreeId).map(p=>p.id));
  const legacyById=new Map(legacy.points.map(p=>[p.id,p]));
  const fields=['name','area','description','species','x','z','confirmed','dbh','height','stock','uptake','emissions','year','method','boundary'];

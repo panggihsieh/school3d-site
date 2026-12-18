@@ -29,6 +29,7 @@ jobs:
           node --check dist/expert.js
           node --check dist/expert-media.js
           node --test tests/expert-media.test.mjs
+          node --test tests/expert-name-sync.test.mjs
           node --check dist/ecology-spots.js
           node --check dist/ecology-photo-editor.js
           node --check dist/ecology-photo-state.js
