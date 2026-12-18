@@ -37,18 +37,18 @@ export function gridLines(base,step){
 
 // Layer 5 uses the continuous coordinates of layer 3, even when its lines
 // are hidden. Keep the unmodified GPS match alongside any image override.
-export function matchTrees(grid,mode,trees,controls,locks){
+export function matchTrees(grid,mode,trees,controls,locks,refs=new Map()){
  const anchors=new Map(controls.map(p=>[p.id,p]));
  const rows=[];
  for(const tree of trees){
   const {id,longitude,latitude}=tree;
   const gps=grid&&validCoordinate([longitude,latitude])?grid.pixel(longitude,latitude):null;
   const match=Number.isFinite(gps?.x)&&Number.isFinite(gps?.y)?gps:null;
-  const fixed=locks.get(id)??anchors.get(id);
+  const fixed=locks.get(id)??anchors.get(id)??refs.get(id);
   if(!match&&!fixed)continue;
   const xy=fixed?anchorPhoto(fixed):originalAtlasPoint(match,mode);
   const {x,y}=fixed?projectAtlasPoint(...xy,mode):match;
-  rows.push({...tree,gps:match,xy,x,y,anchor:fixed,placement:locks.has(id)?'locked':fixed?'anchor':'gps'});
+  rows.push({...tree,gps:match,xy,x,y,anchor:fixed,placement:locks.has(id)?'locked':anchors.has(id)?'anchor':fixed?'carbon':'gps'});
  }
  return rows;
 }
@@ -74,6 +74,7 @@ export function setupGrid(map,svg,onProjection){
   readout.textContent='移動游標或輕點地圖查看座標';
   const status=get('gps-fit');
   status.textContent=!fit?'尚未校準，請設定至少兩棵相距較遠的基準樹。':
+   fit.sampleCount?'植物碳資訊與手動基準共 '+fit.sampleCount+' 組 GPS 校準，須另以現場樹位核對。':
    controls.length===2?'已用兩棵樹對位，請用其他已知樹核對。':
    '基準樹對位偏差（公尺） '+controls.map(t=>t.label+' '+fit.error(t).toFixed(1)).join('、')+'。請另用未固定的樹核對。';
   const lines=gridLines(base,Number(spacing.value));

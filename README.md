@@ -8,7 +8,7 @@
 
 ## 重要紀錄｜校樹互動定位
 
-[校樹互動定位](https://panggihsieh.github.io/school3d-site/tree/aerial-review.html)以 **① 原始空拍** 為準，據此繪製② SVG 並放置④地名。樹位依 **⑥ 地理底圖 → ③ GPS 格線 → ⑤ 校樹位置** 換算。重新校準時，逐株鎖定及手動固定的位置會保留。
+[校樹互動定位](https://panggihsieh.github.io/school3d-site/tree/aerial-review.html)以 **① 原始空拍** 為準，據此繪製② SVG 並放置④地名。依[重要 pipeline](docs/CAMPUS-TREE-PIPELINE.md)套用植物碳資訊樹位，疊加 **⑥ 地理底圖 → ③ GPS 格線 → ⑤ 校樹位置** 的推算結果。重新校準時，逐株鎖定及手動固定的位置會保留。
 
 查閱[六個圖層的疊放順序、定位依據與核對方式](dist/tree/assets/AERIAL-SOURCE.md)及[專案維護規則](AGENTS.md)。
 

@@ -1,11 +1,12 @@
 import {mountTreeLockMenu} from './tree-lock-menu.js?v=1';
-import {matchTrees,setupGrid} from './aerial-grid.js?v=grid-trees-1';
-import {setupBasemap} from './atlas-map.js?v=grid-trees-1';
+import {matchTrees,setupGrid} from './aerial-grid.js?v=carbon-1';
+import {campusBase,setupBasemap} from './atlas-map.js?v=grid-trees-1';
 import {findTrees,voiceSearch,searchInventory} from './atlas-search.js?v=2';
-import {atlasFrame,photoAnchor} from './atlas-frame.js?v=grid-trees-1';
+import {atlasFrame,photoAnchor,anchorPhoto,projectAtlasPoint,originalAtlasPoint} from './atlas-frame.js?v=grid-trees-1';
 import {color,group,family,palette,slots} from './atlas-labels.js?v=4';
 import {validateView,validateTreeLocks,createTreeLocks} from './atlas-view.js?v=global-locks-1';
 import {loadPlants} from './tree-source.js';
+import {carbonReferences,carbonFit} from './carbon-registration.js';
 import {fitTrees} from './calibration.js';
 const get=id=>document.getElementById(id);
 const svg=(name,attrs,parent,text)=>{
@@ -268,22 +269,31 @@ async function init(){
 
  const drawGrid=setupGrid(map,svg,drawTrees);
  const basemap=setupBasemap(map,drawGrid);
- const checkGPS=get('gps-check');
+ const checkGPS=get('gps-check'),before=get('before-fit');
+ let refs=new Map(),revision='';
+ try{
+  await import('./layer-data.js?v=fast-map-1');
+  const {readPublication}=await import('./layer-feed.js?v=4');
+  const pub=await readPublication().catch(()=>null);
+  refs=carbonReferences(valid,window.CAMPUS_TREE_LAYER_DATA.trees,pub?.settings.objectState);
+  revision=pub?.revision?'全站第 '+pub.revision+' 版':'本機基準';
+ }catch{revision='碳圖載入失敗，沿用原投影';}
+ before.onchange=()=>{if(before.checked)checkGPS.checked=true;render();};
  get('gps-toggle').onchange=get('gps-step').onchange=checkGPS.onchange=render;
  function render(){
   lockMenu.close();
-  fit=fitTrees(controls);
+  fit=carbonFit(refs,controls)??fitTrees(controls);
   for(const b of buttons)b.setAttribute('aria-pressed',picker.value===b.dataset.id);
   get('undo').disabled=!undo.length;
   get('release').disabled=!controls.some(p=>p.id===picker.value);
-  get('status').textContent=notice||(controls.length===0?'拖曳樹冠，放開即固定':controls.length===1?'已平移，請再拖另一棵較遠的樹':fit?'已依 '+controls.length+' 棵基準樹對位':'基準樹過近，請改選較遠的樹');
+  get('status').textContent=notice||(fit?.sampleCount?'植物碳資訊 · '+revision+' · '+fit.sampleCount+' 組 GPS 校準，手動固定 '+controls.length+' 株':controls.length===0?'拖曳樹冠，放開即固定':controls.length===1?'已平移，請再拖另一棵較遠的樹':fit?'已依 '+controls.length+' 棵基準樹對位':'基準樹過近，請改選較遠的樹');
   updateLabels();
   basemap.update(get('frame').selectedIndex,controls,fit,valid.find(t=>t.id===picker.value));
  }
  function drawTrees(grid){
   layer.replaceChildren();
   const mode=get('frame').selectedIndex;
-  rows=matchTrees(grid,mode,valid,controls,treeLocks);
+  rows=matchTrees(grid,mode,valid,controls,treeLocks,refs);
   const {width:w,height:h}=atlasFrame(mode);
   const inside=t=>t.x>=0&&t.x<=w&&t.y>=0&&t.y<=h;
   const visible=rows.filter(inside);
@@ -298,17 +308,39 @@ async function init(){
   const show=get('showTrees').checked;
   checkGPS.disabled=!show||!matched.length;
   const checking=checkGPS.checked&&!checkGPS.disabled;
-  get('gps-key').hidden=!checking;
+  get('gps-key').hidden=!checking;before.disabled=!checking;
   const status=get('tree-match');
-  if(!show){summary.textContent=status.textContent='⑤ 校樹位置已隱藏';return;}
-  const source={gps:'依③格線定位',anchor:'手動固定的基準樹',locked:'🔒 已鎖定圖片位置'};
+  if(!show){get("outside-trees").hidden=true;summary.textContent=status.textContent='⑤ 校樹位置已隱藏';return;}
+  const source={carbon:'植物碳資訊基準',gps:'依③格線定位',anchor:'手動固定的基準樹',locked:'🔒 已鎖定圖片位置'};
   const shared=chosen?valid.filter(t=>t.id!==chosen.id&&t.longitude===chosen.longitude&&t.latitude===chosen.latitude):[];
   const overlap=shared.length?' · 與 '+shared.map(t=>t.label).join('、')+' 共用 GPS':'';
   summary.textContent=chosen?chosen.label+' '+chosen.species+' · '+amount(chosen)+' · '+chosen.latitude+', '+chosen.longitude+(!row?'（無法定位）':!active?'（圖外，請切換原始方向）':''):
-   (fit?'依 '+controls.length+' 棵基準樹校準':'GPS 粗估 · 尚未校準')+' ｜ 圖內 '+visible.length+' / '+valid.length+' 棵';
-  const report=['⑤ 校樹依③換算 '+matched.length+' / '+valid.length+' 株','圖內 '+visible.length+' 株'];
+   (fit?.sampleCount?'植物碳資訊校準':fit?'依 '+controls.length+' 棵基準樹校準':'GPS 粗估 · 尚未校準')+' ｜ 圖內 '+visible.length+' / '+valid.length+' 棵';
+  const report=['⑤ 碳圖 '+refs.size+' 株 · ③ GPS 換算 '+matched.length+' / '+valid.length+' 株','圖內 '+visible.length+' 株'];
   if(matched.length>inGrid.length)report.push((matched.length-inGrid.length)+' 株 GPS 在圖外');
-  if(fixed.length)report.push('保留 '+fixed.length+' 株固定位置');
+  const preserved=fixed.filter(t=>t.placement!=='carbon').length;
+  if(preserved)report.push('保留 '+preserved+' 株鎖定或手動固定位置');
+  if(visible.length<rows.length)report.push('樹位圖外 '+(rows.length-visible.length)+' 株');
+  get('outside-trees').hidden=visible.length===rows.length;
+  get('outside-list').textContent=rows.filter(t=>!inside(t)).map(t=>t.label).join('、');
+  if(checking){
+   const old=campusBase(mode,controls,fitTrees(controls));
+   const errors=[],initial=[];
+   for(const t of matched){
+    const ref=refs.get(t.id);
+    if(!ref)continue;
+    const [x,y]=anchorPhoto(ref);
+    t.reference=projectAtlasPoint(x,y,mode);
+    t.previous=old?.pixel(t.longitude,t.latitude);
+    const delta=p=>{const [u,v]=originalAtlasPoint(p,mode);return Math.hypot(x-u,y-v);};
+    if(!chosen||chosen.id===t.id){
+     errors.push(delta(t.gps));
+     if(t.previous)initial.push(delta(t.previous));
+    }
+   }
+   const mean=a=>(a.reduce((sum,v)=>sum+v,0)/a.length).toFixed(2);
+   if(errors.length)report.push((chosen?'所選樹':'平均')+'碳圖與 GPS 偏差 '+(initial.length?mean(initial)+' → ':'')+mean(errors)+' px');
+  }
   if(!grid)report.push('座標無法換算，請核對基準樹');
   if(chosen)report.push(chosen.label+' '+(row?source[row.placement]:'無法定位')+overlap+(row?.gps&&!inside(row.gps)?'（GPS 在圖外）':''));
   status.textContent=report.join(' · ');
@@ -342,6 +374,16 @@ async function init(){
   }
   if(checking){
    const crosses=svg('g',{'pointer-events':'none','stroke-linecap':'round'},layer);
+   for(const t of matched){
+    if(t.reference&&inside(t.reference)&&t.placement!=='carbon'){
+     svg('circle',{cx:t.reference.x,cy:t.reference.y,r:8,stroke:'#9925dc','stroke-width':3,fill:'none'},crosses);
+    }
+    if(before.checked&&t.previous&&inside(t.previous)){
+     const {x,y}=t.previous;
+     if(inside(t.gps))svg('line',{x1:x,y1:y,x2:t.gps.x,y2:t.gps.y,stroke:'#ff8314','stroke-dasharray':'3 4'},crosses);
+     svg('path',{transform:'translate('+x+' '+y+')',d:'M0 -6L6 0 0 6 -6 0Z',fill:'#ff8314',stroke:'#462500'},crosses);
+    }
+   }
    for(const t of inGrid){
     const {x,y}=t.gps;
     const g=svg('g',{'data-gps':t.id,transform:'translate('+x+' '+y+')',opacity:chosen&&t.id!==chosen.id ? .45 : 1},crosses);
