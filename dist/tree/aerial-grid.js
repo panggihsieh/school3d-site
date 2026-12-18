@@ -1,12 +1,15 @@
 import {validCoordinate} from './atlas-basemap.js';
-import {anchorPhoto,originalAtlasPoint,projectAtlasPoint} from './atlas-frame.js?v=grid-trees-1';
+import {campusFrame,anchorPhoto,originalAtlasPoint,projectAtlasPoint} from './atlas-frame.js?v=full-campus-1';
 export {gridTransform} from './atlas-basemap.js';
 
 // Layer 3 only consumes the current layer 6 projection. Project each parallel
 // and meridian instead of interpolating latitude in screen pixels.
-export function gridLines(base,step){
+export function gridLines(base,step,bounds=base){
  if(!base||!Number.isFinite(step)||step<=0)return null;
- const {corners,width:w,height:h}=base;
+ const {width:w,height:h,top=0}=bounds;
+ const corners=bounds===base?base.corners:
+  [[0,top],[w,top],[w,top+h],[0,top+h]].map(([x,y])=>base.at(x,y));
+ if(!corners.every(validCoordinate))return null;
  const lines=[];
  for(const axis of [0,1]){
   const values=corners.map(p=>p[axis]);
@@ -19,7 +22,7 @@ export function gridLines(base,step){
    if(!ends.every(p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y)))return null;
    const [{x,y},end]=ends,dx=end.x-x,dy=end.y-y;
    let lo=0,hi=1;
-   for(const [start,delta,max] of [[x,dx,w],[y,dy,h]]){
+   for(const [start,delta,max] of [[x,dx,w],[y-top,dy,h]]){
     if(Math.abs(delta)<1e-9){
      if(start<0||start>max)hi=-1;
      continue;
@@ -77,9 +80,9 @@ export function setupGrid(map,svg,onProjection){
    fit.sampleCount?'植物碳資訊與手動基準共 '+fit.sampleCount+' 組 GPS 校準，須另以現場樹位核對。':
    controls.length===2?'已用兩棵樹對位，請用其他已知樹核對。':
    '基準樹對位偏差（公尺） '+controls.map(t=>t.label+' '+fit.error(t).toFixed(1)).join('、')+'。請另用未固定的樹核對。';
-  const lines=gridLines(base,Number(spacing.value));
+  const frame=campusFrame(get('frame').selectedIndex);
+  const lines=gridLines(base,Number(spacing.value),frame);
   if(!lines){readout.textContent='對位範圍異常，請檢查基準樹間距或加大格距。';return;}
-  const {width:w,height:h}=base;
   const labels=[];
   for(const {axis,value,major,x1,y1,x2,y2} of lines){
    const attrs={x1,y1,x2,y2,'vector-effect':'non-scaling-stroke'};
@@ -88,7 +91,8 @@ export function setupGrid(map,svg,onProjection){
    if(!major)continue;
    for(const t of [.15,.85,.32,.68,.5]){
     const x=x1+t*(x2-x1),y=y1+t*(y2-y1);
-    if(x<62||x>w-62||y<15||y>h-15||labels.some(l=>Math.abs(l.x-x)<123&&Math.abs(l.y-y)<28))continue;
+    const fits=[-64,64].every(dx=>[-15,15].every(dy=>frame.inside({x:x+dx,y:y+dy})));
+    if(!fits||labels.some(l=>Math.abs(l.x-x)<128&&Math.abs(l.y-y)<30))continue;
     labels.push({x,y,text:value.toFixed(5)+'°'+(axis?'N':'E'),axis});break;
    }
   }

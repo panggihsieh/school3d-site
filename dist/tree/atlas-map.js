@@ -1,6 +1,6 @@
 import {googleMapsURL,localBase,validCoordinate} from './atlas-basemap.js';
-import {createGoogleLayer,loadGoogleMaps} from './atlas-google.js';
-import {anchorPhoto} from './atlas-frame.js?v=grid-trees-1';
+import {createGoogleLayer,loadGoogleMaps} from './atlas-google.js?v=full-campus-1';
+import {anchorPhoto,campusFrame} from './atlas-frame.js?v=full-campus-1';
 
 const get=id=>document.getElementById(id);
 // Only the continuous campus calibration belongs to layer 6. Per-tree image
@@ -35,10 +35,11 @@ export function setupBasemap(map,drawGrid){
 
  function locate(){
   marker.setAttribute('display','none');
+  const frame=campusFrame(mode);
   let pair,caption;
   if(point&&base){
    const p=base.pixel(...point);
-   if(p.x>=0&&p.x<=base.width&&p.y>=0&&p.y<=base.height){
+   if(frame.inside(p)){
     marker.setAttribute('transform','translate('+p.x+' '+p.y+')');
     marker.removeAttribute('display');
     pair=point;
@@ -50,7 +51,7 @@ export function setupBasemap(map,drawGrid){
    caption=chosen.label+' 清冊';
   }
   if(!pair&&base){
-   pair=base.at(base.width/2,base.height/2);
+   pair=base.at(frame.width/2,frame.top+frame.height/2);
    caption='圖心推估';
   }
   link.hidden=!validCoordinate(pair);
@@ -85,6 +86,7 @@ export function setupBasemap(map,drawGrid){
   e.preventDefault();
   e.stopImmediatePropagation();
   const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(map.getScreenCTM().inverse());
+  if(!campusFrame(mode).inside(p))return;
   const pair=base?.at(p.x,p.y);
   if(validCoordinate(pair)){
    point=pair;
@@ -95,7 +97,7 @@ export function setupBasemap(map,drawGrid){
  coordinate.setAttribute('role','status');
 
  function applyBlend(){
-  get('scene').setAttribute('opacity',online?opacity.value/100:1);
+  get('imagery').setAttribute('opacity',online?opacity.value/100:1);
   get('base-percent').value=opacity.value+'%';
  }
  opacity.oninput=applyBlend;

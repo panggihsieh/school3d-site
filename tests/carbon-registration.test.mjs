@@ -4,8 +4,9 @@ import {readFileSync} from 'node:fs';
 import {masterPlants} from '../dist/tree/tree-source.js';
 import {carbonFit,carbonReferences} from '../dist/tree/carbon-registration.js';
 import {campusBase} from '../dist/tree/atlas-map.js';
-import {anchorPhoto,atlasFrame,originalAtlasPoint} from '../dist/tree/atlas-frame.js';
-import {matchTrees} from '../dist/tree/aerial-grid.js';
+import {anchorPhoto,atlasFrame,campusFrame,originalAtlasPoint} from '../dist/tree/atlas-frame.js';
+import {gridLines,matchTrees} from '../dist/tree/aerial-grid.js';
+import {createTreeLocks} from '../dist/tree/atlas-view.js';
 const plants=masterPlants(JSON.parse(readFileSync(new URL('../dist/data.json',import.meta.url))));
 globalThis.window={};
 await import('../dist/tree/layer-data.js');
@@ -25,12 +26,32 @@ test('carbon registration and GPS residuals in each frame',()=>{
   },0)/rows.length;
   const rows=locate(fit);
   const count=rows.filter(r=>r.x>=0&&r.x<=width&&r.y>=0&&r.y<=height).length;
-  console.log({mode,count,before:mean(locate(null)),after:mean(rows)});
+  const frame=campusFrame(mode);
+  const displayed=rows.filter(frame.inside).length;
+  console.log({mode,original:count,displayed,before:mean(locate(null)),after:mean(rows)});
   assert.equal(count,112);
+  assert.equal(displayed,127);
+  assert.ok(rows.every(r=>frame.inside(r.gps)));
   assert.ok(mean(rows)<0.25);
   const exceptions=rows.filter(r=>fit.error(refs.get(r.id))>0.1).map(r=>r.label).sort();
   assert.deepEqual(exceptions,['T001','T030','T058']);
   assert.ok(rows.every(r=>r.placement==='carbon'));
+ }
+});
+test('all 127 carbon references can be locked and the GPS grid covers the extended area',()=>{
+ const {locks,unplaced}=createTreeLocks(plants,t=>refs.get(t.id));
+ assert.equal(locks.length,127);
+ assert.deepEqual(unplaced,[]);
+ for(const mode of [0,1,2]){
+  const base=campusBase(mode,[],carbonFit(refs,[]));
+  for(const step of [.0002,.0001,.00005,.00002]){
+   const lines=gridLines(base,step,campusFrame(mode));
+   const extended=lines.filter(({x1,y1,x2,y2})=>mode===2?Math.min(y1,y2)<-300:Math.max(x1,x2)>1479);
+   assert.deepEqual(new Set(extended.map(line=>line.axis)),new Set([0,1]));
+   for(const l of extended){
+    for(const [x,y] of [[l.x1,l.y1],[l.x2,l.y2]])assert.ok(Math.abs(base.at(x,y)[l.axis]-l.value)<1e-8);
+   }
+  }
  }
 });
 test('offsets rotate, locks win over manual, missing IDs use grid and GPS is immutable',()=>{

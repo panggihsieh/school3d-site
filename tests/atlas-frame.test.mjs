@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {atlasFrame,projectAtlasPoint} from '../dist/tree/atlas-frame.js';
+import {atlasFrame,campusFrame,projectAtlasPoint} from '../dist/tree/atlas-frame.js';
 test('horizontal frames include the original wall strip at image rows 1020–1179',()=>{
  for(const mode of [0,1]){
   const frame=atlasFrame(mode);
@@ -20,6 +20,34 @@ test('expanding the viewport preserves original image coordinates and relative t
   assert.deepEqual(original,{a:760,b:1120});
  }
  assert.throws(()=>atlasFrame(3),RangeError);
+});
+
+test('the registered aerial meets the original photo at the same pixels in all three frames',()=>{
+ const html=readFileSync(new URL('../dist/tree/aerial-review.html',import.meta.url),'utf8');
+ const matrix=html.match(/<image id="wide-photo"[^>]*transform="matrix\(([^)]+)\)"/)[1];
+ const [a,b,c,d,e,f]=matrix.split(' ').map(Number);
+ // Registered image pixels at the court, track, front gate and two ends of the join.
+ for(const [u,v,x,y] of [[533,322,457,666],[839,587,722,360],[196,1171,1306,1003],[1199,20,155,0],[1199,1248,1383,0]]){
+  for(const mode of [0,1,2]){
+   const point=projectAtlasPoint(a*u+c*v+e,b*u+d*v+f,mode);
+   assert.deepEqual(point,projectAtlasPoint(x,y,mode));
+   assert.ok(campusFrame(mode).inside(point));
+  }
+ }
+});
+
+test('the outer edge leaves room for a selected tree while blank corners stay outside the photo',()=>{
+ for(const mode of [0,1,2]){
+  const {inside,viewBox:[left,top,w,h]}=campusFrame(mode);
+  for(const [x,y] of [[155,-385],[1383,-385],[1460,1179],[155,1179]]){
+   const p=projectAtlasPoint(x,y,mode);
+   assert.ok(inside(p));
+   assert.ok(Math.min(p.x-left,p.y-top,left+w-p.x,top+h-p.y)>=40);
+  }
+  for(const [x,y] of [[154,-1],[1384,-1],[720,-386],[1000,1180]]){
+   assert.ok(!inside(projectAtlasPoint(x,y,mode)));
+  }
+ }
 });
 
 test('the traced drawing and its reference photo share one original pixel frame',()=>{

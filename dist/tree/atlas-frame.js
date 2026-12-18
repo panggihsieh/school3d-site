@@ -28,3 +28,25 @@ export function anchorPhoto({x,y}){
 export function photoAnchor([x,y]){
  return {x:x*600/photoWidth,y:12+y*485/photoHeight};
 }
+
+// The registered aerial has a 20 px border. Its right strip extends the
+// reference photo toward negative Y. Stop before the blank road-side corner.
+const extra=1604-2*20-photoHeight,stripEnd=trim+1228;
+export function inCampusPhoto(x,y,mode=2){
+ const eps=1e-8; // Round trips through the saved anchor scale can add a fraction of a pixel.
+ return x>=(mode===2?0:trim)-eps&&x<=photoWidth+eps&&y<=photoHeight+eps&&
+  (y>=-eps||(y>=-extra-eps&&x>=trim-eps&&x<=stripEnd+eps));
+}
+
+// Keep the original projection and saved coordinates, including in portrait.
+// Only the viewing window grows. Its gutter is for marker rings and lock icons.
+export function campusFrame(mode){
+ const {width,height,matrix}=atlasFrame(mode);
+ const raw=mode===2,top=raw?-extra:0;
+ const w=raw?width:width+extra,h=raw?height+extra:height;
+ const pad=42;
+ const left=raw?0:trim;
+ const outline='M'+left+' 0H'+trim+'V'+(-extra)+'H'+stripEnd+'V0H'+photoWidth+'V'+photoHeight+'H'+left+'Z';
+ const inside=p=>inCampusPhoto(...originalAtlasPoint(p,mode),mode);
+ return {width:w,height:h,top,matrix,inside,outline,viewBox:[-pad,top-pad,w+2*pad,h+2*pad]};
+}

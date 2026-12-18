@@ -1,4 +1,4 @@
-import {projectAtlasPoint} from './atlas-frame.js?v=photo-frame-1';
+import {campusFrame,inCampusPhoto,projectAtlasPoint} from './atlas-frame.js?v=full-campus-1';
 const get=id=>document.getElementById(id);
 export function showLesson({plants},drawLabels,svg){
  const {points,frame,alpha,names}=JSON.parse(atob(location.hash.slice(6)));
@@ -23,17 +23,17 @@ export function showLesson({plants},drawLabels,svg){
  function project(m){
   return trees.map(t=>({...t,...projectAtlasPoint(t.a,t.b,m)}));
  }
- const inside=t=>t.a>=0&&t.a<=1460&&t.b>=0&&t.b<=1179;
- const useFull=frame!==2&&project(frame).some(t=>inside(t)&&(t.x<0||t.y<0));
+ const inside=t=>inCampusPhoto(t.a,t.b);
+ const useFull=frame!==2&&project(frame).some(t=>inside(t)&&t.y<0);
  mode.selectedIndex=useFull?2:frame;
  mode.dispatchEvent(new Event('change'));
- const layer=get('trees'),{width,height}=layer.ownerSVGElement.viewBox.baseVal;
+ const layer=get('trees');
  const shown=project(mode.selectedIndex).filter(inside);
  const markers=new Map();
  for(const t of shown){
   markers.set(t.id,svg('circle',{cx:t.x,cy:t.y,r:11,stroke:'white','stroke-width':3,fill:'#bd4816'},layer));
  }
- drawLabels(layer,shown,width,height,false,false);
+ drawLabels(layer,shown,campusFrame(mode.selectedIndex),false,false);
  const found=new Set();
  function progress(){
   get('access').textContent='已找到 '+found.size+' / '+trees.length+' 棵'+(found.size===trees.length?'，全部完成！':'');

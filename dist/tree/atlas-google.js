@@ -60,9 +60,10 @@ export function createGoogleLayer(maps,host,svg,show,fail){
    if(!active||!this.wrapper||!registration||!this.getProjection())return;
    try{
     const base=googleBase(registration,this.getProjection(),maps.Point);
-    svg.style.width=base.width+'px';
-    svg.style.height=base.height+'px';
-    svg.style.transform='matrix('+base.matrix.join(',')+')';
+    const {width,height,x=0,y=0}=svg.viewBox?.baseVal??base;
+    svg.style.width=width+'px';
+    svg.style.height=height+'px';
+    svg.style.transform='matrix('+base.matrix.join(',')+') translate('+x+'px,'+y+'px)';
     svg.style.setProperty('--upright','matrix('+base.upright.join(',')+')');
     show(base);
    }catch{fail();}
@@ -77,7 +78,9 @@ export function createGoogleLayer(maps,host,svg,show,fail){
  function fit(){
   if(!active)return;
   const bounds=new maps.LatLngBounds();
-  for(const [lng,lat] of registration.corners)bounds.extend({lat,lng});
+  const box=svg.viewBox?.baseVal;
+  const corners=box?[0,box.width].flatMap(x=>[0,box.height].map(y=>registration.at(x+box.x,y+box.y))):registration.corners;
+  for(const [lng,lat] of corners)bounds.extend({lat,lng});
   map.fitBounds(bounds,24);
  }
  return {
