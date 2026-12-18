@@ -13,7 +13,7 @@ export function masterPlants(data){
 }
 export async function loadPlants(fetcher=fetch){
  try{
-  const response=await fetcher(MASTER_URL,{cache:'no-store',signal:AbortSignal.timeout(12000)});
+  const response=await fetcher(MASTER_URL,{cache:'no-cache',signal:AbortSignal.timeout(12000)});
   if(!response.ok)throw Error('主站回應失敗');
   return {plants:masterPlants(await response.json()),live:true};
  }catch{

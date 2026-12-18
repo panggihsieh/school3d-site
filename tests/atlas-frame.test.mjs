@@ -106,3 +106,18 @@ test('landmarks stay registered with the photo, grid and tree points in all orie
   }
  }
 });
+
+test('fast aerial preview and high resolution strip stay in registered coordinates',()=>{
+ const base=new URL('../dist/tree/',import.meta.url);
+ const html=readFileSync(new URL('aerial-review.html',base),'utf8');
+ const preview=readFileSync(new URL('assets/atlas-preview-v1.webp',base));
+ const strip=readFileSync(new URL('assets/atlas-extension-v1.webp',base));
+ const original=readFileSync(new URL('layer-assets/campus-registered-aerial.webp',base));
+ assert.ok(preview.length<50000);
+ assert.ok(preview.length+strip.length<original.length/3);
+ assert.match(html,/<image id="wide-photo" x="1199" y="20" width="385" height="1228"/);
+ assert.match(html,/rel="preload" as="image" href="assets\/atlas-preview-v1.webp"/);
+ assert.equal(strip.toString('ascii',12,16),'VP8 ');
+ assert.equal(strip.readUInt16LE(26)&0x3fff,385);
+ assert.equal(strip.readUInt16LE(28)&0x3fff,1228);
+});

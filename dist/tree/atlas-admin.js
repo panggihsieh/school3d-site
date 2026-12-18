@@ -6,20 +6,34 @@ const el=id=>document.getElementById(id);
 const say=text=>el('save-state').textContent=text;
 const local=['localhost','127.0.0.1'].includes(location.hostname);
 let editor,revision=null,doc,db,api,ready=false;
+const loading=el('atlas-loading');
+function stage(step,message){
+ el('atlas-progress').value=step;
+ el('access').textContent=message;
+}
+function failed(message){
+ loading.hidden=false;
+ el('atlas-progress').hidden=true;
+ el('atlas-retry').hidden=false;
+ el('access').textContent=message;
+}
+el('atlas-retry').onclick=()=>location.reload();
 const backup='danan-atlas-saved-v1';
 function goToLogin(){
+ loading.hidden=true;
  el('workspace').hidden=true;
  el('paper').hidden=true;
  location.replace('./atlas-login.html');
 }
 function enable(){
  if(!ready||!editor)return;
+ loading.hidden=true;
  el('workspace').hidden=false;
  el('save-map').disabled=false;
  el('restore-map').disabled=false;
 }
 async function loadMap(){
- const {editorReady}=await import('./aerial-trees.js?v=full-campus-1');
+ const {editorReady}=await import('./aerial-trees.js?v=fast-atlas-1');
  return editorReady;
 }
 function openSaved(snapshot){
@@ -37,37 +51,41 @@ async function connect(){
  let generation=0,owner;
  auth.onIdTokenChanged(session,async user=>{
   const check=++generation;
-  if(!user||(ready&&user.uid!==owner))return goToLogin();
+  if(!user||(owner&&user.uid!==owner))return goToLogin();
   el('logout-admin').hidden=false;
   try{
    const {claims,token}=await user.getIdTokenResult();
    if(check!==generation||session.currentUser!==user)return;
    if(!isAtlasAdmin(claims))return goToLogin();
    if(ready)return;
+   stage(2,'正在核對管理權限…');
    const access=await checkAtlasAccess(token);
    if(check!==generation||session.currentUser!==user)return;
    if(!access.authorized)return goToLogin();
    owner=user.uid;
-   editor=await loadMap();
+   el('atlas-preview').hidden=false;
+   stage(3,'正在載入校樹清冊、植物碳圖與存檔…');
+   const archive=local?null:fire.getDocFromServer(doc);
+   const [mapEditor,snap]=await Promise.all([loadMap(),archive]);
    if(check!==generation||session.currentUser!==user)return;
+   editor=mapEditor;
+   stage(4,'正在核對校準與鎖定樹位…');
    if(local){
     el('access').textContent='本機預覽 · 不寫入雲端';
     openSaved(localStorage.getItem(backup));
     ready=true;say('儲存至此瀏覽器，可匯出檔案帶到正式後台。');enable();return;
    }
-   const snap=await fire.getDocFromServer(doc);
-   if(check!==generation||session.currentUser!==user)return;
    revision=snap.data()?.revision||0;
    el('access').textContent='管理者 · '+adminEmail;
-   ready=true;enable();
    const loaded=revision&&openSaved(snap.data().snapshot);
+   ready=true;enable();
    say(revision?'雲端第 '+revision+' 版。'+(loaded?'已載入。':'目前顯示本機草稿，按「載入存檔」可還原雲端版。'):'尚未建立雲端存檔。');
   }catch{
    if(check!==generation)return;
    el('workspace').hidden=true;
    el('paper').hidden=true;
    ready=false;
-   el('access').textContent='無法開啟後台。請確認管理權限及網路後重新整理。';
+   failed('無法完成權限或地圖資料核對，請確認網路後重試。');
   }
  });
 }
@@ -140,6 +158,7 @@ if(!student)window.addEventListener('pageshow',event=>{
   location.reload();
  }
 });
-(student?loadMap():connect()).catch(()=>{
- el('access').textContent=student?'找樹連結無法開啟，請向老師索取新連結。':'無法連線，請重新整理。';
+if(student)stage(2,'正在載入找樹任務…');
+(student?loadMap():connect()).then(()=>{if(student)loading.hidden=true;}).catch(()=>{
+ failed(student?'找樹連結無法開啟，請向老師索取新連結。':'無法連線，請重新整理。');
 });

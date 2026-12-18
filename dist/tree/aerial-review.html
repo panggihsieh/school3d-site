@@ -1,5 +1,14 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大南國小｜校樹互動定位</title>
+<link rel="preload" as="image" href="assets/atlas-preview-v1.webp" fetchpriority="high">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="modulepreload" href="./aerial-trees.js?v=fast-atlas-1">
+<link rel="modulepreload" href="./tree-source.js?v=fast-atlas-1">
 <style>
+#atlas-loading{max-width:940px;margin:1rem auto;padding:0 16px}
+#atlas-loading progress{width:100%;accent-color:#176649}
+#atlas-loading img{width:100%;height:auto;max-height:65vh;object-fit:contain;background:#e3e9dc;border-radius:12px}
+#atlas-loading p{margin:8px 0}
+
 body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px}h1{font-size:21px;margin:0 auto 0 0}button{font:inherit;border:1px solid #b4c7bc;border-radius:8px;background:white;padding:7px 13px;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#145848;color:white}input{accent-color:#14765b;vertical-align:middle;max-width:40vw;width:200px}output{display:inline-block;width:48px}#aerial-map,#paper-map svg{display:block;width:100%;margin:auto;height:auto;border-radius:16px;overflow:hidden;background:#193c32}#aerial-map text,#paper-map text{font:bold 29px system-ui;fill:#143d37;text-anchor:middle;paint-order:stroke;stroke:#fffceb;stroke-width:10;stroke-linejoin:round}p{margin:10px 14px;font-size:14px}label{white-space:nowrap}input[type=checkbox]{width:auto}
 #quick,#actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding:2px 12px;font-size:14px}#quick button,#actions button{padding:4px 8px}button:disabled{opacity:.45;cursor:default}#aerial-map{user-select:none}#summary{font-size:13px;flex-basis:100%;height:21px;white-space:nowrap;overflow:auto}nav{padding:4px 12px;gap:7px}
 #zoom-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 10px;background:#e2eddf}#zoom-bar button{padding:4px 10px}#zoom{width:140px}#map-pane{height:calc(100dvh - 66px);overflow:auto;display:flex;background:#e3e9dc;cursor:grab;overscroll-behavior-x:contain}#map-pane #aerial-map{flex:none;border-radius:0;background:transparent}#paper-map svg{background:white}#map-pane:active{cursor:grabbing}
@@ -16,7 +25,13 @@ body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{di
 </style><link rel="stylesheet" href="atlas-print.css?v=context-lock-1">
 <link rel="stylesheet" href="atlas-basemap.css?v=1">
 <meta name="google-maps-browser-key" content="">
-<body><header><h1>校樹互動定位</h1><a href="./atlas-public.html">唯讀地圖</a><a href="../field.html">教師後台</a><a href="./layer-adjust.html">校樹原始影像圖層</a><span id="access">正在確認管理權限…</span><button hidden id="logout-admin">登出</button></header>
+<body><header><h1>校樹互動定位</h1><a href="./atlas-public.html">唯讀地圖</a><a href="../field.html">教師後台</a><a href="./layer-adjust.html">校樹原始影像圖層</a><span id="access" role="status">正在確認管理權限…</span><button hidden id="logout-admin">登出</button></header>
+<section id="atlas-loading" aria-label="地圖載入進度">
+<progress id="atlas-progress" max="4" value="1" aria-labelledby="access"></progress>
+<div id="atlas-preview" hidden><p>校園空拍預覽 · 樹位核對完成後開放編輯</p>
+<img src="assets/atlas-preview-v1.webp" fetchpriority="high" width="480" height="402" alt="校園空拍縮圖"></div>
+<button type="button" hidden id="atlas-retry">重新載入</button>
+</section>
 <main id="workspace" hidden>
 <div class="gps-download">
 <button id="export-gps" type="button" aria-describedby="gps-fields"><span aria-hidden="true">⭳</span> 匯出校樹 GPS 與樹名 CSV</button>
@@ -38,7 +53,7 @@ body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{di
 </nav>
 <nav style="padding-top:0"><label><input type="checkbox" id="showTrees" checked> ⑤ 校樹位置</label><label><input type="checkbox" id="treeNames"> 全部樹名</label><select id="pick" aria-label="選擇校樹" style="font:inherit;max-width:200px;padding:5px"><option value="">全部校樹</option></select><strong id="summary" role="status">讀取校樹…</strong></nav>
 <div id="quick"></div><div id="actions"><button id="undo" disabled>復原</button><button id="release" disabled>解除固定</button><button id="lock-tree" disabled>🔓 鎖定此樹</button><span id="tree-lock-count" role="status"></span><button id="lock-all-trees">全部鎖定</button><button id="unlock-all-trees">全部解鎖</button><span id="status" role="status"></span></div>
-<script type="module" src="./atlas-admin.js?v=full-campus-1"></script>
+<script type="module" src="./atlas-admin.js?v=fast-atlas-1"></script>
 <div id="legend" class="families"></div><nav id="voice-bar"><button id="voice-tree" style="background:#145848;color:white;font-weight:bold">🎙 語音搜尋</button><input type="search" id="map-query" aria-label="地圖搜尋" placeholder="榕樹、柏科、T058" style="padding:9px;border-radius:8px;border:1px solid #779886"><button id="map-find">地圖搜尋</button><button id="map-clear">清除標示</button><strong role="status" id="map-result">說出樹名、科別或樹號</strong><span id="voice-choices"></span></nav>
 <section id="basemap-panel" aria-label="地圖疊合與座標">
  <div class="base-row">
@@ -76,7 +91,8 @@ body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{di
 <defs><clipPath id="photo-clip"><path id="photo-outline"/></clipPath></defs>
 <g id="imagery" clip-path="url(#photo-clip)">
 <g id="extension">
- <image id="wide-photo" width="1604" height="1345" transform="matrix(0 -1 1 0 135 1199)"/>
+ <image href="assets/atlas-preview-v1.webp" width="1604" height="1345" preserveAspectRatio="none" transform="matrix(0 -1 1 0 135 1199)"/>
+ <image id="wide-photo" x="1199" y="20" width="385" height="1228" transform="matrix(0 -1 1 0 135 1199)"/>
 </g>
 <g id="scene">
 <image href="assets/campus-aerial-20261214.jpg" width="1460" height="1179"/>
@@ -120,10 +136,14 @@ function layout(){
 const el=id=>document.getElementById(id);
 el('frame').onchange=layout;layout();
 el('wide-photo').addEventListener('error',function(){
- if(this.getAttribute('href').endsWith('.webp'))this.setAttribute('href','layer-assets/campus-registered-aerial.png');
+ if(this.hasAttribute('x')){
+  this.removeAttribute('x');this.removeAttribute('y');
+  this.setAttribute('width','1604');this.setAttribute('height','1345');
+  this.setAttribute('href','layer-assets/campus-registered-aerial.webp');
+ }else if(this.getAttribute('href').endsWith('.webp'))this.setAttribute('href','layer-assets/campus-registered-aerial.png');
  else el('note').textContent='延伸空拍載入失敗，請重新整理。';
 });
-el('wide-photo').setAttribute('href','layer-assets/campus-registered-aerial.webp');
+el('wide-photo').setAttribute('href','assets/atlas-extension-v1.webp');
 const check=el('trace-check'),drawing=el('drawing'),trace=drawing.querySelector('image');
 const traceURL=trace.getAttribute('href');
 let checking=false;
@@ -149,7 +169,7 @@ el('alpha').oninput=showFill;
 document.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>{el('alpha').value=b.dataset.a;showFill();});
 el('names').onchange=update;
 update();
-</script></main><section id="paper" hidden><nav><button id="back-map">回到地圖</button><button id="print-now">列印地圖</button></nav><h2>大南國小｜校樹分布圖</h2><p id="paper-info"></p><div id="paper-map"></div><div id="paper-legend" class="families"></div><div id="paper-index"></div></section><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.179 ｜ 最後修改：2026/12/18 08:13（臺灣時間）</footer><!-- project-version:end -->
+</script></main><section id="paper" hidden><nav><button id="back-map">回到地圖</button><button id="print-now">列印地圖</button></nav><h2>大南國小｜校樹分布圖</h2><p id="paper-info"></p><div id="paper-map"></div><div id="paper-legend" class="families"></div><div id="paper-index"></div></section><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.180 ｜ 最後修改：2026/12/18 14:25（臺灣時間）</footer><!-- project-version:end -->
 </body></html>
 
 

@@ -5,7 +5,7 @@ import {findTrees,voiceSearch,searchInventory} from './atlas-search.js?v=2';
 import {campusFrame,photoAnchor,anchorPhoto,projectAtlasPoint,originalAtlasPoint} from './atlas-frame.js?v=full-campus-1';
 import {color,group,family,palette,slots} from './atlas-labels.js?v=full-campus-1';
 import {validAnchor,validateView,validateTreeLocks,createTreeLocks} from './atlas-view.js?v=full-campus-1';
-import {loadPlants} from './tree-source.js';
+import {loadPlants} from './tree-source.js?v=fast-atlas-1';
 import {carbonReferences,carbonFit} from './carbon-registration.js';
 import {fitTrees} from './calibration.js';
 const get=id=>document.getElementById(id);
@@ -23,7 +23,13 @@ async function init(){
   const {showLesson}=await import('./atlas-lesson.js?v=full-campus-1');
   return showLesson(await loadPlants(),drawLabels,svg);
  }
- const {plants}=await loadPlants();
+ // Only the authenticated editor needs the current published offsets.
+ const [{plants,live},,pub]=await Promise.all([
+  loadPlants(),
+  import('./layer-data.js?v=fast-map-1'),
+  import('./layer-feed.js?v=4').then(({readPublication})=>readPublication())
+ ]);
+ if(!live)throw Error('無法核對最新清冊');
  let controls=[];
  try{controls=JSON.parse(localStorage.getItem('danan-aerial-20261214-anchors-v1')||'[]').flatMap(a=>{
   const p=plants.find(t=>t.id===a.id);
@@ -271,14 +277,8 @@ async function init(){
  const drawGrid=setupGrid(map,svg,drawTrees);
  const basemap=setupBasemap(map,drawGrid);
  const checkGPS=get('gps-check'),before=get('before-fit');
- let refs=new Map(),revision='';
- try{
-  await import('./layer-data.js?v=fast-map-1');
-  const {readPublication}=await import('./layer-feed.js?v=4');
-  const pub=await readPublication().catch(()=>null);
-  refs=carbonReferences(valid,window.CAMPUS_TREE_LAYER_DATA.trees,pub?.settings.objectState);
-  revision=pub?.revision?'全站第 '+pub.revision+' 版':'本機基準';
- }catch{revision='碳圖載入失敗，沿用原投影';}
+ const refs=carbonReferences(valid,window.CAMPUS_TREE_LAYER_DATA.trees,pub.settings.objectState);
+ const revision=pub.revision?'全站第 '+pub.revision+' 版':'本機基準';
  before.onchange=()=>{if(before.checked)checkGPS.checked=true;render();};
  get('gps-toggle').onchange=get('gps-step').onchange=checkGPS.onchange=render;
  function render(){
