@@ -1639,6 +1639,7 @@ var init_worker = __esm({
           }
         } else if (/^Share [a-f0-9]{64}$/.test(authorization)) hash = await digest(new TextEncoder().encode(authorization.slice(6)));
         else return reply({ error: "\u9700\u8981\u767B\u5165\u6216\u6709\u6548\u5C08\u5BB6\u9023\u7D50" }, 401);
+        if (request.method === "POST" && !uid && !new URL(request.url).pathname.endsWith("/reply")) return reply({ error: "\u53EA\u6709\u7BA1\u7406\u8005\u53EF\u4E0A\u50B3\u7D20\u6750\u6216\u8B8A\u66F4\u6848\u4EF6" }, 401);
         const treeId = new URL(request.url).pathname.split("/")[2];
         if (!/^MOE\d+$/.test(treeId || "")) return reply({ error: "\u6821\u6A39\u7DE8\u865F\u7121\u6548" }, 400);
         try {
