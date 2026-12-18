@@ -111,6 +111,7 @@ async function init(){
  map.onpointercancel=map.onlostpointercapture=()=>end(true);
  window.addEventListener('keydown',e=>{if(e.key==='Escape')end(true);});
  const valid=plants.filter(t=>Number.isFinite(t.latitude)&&Number.isFinite(t.longitude));
+ const expertButton=document.createElement('button');expertButton.textContent='請專家協助辨識';expertButton.type='button';picker.after(expertButton);expertButton.onclick=()=>{if(!picker.value){get('status').textContent='請先選取一株校樹';return;}location.assign('../expert.html?tree='+encodeURIComponent(picker.value));};
  for(const t of valid)picker.add(new Option(t.label+' '+t.species,t.id));
  const hits=new Set(),queryBox=get('map-query'),result=get('map-result');
  function locate(text,matched=findTrees(valid,text)){

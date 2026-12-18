@@ -2,6 +2,8 @@ import {validPhotoKey,validatePhotoOverride,validatePhotoManifest,photoLocked} f
 import {validEcologyId,validateEcologyPosition} from '../dist/ecology-position-core.js';
 import {createRemoteJWKSet, jwtVerify} from 'jose';
 import {handleAI} from './ai.js';
+import {digest,limitedBytes} from './expert-store.js';
+export {ExpertCaseStore} from './expert-store.js';
 export {CampusLayerStore} from './layer-store.js';
 const keys=createRemoteJWKSet(new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'));
 const MAX_IMAGE=650000;
@@ -22,11 +24,11 @@ export function validatePhoto(body){
  if(body.location!==undefined){const p=body.location;if(!station||!p||!Number.isFinite(p.latitude)||Math.abs(p.latitude)>90||!Number.isFinite(p.longitude)||Math.abs(p.longitude)>180||!Number.isFinite(p.accuracy)||p.accuracy<0||p.accuracy>25)throw Error('站點定位資料不正確或誤差大於 25 公尺');location={latitude:p.latitude,longitude:p.longitude,accuracy:p.accuracy};}
  return {id:body.id,target:body.target,kind:body.kind,title:body.title.trim(),description:body.description,image:body.image,...(location?{location}:{})};
 }
-async function github(env,path,method='GET',body){
+export async function github(env,path,method='GET',body){
  const r=await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/${path}`,{method,headers:{Authorization:`Bearer ${env.GITHUB_TOKEN}`,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2026-03-10','User-Agent':'school3d-upload','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
  if(!r.ok){const error=Error(`GitHub 回應 ${r.status}`);error.status=r.status;throw error;}return r.json();
 }
-const utf8base64=s=>{const bytes=new TextEncoder().encode(s);let text='';for(const b of bytes)text+=String.fromCharCode(b);return btoa(text);};
+export const utf8base64=s=>{const bytes=new TextEncoder().encode(s);let text='';for(const b of bytes)text+=String.fromCharCode(b);return btoa(text);};
 export async function publishPhoto(env,photo){
  const branch=env.GITHUB_BRANCH||'main';
  const head=await github(env,`git/ref/heads/${branch}`);
@@ -94,9 +96,9 @@ const blob=await github(env,'git/blobs','POST',{content:utf8base64(JSON.stringif
 entries.push(...await stampedPages(env,head.object.sha));
 const tree=await github(env,'git/trees','POST',{base_tree:parent.tree.sha,tree:entries});const next=await github(env,'git/commits','POST',{message:'更新校園區域名稱、位置與版本時間',tree:tree.sha,parents:[head.object.sha]});await github(env,`git/refs/heads/${branch}`,'PATCH',{sha:next.sha,force:false});return {commit:next.sha};}
 
-async function stampedPages(env,headSha){const entries=[];
+export async function stampedPages(env,headSha,paths=['index.html','field.html','capture.html','tour.html','ecology.html','photos.html','speech-diagnostic.html','tree/index.html']){const entries=[];
 const time=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()).replaceAll('-','/');
-for(const path of ['index.html','field.html','capture.html','tour.html','ecology.html','photos.html','speech-diagnostic.html','tree/index.html']){const f=await github(env,`contents/dist/${path}?ref=${headSha}`);let html=new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g,'')),c=>c.charCodeAt(0)));html=html.replace(/版本：v0\.3\.(\d+) ｜ 最後修改：[^<]+/,(_,n)=>`版本：v0.3.${Number(n)+1} ｜ 最後修改：${time}（臺灣時間）`);const b=await github(env,'git/blobs','POST',{content:utf8base64(html),encoding:'base64'});entries.push({path:'dist/'+path,mode:'100644',type:'blob',sha:b.sha});}
+for(const path of paths){const f=await github(env,`contents/dist/${path}?ref=${headSha}`);let html=new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g,'')),c=>c.charCodeAt(0)));html=html.replace(/版本：v0\.3\.(\d+) ｜ 最後修改：[^<]+/,(_,n)=>`版本：v0.3.${Number(n)+1} ｜ 最後修改：${time}（臺灣時間）`);const b=await github(env,'git/blobs','POST',{content:utf8base64(html),encoding:'base64'});entries.push({path:'dist/'+path,mode:'100644',type:'blob',sha:b.sha});}
 return entries;}
 export function validateCampusBase(body){if(!body||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(body.id)||typeof body.image!=='string'||body.image.length>2100000||body.image.length%4||!/^[A-Za-z0-9+/]+={0,2}$/.test(body.image))throw Error('底圖格式或大小不正確');const bytes=Uint8Array.from(atob(body.image),c=>c.charCodeAt(0));if(bytes[0]!==255||bytes[1]!==216)throw Error('底圖須為 JPEG');let width,height;for(let i=2;i+8<bytes.length;){if(bytes[i++]!==255)throw Error('JPEG 格式不正確');while(bytes[i]===255)i++;const marker=bytes[i++];if(marker===217||marker===218)break;const size=bytes[i]*256+bytes[i+1];if(size<2||i+size>bytes.length)throw Error('JPEG 格式不正確');if([192,193,194].includes(marker)){height=bytes[i+3]*256+bytes[i+4];width=bytes[i+5]*256+bytes[i+6];break;}i+=size;}if(width!==1448||height!==1088)throw Error('底圖須為 1448 × 1088，請在上傳區轉換後再發布');return {id:body.id,image:body.image};}
 export async function publishCampusBase(env,body){const image=validateCampusBase(body),branch=env.GITHUB_BRANCH||'main',head=await github(env,`git/ref/heads/${branch}`),parent=await github(env,`git/commits/${head.object.sha}`),file=await github(env,`contents/dist/campus-base.json?ref=${head.object.sha}`);const old=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0))));if(JSON.stringify(old)!==JSON.stringify(body.previous)){const e=Error('底圖已由其他操作更新，請重新整理後再發布');e.status=409;throw e;}const url=`./assets/campus-base-${image.id}.jpg`,config={version:1,url,width:1448,height:1088,updatedAt:new Date().toISOString()},entries=[];
@@ -106,7 +108,16 @@ export default {async fetch(request,env){
  const origin=request.headers.get('Origin');const headers={'Content-Type':'application/json','Access-Control-Allow-Origin':env.ALLOWED_ORIGIN,'Vary':'Origin','Cache-Control':'no-store'};
  const reply=(value,status=200)=>new Response(JSON.stringify(value),{status,headers});
  if(origin!==env.ALLOWED_ORIGIN)return reply({error:'來源網域不允許'},403);
- if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Max-Age':'3600'}});
+ if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type, X-File-Name, X-Media-Consent','Access-Control-Max-Age':'3600'}});
+ if(new URL(request.url).pathname.startsWith('/expert/')){
+  if(!env.EXPERT_CASES)return reply({error:'專家辨識服務尚未啟用'},503);
+  const authorization=request.headers.get('Authorization')||'';let uid='',hash='';
+  if(authorization.startsWith('Bearer ')){try{uid=(await verifyTeacher(authorization.slice(7),env)).sub;}catch{return reply({error:'需要已驗證管理者登入'},401);}}
+  else if(/^Share [a-f0-9]{64}$/.test(authorization))hash=await digest(new TextEncoder().encode(authorization.slice(6)));
+  else return reply({error:'需要登入或有效專家連結'},401);
+  const treeId=new URL(request.url).pathname.split('/')[2];if(!/^MOE\d+$/.test(treeId||''))return reply({error:'校樹編號無效'},400);
+  try{const isVideo=new URL(request.url).pathname.endsWith('/video');const body=request.method==='POST'?await limitedBytes(request,isVideo?30*1024*1024:400000):undefined;const stub=env.EXPERT_CASES.get(env.EXPERT_CASES.idFromName(treeId));const result=await stub.fetch(new Request('https://expert.internal'+new URL(request.url).pathname,{method:request.method,headers:{'Content-Type':request.headers.get('Content-Type')||'application/json','X-File-Name':request.headers.get('X-File-Name')||'','X-Media-Consent':request.headers.get('X-Media-Consent')||'',...(uid?{'X-Verified-Uid':uid}:{'X-Share-Hash':hash})},body}));return new Response(result.body,{status:result.status,headers:{...Object.fromEntries(result.headers),...headers,'Content-Type':result.headers.get('Content-Type')||'application/json','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow'}});}catch(e){return reply({error:e.status?e.message:'辨識服務暫時無法連線'},e.status||503);}
+ }
  if(new URL(request.url).pathname==='/campus/layers'){
   if(!env.CAMPUS_LAYERS)return reply({error:'全局圖層服務尚未啟用'},503);
   if(!['GET','POST'].includes(request.method))return reply({error:'Method not allowed'},405);

@@ -53,7 +53,7 @@ body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{di
 </nav>
 <nav style="padding-top:0"><label><input type="checkbox" id="showTrees" checked> ⑤ 校樹位置</label><label><input type="checkbox" id="treeNames"> 全部樹名</label><select id="pick" aria-label="選擇校樹" style="font:inherit;max-width:200px;padding:5px"><option value="">全部校樹</option></select><strong id="summary" role="status">讀取校樹…</strong></nav>
 <div id="quick"></div><div id="actions"><button id="undo" disabled>復原</button><button id="release" disabled>解除固定</button><button id="lock-tree" disabled>🔓 鎖定此樹</button><span id="tree-lock-count" role="status"></span><button id="lock-all-trees">全部鎖定</button><button id="unlock-all-trees">全部解鎖</button><span id="status" role="status"></span></div>
-<script type="module" src="./atlas-admin.js?v=fast-atlas-1"></script>
+<script type="module" src="./atlas-admin.js?v=expert-1"></script>
 <div id="legend" class="families"></div><nav id="voice-bar"><button id="voice-tree" style="background:#145848;color:white;font-weight:bold">🎙 語音搜尋</button><input type="search" id="map-query" aria-label="地圖搜尋" placeholder="榕樹、柏科、T058" style="padding:9px;border-radius:8px;border:1px solid #779886"><button id="map-find">地圖搜尋</button><button id="map-clear">清除標示</button><strong role="status" id="map-result">說出樹名、科別或樹號</strong><span id="voice-choices"></span></nav>
 <section id="basemap-panel" aria-label="地圖疊合與座標">
  <div class="base-row">
@@ -169,7 +169,7 @@ el('alpha').oninput=showFill;
 document.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>{el('alpha').value=b.dataset.a;showFill();});
 el('names').onchange=update;
 update();
-</script></main><section id="paper" hidden><nav><button id="back-map">回到地圖</button><button id="print-now">列印地圖</button></nav><h2>大南國小｜校樹分布圖</h2><p id="paper-info"></p><div id="paper-map"></div><div id="paper-legend" class="families"></div><div id="paper-index"></div></section><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.180 ｜ 最後修改：2026/12/18 14:25（臺灣時間）</footer><!-- project-version:end -->
+</script></main><section id="paper" hidden><nav><button id="back-map">回到地圖</button><button id="print-now">列印地圖</button></nav><h2>大南國小｜校樹分布圖</h2><p id="paper-info"></p><div id="paper-map"></div><div id="paper-legend" class="families"></div><div id="paper-index"></div></section><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.181 ｜ 最後修改：2026/12/19 06:48（臺灣時間）</footer><!-- project-version:end -->
 </body></html>
 
 

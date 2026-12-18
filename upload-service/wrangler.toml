@@ -21,3 +21,11 @@ class_name = "CampusLayerStore"
 [[migrations]]
 tag = "campus-layers-v1"
 new_sqlite_classes = ["CampusLayerStore"]
+
+[[durable_objects.bindings]]
+name = "EXPERT_CASES"
+class_name = "ExpertCaseStore"
+
+[[migrations]]
+tag = "expert-cases-v1"
+new_sqlite_classes = ["ExpertCaseStore"]

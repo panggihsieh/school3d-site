@@ -1,6 +1,14 @@
+var __defProp = Object.defineProperty;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __esm = (fn, res) => function __init() {
+  return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+
 // ../dist/ecology-photo-state.js
-var ECOLOGY_PHOTO_KEYS = /* @__PURE__ */ new Set(["ficus", "barbet", "melia", "bulbul", "heron", "ash", "beetle", "sap", "larva", "camphor", "bluebottle", "dregea", "tiger", "aristolochia", "rose", "koel", "bug", "litter", "pond", "fungi", "guide-dragonfly", "guide-nymph", "guide-earthworm", "guide-millipede", "guide-koelreuteria"]);
-var validPhotoKey = (key) => ECOLOGY_PHOTO_KEYS.has(key) || /^image-[a-f0-9]{16}$/.test(key || "");
 function validatePhotoOverride(value) {
   if (value === null || value === void 0) return null;
   if (!value || typeof value !== "object" || Array.isArray(value) || typeof value.locked !== "boolean") throw Error("\u7167\u7247\u9396\u5B9A\u8A2D\u5B9A\u7121\u6548");
@@ -39,21 +47,29 @@ function validatePhotoManifest(value) {
   }
   return { version: value.version, items };
 }
-var photoLocked = (item) => item?.locked ?? true;
+var ECOLOGY_PHOTO_KEYS, validPhotoKey, photoLocked;
+var init_ecology_photo_state = __esm({
+  "../dist/ecology-photo-state.js"() {
+    ECOLOGY_PHOTO_KEYS = /* @__PURE__ */ new Set(["ficus", "barbet", "melia", "bulbul", "heron", "ash", "beetle", "sap", "larva", "camphor", "bluebottle", "dregea", "tiger", "aristolochia", "rose", "koel", "bug", "litter", "pond", "fungi", "guide-dragonfly", "guide-nymph", "guide-earthworm", "guide-millipede", "guide-koelreuteria"]);
+    validPhotoKey = (key) => ECOLOGY_PHOTO_KEYS.has(key) || /^image-[a-f0-9]{16}$/.test(key || "");
+    photoLocked = (item) => item?.locked ?? true;
+  }
+});
 
 // ../dist/ecology-position-core.js
-var validEcologyId = (id) => /^EC(0[1-9]|1[01])$/.test(id);
 function validateEcologyPosition(p) {
   if (p === null) return null;
   if (!p || typeof p.x !== "number" || typeof p.y !== "number" || !Number.isFinite(p.x) || !Number.isFinite(p.y) || p.x < 0 || p.x > 100 || p.y < 0 || p.y > 100) throw Error("\u5716\u7247\u4F4D\u7F6E\u9808\u4ECB\u65BC 0\u2013100%");
   return { x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100 };
 }
+var validEcologyId;
+var init_ecology_position_core = __esm({
+  "../dist/ecology-position-core.js"() {
+    validEcologyId = (id) => /^EC(0[1-9]|1[01])$/.test(id);
+  }
+});
 
 // node_modules/jose/dist/webapi/lib/buffer_utils.js
-var encoder = new TextEncoder();
-var decoder = new TextDecoder();
-var strictDecoder = new TextDecoder("utf-8", { fatal: true });
-var UINT32_RANGE = 2 ** 32;
 function concat(...buffers) {
   const size = buffers.reduce((acc, { length }) => acc + length, 0), buf = new Uint8Array(size);
   let i = 0;
@@ -61,7 +77,6 @@ function concat(...buffers) {
     buf.set(buffer, i), i += buffer.length;
   return buf;
 }
-var NON_ASCII = /[^\x00-\x7f]/;
 function encode(string) {
   if (typeof string == "string" && string.length >= 128) {
     if (NON_ASCII.test(string))
@@ -90,88 +105,102 @@ function decodeBase64(encoded, url = false) {
     bytes[i] = binary.charCodeAt(i);
   return bytes;
 }
+var encoder, decoder, strictDecoder, UINT32_RANGE, NON_ASCII;
+var init_buffer_utils = __esm({
+  "node_modules/jose/dist/webapi/lib/buffer_utils.js"() {
+    encoder = new TextEncoder();
+    decoder = new TextDecoder();
+    strictDecoder = new TextDecoder("utf-8", { fatal: true });
+    UINT32_RANGE = 2 ** 32;
+    NON_ASCII = /[^\x00-\x7f]/;
+  }
+});
 
 // node_modules/jose/dist/webapi/util/errors.js
-var JOSEError = class extends Error {
-  static code = "ERR_JOSE_GENERIC";
-  code = "ERR_JOSE_GENERIC";
-  constructor(message2, options) {
-    super(message2, options), this.name = this.constructor.name, Error.captureStackTrace?.(this, this.constructor);
+var JOSEError, JWTClaimValidationFailed, JWTExpired, JOSEAlgNotAllowed, JOSENotSupported, JWSInvalid, JWTInvalid, JWKSInvalid, JWKSNoMatchingKey, JWKSMultipleMatchingKeys, JWKSTimeout, JWSSignatureVerificationFailed;
+var init_errors = __esm({
+  "node_modules/jose/dist/webapi/util/errors.js"() {
+    JOSEError = class extends Error {
+      static code = "ERR_JOSE_GENERIC";
+      code = "ERR_JOSE_GENERIC";
+      constructor(message2, options) {
+        super(message2, options), this.name = this.constructor.name, Error.captureStackTrace?.(this, this.constructor);
+      }
+    };
+    JWTClaimValidationFailed = class extends JOSEError {
+      static code = "ERR_JWT_CLAIM_VALIDATION_FAILED";
+      code = "ERR_JWT_CLAIM_VALIDATION_FAILED";
+      claim;
+      reason;
+      payload;
+      constructor(message2, payload, claim = "unspecified", reason = "unspecified") {
+        super(message2, { cause: { claim, reason, payload } }), this.claim = claim, this.reason = reason, this.payload = payload;
+      }
+    };
+    JWTExpired = class extends JOSEError {
+      static code = "ERR_JWT_EXPIRED";
+      code = "ERR_JWT_EXPIRED";
+      claim;
+      reason;
+      payload;
+      constructor(message2, payload, claim = "unspecified", reason = "unspecified") {
+        super(message2, { cause: { claim, reason, payload } }), this.claim = claim, this.reason = reason, this.payload = payload;
+      }
+    };
+    JOSEAlgNotAllowed = class extends JOSEError {
+      static code = "ERR_JOSE_ALG_NOT_ALLOWED";
+      code = "ERR_JOSE_ALG_NOT_ALLOWED";
+    };
+    JOSENotSupported = class extends JOSEError {
+      static code = "ERR_JOSE_NOT_SUPPORTED";
+      code = "ERR_JOSE_NOT_SUPPORTED";
+    };
+    JWSInvalid = class extends JOSEError {
+      static code = "ERR_JWS_INVALID";
+      code = "ERR_JWS_INVALID";
+    };
+    JWTInvalid = class extends JOSEError {
+      static code = "ERR_JWT_INVALID";
+      code = "ERR_JWT_INVALID";
+    };
+    JWKSInvalid = class extends JOSEError {
+      static code = "ERR_JWKS_INVALID";
+      code = "ERR_JWKS_INVALID";
+    };
+    JWKSNoMatchingKey = class extends JOSEError {
+      static code = "ERR_JWKS_NO_MATCHING_KEY";
+      code = "ERR_JWKS_NO_MATCHING_KEY";
+      constructor(message2 = "no applicable key found in the JSON Web Key Set", options) {
+        super(message2, options);
+      }
+    };
+    JWKSMultipleMatchingKeys = class extends JOSEError {
+      [Symbol.asyncIterator] = async function* () {
+      };
+      static code = "ERR_JWKS_MULTIPLE_MATCHING_KEYS";
+      code = "ERR_JWKS_MULTIPLE_MATCHING_KEYS";
+      constructor(message2 = "multiple matching keys found in the JSON Web Key Set", options) {
+        super(message2, options);
+      }
+    };
+    JWKSTimeout = class extends JOSEError {
+      static code = "ERR_JWKS_TIMEOUT";
+      code = "ERR_JWKS_TIMEOUT";
+      constructor(message2 = "request timed out", options) {
+        super(message2, options);
+      }
+    };
+    JWSSignatureVerificationFailed = class extends JOSEError {
+      static code = "ERR_JWS_SIGNATURE_VERIFICATION_FAILED";
+      code = "ERR_JWS_SIGNATURE_VERIFICATION_FAILED";
+      constructor(message2 = "signature verification failed", options) {
+        super(message2, options);
+      }
+    };
   }
-};
-var JWTClaimValidationFailed = class extends JOSEError {
-  static code = "ERR_JWT_CLAIM_VALIDATION_FAILED";
-  code = "ERR_JWT_CLAIM_VALIDATION_FAILED";
-  claim;
-  reason;
-  payload;
-  constructor(message2, payload, claim = "unspecified", reason = "unspecified") {
-    super(message2, { cause: { claim, reason, payload } }), this.claim = claim, this.reason = reason, this.payload = payload;
-  }
-};
-var JWTExpired = class extends JOSEError {
-  static code = "ERR_JWT_EXPIRED";
-  code = "ERR_JWT_EXPIRED";
-  claim;
-  reason;
-  payload;
-  constructor(message2, payload, claim = "unspecified", reason = "unspecified") {
-    super(message2, { cause: { claim, reason, payload } }), this.claim = claim, this.reason = reason, this.payload = payload;
-  }
-};
-var JOSEAlgNotAllowed = class extends JOSEError {
-  static code = "ERR_JOSE_ALG_NOT_ALLOWED";
-  code = "ERR_JOSE_ALG_NOT_ALLOWED";
-};
-var JOSENotSupported = class extends JOSEError {
-  static code = "ERR_JOSE_NOT_SUPPORTED";
-  code = "ERR_JOSE_NOT_SUPPORTED";
-};
-var JWSInvalid = class extends JOSEError {
-  static code = "ERR_JWS_INVALID";
-  code = "ERR_JWS_INVALID";
-};
-var JWTInvalid = class extends JOSEError {
-  static code = "ERR_JWT_INVALID";
-  code = "ERR_JWT_INVALID";
-};
-var JWKSInvalid = class extends JOSEError {
-  static code = "ERR_JWKS_INVALID";
-  code = "ERR_JWKS_INVALID";
-};
-var JWKSNoMatchingKey = class extends JOSEError {
-  static code = "ERR_JWKS_NO_MATCHING_KEY";
-  code = "ERR_JWKS_NO_MATCHING_KEY";
-  constructor(message2 = "no applicable key found in the JSON Web Key Set", options) {
-    super(message2, options);
-  }
-};
-var JWKSMultipleMatchingKeys = class extends JOSEError {
-  [Symbol.asyncIterator] = async function* () {
-  };
-  static code = "ERR_JWKS_MULTIPLE_MATCHING_KEYS";
-  code = "ERR_JWKS_MULTIPLE_MATCHING_KEYS";
-  constructor(message2 = "multiple matching keys found in the JSON Web Key Set", options) {
-    super(message2, options);
-  }
-};
-var JWKSTimeout = class extends JOSEError {
-  static code = "ERR_JWKS_TIMEOUT";
-  code = "ERR_JWKS_TIMEOUT";
-  constructor(message2 = "request timed out", options) {
-    super(message2, options);
-  }
-};
-var JWSSignatureVerificationFailed = class extends JOSEError {
-  static code = "ERR_JWS_SIGNATURE_VERIFICATION_FAILED";
-  code = "ERR_JWS_SIGNATURE_VERIFICATION_FAILED";
-  constructor(message2 = "signature verification failed", options) {
-    super(message2, options);
-  }
-};
+});
 
 // node_modules/jose/dist/webapi/util/base64url.js
-var invalid = "The input to be decoded is not correctly encoded.";
 function decode(input) {
   try {
     return decodeBase64(typeof input == "string" ? input : decoder.decode(input), true);
@@ -179,6 +208,13 @@ function decode(input) {
     throw new TypeError(invalid, { cause });
   }
 }
+var invalid;
+var init_base64url = __esm({
+  "node_modules/jose/dist/webapi/util/base64url.js"() {
+    init_buffer_utils();
+    invalid = "The input to be decoded is not correctly encoded.";
+  }
+});
 
 // node_modules/jose/dist/webapi/lib/validate.js
 function isObject(input) {
@@ -226,7 +262,6 @@ function parseJoseHeader(encodedProtectedHeader, ErrorClass, message2) {
     throw new ErrorClass(message2);
   return parsed;
 }
-var JWS_RECOGNIZED = { __proto__: null, b64: true };
 function validateAlgorithms(option, algorithms) {
   if (algorithms !== void 0 && (!Array.isArray(algorithms) || algorithms.some((s) => typeof s != "string")))
     throw new TypeError(`"${option}" option must be an array of strings`);
@@ -259,24 +294,17 @@ function validateB64(protectedHeader, extensions) {
   }
   return true;
 }
+var JWS_RECOGNIZED;
+var init_validate = __esm({
+  "node_modules/jose/dist/webapi/lib/validate.js"() {
+    init_errors();
+    init_base64url();
+    init_buffer_utils();
+    JWS_RECOGNIZED = { __proto__: null, b64: true };
+  }
+});
 
 // node_modules/jose/dist/webapi/lib/key.js
-var tag = (key) => key[Symbol.toStringTag];
-var jwkMatchesOp = (entry, key, usage) => {
-  const { alg } = entry;
-  if (key.use !== void 0) {
-    const expected = usage === "sign" || usage === "verify" ? "sig" : "enc";
-    if (key.use !== expected)
-      throw new TypeError(`Invalid key for this operation, its "use" must be "${expected}" when present`);
-  }
-  if (key.alg !== void 0 && key.alg !== alg)
-    throw new TypeError(`Invalid key for this operation, its "alg" must be "${alg}" when present`);
-  if (Array.isArray(key.key_ops)) {
-    const expectedKeyOp = usage === "encrypt" || usage === "decrypt" ? entry.ops?.[usage === "encrypt" ? 0 : 1] : usage;
-    if (expectedKeyOp && !key.key_ops.includes(expectedKeyOp))
-      throw new TypeError(`Invalid key for this operation, its "key_ops" must include "${expectedKeyOp}" when present`);
-  }
-};
 async function prepareKey(entry, key, usage) {
   const { alg, secret } = entry, requiresPrivateKey = usage === "decrypt" || usage === "sign";
   if (secret && key instanceof Uint8Array)
@@ -315,24 +343,6 @@ async function prepareKey(entry, key, usage) {
   }
   return normalized ??= keyObject.export({ format: "jwk" }), normalized.alg = alg, cached[alg] = await jwkToKey(entry, normalized);
 }
-var cache;
-var nist = {
-  __proto__: null,
-  prime256v1: "P-256",
-  secp384r1: "P-384",
-  secp521r1: "P-521"
-};
-var isCryptoKey = (key) => {
-  if (key?.[Symbol.toStringTag] === "CryptoKey")
-    return true;
-  try {
-    return key instanceof CryptoKey;
-  } catch {
-    return false;
-  }
-};
-var isKeyObject = (key) => key?.[Symbol.toStringTag] === "KeyObject";
-var isKeyLike = (key) => isCryptoKey(key) || isKeyObject(key);
 function message(msg, actual, ...types) {
   if (types.length > 2) {
     const last = types.pop();
@@ -344,7 +354,6 @@ function invalidKeyType(alg, actual, secret) {
   const types = ["CryptoKey", "KeyObject", "JSON Web Key"];
   return secret && types.push("Uint8Array"), new TypeError(message(`Key for the ${alg} algorithm must be `, actual, ...types));
 }
-var unusable = (name, prop = "algorithm.name") => new TypeError(`CryptoKey does not support this operation, its ${prop} must be ${name}`);
 function checkUsage(key, usage) {
   if (usage && !key.usages.includes(usage))
     throw new TypeError(`CryptoKey does not support this operation, its usages must include ${usage}.`);
@@ -390,6 +399,48 @@ async function jwkToKey(entry, jwk, extractable) {
 async function rawKey(key, expected, usage, extractable = false) {
   return key instanceof Uint8Array && (key = await crypto.subtle.importKey("raw", key, expected, extractable, [usage])), checkCryptoKey(key, expected, usage), key;
 }
+var tag, jwkMatchesOp, cache, nist, isCryptoKey, isKeyObject, isKeyLike, unusable;
+var init_key = __esm({
+  "node_modules/jose/dist/webapi/lib/key.js"() {
+    init_validate();
+    init_base64url();
+    init_errors();
+    tag = (key) => key[Symbol.toStringTag];
+    jwkMatchesOp = (entry, key, usage) => {
+      const { alg } = entry;
+      if (key.use !== void 0) {
+        const expected = usage === "sign" || usage === "verify" ? "sig" : "enc";
+        if (key.use !== expected)
+          throw new TypeError(`Invalid key for this operation, its "use" must be "${expected}" when present`);
+      }
+      if (key.alg !== void 0 && key.alg !== alg)
+        throw new TypeError(`Invalid key for this operation, its "alg" must be "${alg}" when present`);
+      if (Array.isArray(key.key_ops)) {
+        const expectedKeyOp = usage === "encrypt" || usage === "decrypt" ? entry.ops?.[usage === "encrypt" ? 0 : 1] : usage;
+        if (expectedKeyOp && !key.key_ops.includes(expectedKeyOp))
+          throw new TypeError(`Invalid key for this operation, its "key_ops" must include "${expectedKeyOp}" when present`);
+      }
+    };
+    nist = {
+      __proto__: null,
+      prime256v1: "P-256",
+      secp384r1: "P-384",
+      secp521r1: "P-521"
+    };
+    isCryptoKey = (key) => {
+      if (key?.[Symbol.toStringTag] === "CryptoKey")
+        return true;
+      try {
+        return key instanceof CryptoKey;
+      } catch {
+        return false;
+      }
+    };
+    isKeyObject = (key) => key?.[Symbol.toStringTag] === "KeyObject";
+    isKeyLike = (key) => isCryptoKey(key) || isKeyObject(key);
+    unusable = (name, prop = "algorithm.name") => new TypeError(`CryptoKey does not support this operation, its ${prop} must be ${name}`);
+  }
+});
 
 // node_modules/jose/dist/webapi/lib/key_descriptor.js
 function table(entries) {
@@ -398,9 +449,12 @@ function table(entries) {
     out[alg] = { ...entries[alg], alg };
   return out;
 }
+var init_key_descriptor = __esm({
+  "node_modules/jose/dist/webapi/lib/key_descriptor.js"() {
+  }
+});
 
 // node_modules/jose/dist/webapi/lib/jws_algorithms.js
-var sig = [["verify"], ["sign"]];
 function hmac(bits) {
   const subtle = { name: "HMAC", hash: `SHA-${bits}` };
   return { kty: ["oct"], secret: true, subtle, signing: subtle, usages: sig };
@@ -443,31 +497,39 @@ function mldsa(parameterSet) {
     usages: sig
   };
 }
-var JWS = table({
-  HS256: hmac(256),
-  HS384: hmac(384),
-  HS512: hmac(512),
-  RS256: rsa(256),
-  RS384: rsa(384),
-  RS512: rsa(512),
-  PS256: rsa(256, 32),
-  PS384: rsa(384, 48),
-  PS512: rsa(512, 64),
-  ES256: ecdsa("P-256", 256),
-  ES384: ecdsa("P-384", 384),
-  ES512: ecdsa("P-521", 512),
-  EdDSA: eddsa(),
-  Ed25519: eddsa(),
-  "ML-DSA-44": mldsa(44),
-  "ML-DSA-65": mldsa(65),
-  "ML-DSA-87": mldsa(87)
-});
 function jwsAlgorithm(alg) {
   const entry = typeof alg == "string" ? JWS[alg] : void 0;
   if (!entry)
     throw new JOSENotSupported(`alg ${alg} is not supported either by JOSE or your javascript runtime`);
   return entry;
 }
+var sig, JWS;
+var init_jws_algorithms = __esm({
+  "node_modules/jose/dist/webapi/lib/jws_algorithms.js"() {
+    init_errors();
+    init_key_descriptor();
+    sig = [["verify"], ["sign"]];
+    JWS = table({
+      HS256: hmac(256),
+      HS384: hmac(384),
+      HS512: hmac(512),
+      RS256: rsa(256),
+      RS384: rsa(384),
+      RS512: rsa(512),
+      PS256: rsa(256, 32),
+      PS384: rsa(384, 48),
+      PS512: rsa(512, 64),
+      ES256: ecdsa("P-256", 256),
+      ES384: ecdsa("P-384", 384),
+      ES512: ecdsa("P-521", 512),
+      EdDSA: eddsa(),
+      Ed25519: eddsa(),
+      "ML-DSA-44": mldsa(44),
+      "ML-DSA-65": mldsa(65),
+      "ML-DSA-87": mldsa(87)
+    });
+  }
+});
 
 // node_modules/jose/dist/webapi/lib/jws_verify.js
 function prepareVerify(options) {
@@ -523,25 +585,23 @@ async function verifyCompact(jws, shared, key) {
     throw new JWSInvalid("Invalid Compact JWS");
   return verifySignature({ payload, protected: protectedHeader, signature }, shared, key, encodeCompactUnencodedPayload);
 }
+var init_jws_verify = __esm({
+  "node_modules/jose/dist/webapi/lib/jws_verify.js"() {
+    init_jws_algorithms();
+    init_errors();
+    init_buffer_utils();
+    init_validate();
+    init_key();
+  }
+});
 
 // node_modules/jose/dist/webapi/lib/jwt_claims_set.js
-var epoch = (date) => Math.floor(date.getTime() / 1e3);
-var multipliers = {
-  s: 1,
-  m: 60,
-  h: 3600,
-  d: 86400,
-  w: 604800,
-  y: 31557600
-};
-var REGEX = /^(\+|\-)? ?(\d+|\d+\.\d+) ?(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|w|years?|yrs?|y)(?: (ago|from now))?$/i;
-var checkFailed = "check_failed";
 function invalidDuration() {
   throw new TypeError("Invalid time period format");
 }
-function secs(str) {
-  typeof str != "string" && invalidDuration();
-  const matched = REGEX.exec(str);
+function secs(str2) {
+  typeof str2 != "string" && invalidDuration();
+  const matched = REGEX.exec(str2);
   (!matched || matched[4] && matched[1]) && invalidDuration();
   const value = parseFloat(matched[2]), durationSeconds = Math.round(value * multipliers[matched[3][0].toLowerCase()]);
   return Number.isFinite(durationSeconds) || invalidDuration(), matched[1] === "-" || matched[4] === "ago" ? -durationSeconds : durationSeconds;
@@ -551,11 +611,6 @@ function validateInput(label, input) {
     throw new TypeError(`Invalid ${label} input`);
   return input;
 }
-var normalizeTyp = (value) => {
-  const normalized = value.toLowerCase();
-  return value.includes("/") ? normalized : `application/${normalized}`;
-};
-var checkAudiencePresence = (audPayload, audOption) => typeof audPayload == "string" ? audOption.includes(audPayload) : Array.isArray(audPayload) ? audOption.some((aud) => audPayload.includes(aud)) : false;
 function validateNumericDate(claimsSet, claim, required = false) {
   const value = claimsSet[claim];
   if (!(value === void 0 && !required)) {
@@ -611,6 +666,30 @@ function validateClaimsSet(protectedHeader, claimsSetBytes, options = {}) {
   }
   return claimsSet;
 }
+var epoch, multipliers, REGEX, checkFailed, normalizeTyp, checkAudiencePresence;
+var init_jwt_claims_set = __esm({
+  "node_modules/jose/dist/webapi/lib/jwt_claims_set.js"() {
+    init_errors();
+    init_buffer_utils();
+    init_validate();
+    epoch = (date) => Math.floor(date.getTime() / 1e3);
+    multipliers = {
+      s: 1,
+      m: 60,
+      h: 3600,
+      d: 86400,
+      w: 604800,
+      y: 31557600
+    };
+    REGEX = /^(\+|\-)? ?(\d+|\d+\.\d+) ?(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|w|years?|yrs?|y)(?: (ago|from now))?$/i;
+    checkFailed = "check_failed";
+    normalizeTyp = (value) => {
+      const normalized = value.toLowerCase();
+      return value.includes("/") ? normalized : `application/${normalized}`;
+    };
+    checkAudiencePresence = (audPayload, audOption) => typeof audPayload == "string" ? audOption.includes(audPayload) : Array.isArray(audPayload) ? audOption.some((aud) => audPayload.includes(aud)) : false;
+  }
+});
 
 // node_modules/jose/dist/webapi/jwt/verify.js
 async function jwtVerify(jwt, key, options) {
@@ -620,6 +699,13 @@ async function jwtVerify(jwt, key, options) {
   const payload = validateClaimsSet(verified.protectedHeader, verified.payload, options);
   return { ...verified, payload };
 }
+var init_verify = __esm({
+  "node_modules/jose/dist/webapi/jwt/verify.js"() {
+    init_jws_verify();
+    init_jwt_claims_set();
+    init_errors();
+  }
+});
 
 // node_modules/jose/dist/webapi/jwks/local.js
 function isUsableJWK(jwk, entry, alg, kid) {
@@ -675,14 +761,19 @@ function createLocalJWKSet(jwks) {
     value: () => structuredClone(snapshot)
   });
 }
+var init_local = __esm({
+  "node_modules/jose/dist/webapi/jwks/local.js"() {
+    init_key();
+    init_jws_algorithms();
+    init_errors();
+    init_validate();
+  }
+});
 
 // node_modules/jose/dist/webapi/jwks/remote.js
 function isCloudflareWorkers() {
   return typeof WebSocketPair < "u" || typeof navigator < "u" && navigator.userAgent === "Cloudflare-Workers" || typeof EdgeRuntime < "u" && EdgeRuntime === "vercel";
 }
-var USER_AGENT;
-(typeof navigator > "u" || !navigator.userAgent?.startsWith?.("Mozilla/5.0 ")) && (USER_AGENT = "jose/v6.2.15");
-var customFetch = /* @__PURE__ */ Symbol();
 async function fetchJwks(url, headers, signal, fetchImpl = fetch) {
   const response = await fetchImpl(url, {
     method: "GET",
@@ -700,7 +791,6 @@ async function fetchJwks(url, headers, signal, fetchImpl = fetch) {
     throw new JOSEError("Failed to parse the JSON Web Key Set HTTP response as JSON", { cause });
   }
 }
-var jwksCache = /* @__PURE__ */ Symbol();
 function isFreshFor(timestamp, duration) {
   return Number.isFinite(timestamp) && Date.now() < timestamp + duration;
 }
@@ -772,6 +862,25 @@ function createRemoteJWKSet(url, options) {
     }
   });
 }
+var USER_AGENT, customFetch, jwksCache;
+var init_remote = __esm({
+  "node_modules/jose/dist/webapi/jwks/remote.js"() {
+    init_errors();
+    init_local();
+    init_validate();
+    (typeof navigator > "u" || !navigator.userAgent?.startsWith?.("Mozilla/5.0 ")) && (USER_AGENT = "jose/v6.2.15");
+    customFetch = /* @__PURE__ */ Symbol();
+    jwksCache = /* @__PURE__ */ Symbol();
+  }
+});
+
+// node_modules/jose/dist/webapi/index.js
+var init_webapi = __esm({
+  "node_modules/jose/dist/webapi/index.js"() {
+    init_verify();
+    init_remote();
+  }
+});
 
 // ai.js
 function aiRequest(body) {
@@ -837,22 +946,294 @@ async function handleAI(request, env, headers) {
     return reply("AI \u9023\u7DDA\u4E2D\u65B7\uFF0C\u8ACB\u7A0D\u5F8C\u91CD\u8A66\u3002", 502);
   }
 }
+var init_ai = __esm({
+  "ai.js"() {
+  }
+});
 
 // ../dist/tree/layer-inventory.js
-var TREE_IDS = ["MOE212344", "MOE212347", "MOE212349", "MOE212351", "MOE212354", "MOE212355", "MOE212357", "MOE212358", "MOE212359", "MOE212360", "MOE212361", "MOE212363", "MOE212365", "MOE212368", "MOE212369", "MOE212372", "MOE212374", "MOE212376", "MOE212377", "MOE212379", "MOE212380", "MOE212382", "MOE212383", "MOE212384", "MOE212385", "MOE212386", "MOE212387", "MOE212388", "MOE212389", "MOE212391", "MOE212396", "MOE212399", "MOE212401", "MOE212403", "MOE212404", "MOE212406", "MOE212407", "MOE212408", "MOE212412", "MOE212414", "MOE212415", "MOE212417", "MOE212419", "MOE212420", "MOE212422", "MOE212424", "MOE212425", "MOE212427", "MOE212428", "MOE212430", "MOE212432", "MOE212435", "MOE212437", "MOE212440", "MOE212444", "MOE212447", "MOE212450", "MOE212453", "MOE212456", "MOE212459", "MOE212464", "MOE212466", "MOE212470", "MOE212473", "MOE212478", "MOE212485", "MOE212487", "MOE212493", "MOE212502", "MOE212503", "MOE212511", "MOE212512", "MOE212518", "MOE212519", "MOE212523", "MOE212525", "MOE212529", "MOE212537", "MOE212544", "MOE212564", "MOE212571", "MOE212574", "MOE212582", "MOE212590", "MOE212591", "MOE212617", "MOE212633", "MOE212657", "MOE212667", "MOE212677", "MOE212684", "MOE212694", "MOE212695", "MOE212710", "MOE212717", "MOE212727", "MOE212733", "MOE212751", "MOE212812", "MOE212819", "MOE212828", "MOE212837", "MOE212838", "MOE841517", "MOE841521", "MOE841522", "MOE841523", "MOE841524", "MOE841525", "MOE841526", "MOE841527", "MOE841528", "MOE841529", "MOE841530", "MOE841531", "MOE841532", "MOE841533", "MOE841534", "MOE841535", "MOE841536", "MOE841537", "MOE841538", "MOE841539", "MOE841540", "MOE841541", "MOE841542", "MOE841543"];
+var TREE_IDS;
+var init_layer_inventory = __esm({
+  "../dist/tree/layer-inventory.js"() {
+    TREE_IDS = ["MOE212344", "MOE212347", "MOE212349", "MOE212351", "MOE212354", "MOE212355", "MOE212357", "MOE212358", "MOE212359", "MOE212360", "MOE212361", "MOE212363", "MOE212365", "MOE212368", "MOE212369", "MOE212372", "MOE212374", "MOE212376", "MOE212377", "MOE212379", "MOE212380", "MOE212382", "MOE212383", "MOE212384", "MOE212385", "MOE212386", "MOE212387", "MOE212388", "MOE212389", "MOE212391", "MOE212396", "MOE212399", "MOE212401", "MOE212403", "MOE212404", "MOE212406", "MOE212407", "MOE212408", "MOE212412", "MOE212414", "MOE212415", "MOE212417", "MOE212419", "MOE212420", "MOE212422", "MOE212424", "MOE212425", "MOE212427", "MOE212428", "MOE212430", "MOE212432", "MOE212435", "MOE212437", "MOE212440", "MOE212444", "MOE212447", "MOE212450", "MOE212453", "MOE212456", "MOE212459", "MOE212464", "MOE212466", "MOE212470", "MOE212473", "MOE212478", "MOE212485", "MOE212487", "MOE212493", "MOE212502", "MOE212503", "MOE212511", "MOE212512", "MOE212518", "MOE212519", "MOE212523", "MOE212525", "MOE212529", "MOE212537", "MOE212544", "MOE212564", "MOE212571", "MOE212574", "MOE212582", "MOE212590", "MOE212591", "MOE212617", "MOE212633", "MOE212657", "MOE212667", "MOE212677", "MOE212684", "MOE212694", "MOE212695", "MOE212710", "MOE212717", "MOE212727", "MOE212733", "MOE212751", "MOE212812", "MOE212819", "MOE212828", "MOE212837", "MOE212838", "MOE841517", "MOE841521", "MOE841522", "MOE841523", "MOE841524", "MOE841525", "MOE841526", "MOE841527", "MOE841528", "MOE841529", "MOE841530", "MOE841531", "MOE841532", "MOE841533", "MOE841534", "MOE841535", "MOE841536", "MOE841537", "MOE841538", "MOE841539", "MOE841540", "MOE841541", "MOE841542", "MOE841543"];
+  }
+});
+
+// expert-publish.js
+var expert_publish_exports = {};
+__export(expert_publish_exports, {
+  applyExpertName: () => applyExpertName,
+  publishExpertName: () => publishExpertName
+});
+function applyExpertName(tree, c, reply) {
+  if (tree.species !== c.originalName) throw Object.assign(Error("\u76EE\u524D\u6A39\u540D\u5DF2\u8B8A\u66F4\uFF0C\u8ACB\u91CD\u65B0\u6838\u5C0D\u5F8C\u5EFA\u7ACB\u65B0\u6848\u4EF6"), { status: 409 });
+  return { ...tree, originalTaxonomy: tree.originalTaxonomy || { species: tree.species, name: tree.name, scientificName: tree.scientificName || "", family: tree.family || "", sourceSpeciesCode: tree.sourceSpeciesCode || "" }, species: reply.name, name: reply.name + "\uFF5C" + tree.label, scientificName: reply.scientificName, family: reply.family, sourceSpeciesCode: "", identification: { caseId: c.id, expert: reply.expert, basis: reply.basis, confidence: reply.confidence, approvedAt: (/* @__PURE__ */ new Date()).toISOString() } };
+}
+async function publishExpertName(env, c, reply) {
+  const branch = env.GITHUB_BRANCH || "main", head = await github(env, "git/ref/heads/" + branch), parent = await github(env, "git/commits/" + head.object.sha);
+  const read = async (path) => {
+    const file = await github(env, "contents/" + path + "?ref=" + head.object.sha);
+    return new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g, "")), (c2) => c2.charCodeAt(0)));
+  };
+  const data = JSON.parse(await read("dist/data.json")), tree = data.points.find((t) => t.id === c.treeId && t.topic === "carbon");
+  if (!tree) throw Object.assign(Error("\u6E05\u518A\u627E\u4E0D\u5230\u6B64\u682A"), { status: 404 });
+  if (tree.identification?.caseId === c.id) return { commit: head.object.sha };
+  const updated = applyExpertName(tree, c, reply);
+  data.points = data.points.map((t) => t.id === c.treeId ? updated : t);
+  const backup = JSON.parse(await read("dist/tree/plants.json")).map((t) => t.id === c.treeId ? { ...t, ...updated } : t);
+  const layerText = await read("dist/tree/layer-data.js"), layer = JSON.parse(layerText.slice(layerText.indexOf("=") + 1).trim().replace(/;$/, ""));
+  layer.trees = layer.trees.map((t) => t.id === c.treeId ? { ...t, species: updated.species, name: updated.name, scientificName: updated.scientificName, family: updated.family, displayCategory: "\u5176\u4ED6\u79D1", displayColor: layer.palette["\u5176\u4ED6\u79D1"], identification: updated.identification } : t);
+  const entries = [];
+  for (const [path, text] of [["dist/data.json", JSON.stringify(data, null, 2)], ["dist/tree/plants.json", JSON.stringify(backup, null, 2)], ["dist/tree/layer-data.js", "window.CAMPUS_TREE_LAYER_DATA=" + JSON.stringify(layer) + ";"]]) {
+    const blob = await github(env, "git/blobs", "POST", { content: utf8base64(text), encoding: "base64" });
+    entries.push({ path, mode: "100644", type: "blob", sha: blob.sha });
+  }
+  entries.push(...await stampedPages(env, head.object.sha, ["index.html", "field.html", "capture.html", "tour.html", "ecology.html", "photos.html", "speech-diagnostic.html", "schooliam-callback.html", "schooliam-login.html", "expert.html", "tree/index.html", "tree/aerial-review.html", "tree/atlas-login.html", "tree/atlas-public.html", "tree/layer-adjust.html", "tree/maintenance.html", "tree/plant-guide/index.html"]));
+  const result = await github(env, "git/trees", "POST", { base_tree: parent.tree.sha, tree: entries }), commit = await github(env, "git/commits", "POST", { message: "\u7BA1\u7406\u8005\u6838\u51C6\u6821\u6A39\u8FA8\u8B58 " + c.treeId + " " + reply.name, tree: result.sha, parents: [head.object.sha] });
+  await github(env, "git/refs/heads/" + branch, "PATCH", { sha: commit.sha, force: false });
+  return { commit: commit.sha };
+}
+var init_expert_publish = __esm({
+  "expert-publish.js"() {
+    init_worker();
+  }
+});
+
+// expert-store.js
+function expertReply(v) {
+  return { expert: str(v.expert, 100), name: str(v.name, 120, false), scientificName: str(v.scientificName, 180, false), family: str(v.family, 120, false), confidence: ["\u9AD8", "\u4E2D", "\u4F4E", "\u8CC7\u6599\u4E0D\u8DB3"].includes(v.confidence) ? v.confidence : fail("\u8ACB\u9078\u64C7\u4FE1\u5FC3\u7A0B\u5EA6"), basis: str(v.basis, 3e3), needs: str(v.needs, 2e3, false) };
+}
+function publicCase(c) {
+  const { tokenHash, owner, lastReplyAt, ...safe } = c;
+  const { uploadedBy, ...video } = c.video || {};
+  return { ...safe, video: c.video ? video : void 0, approval: c.approval ? { name: c.approval.name, at: c.approval.at, commit: c.approval.commit } : void 0, frames: c.frames.filter((f) => c.selected.includes(f.id)), replies: c.replies.filter((r) => r.shareVersion === c.shareVersion) };
+}
+async function limitedBytes(request, max) {
+  const reader = request.body?.getReader();
+  if (!reader) fail("\u7F3A\u5C11\u8CC7\u6599");
+  const parts = [];
+  let length = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    length += value.length;
+    if (length > max) {
+      await reader.cancel();
+      fail("\u6A94\u6848\u904E\u5927", 413);
+    }
+    parts.push(value);
+  }
+  const bytes = new Uint8Array(length);
+  let at = 0;
+  for (const p of parts) {
+    bytes.set(p, at);
+    at += p.length;
+  }
+  return bytes;
+}
+var IDS, CHUNK, MAX_VIDEO, digest, fail, str, ExpertCaseStore;
+var init_expert_store = __esm({
+  "expert-store.js"() {
+    init_layer_inventory();
+    IDS = new Set(TREE_IDS);
+    CHUNK = 65536;
+    MAX_VIDEO = 30 * 1024 * 1024;
+    digest = async (bytes) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (b) => b.toString(16).padStart(2, "0")).join("");
+    fail = (message2, status = 400) => {
+      throw Object.assign(Error(message2), { status });
+    };
+    str = (v, max, required = true) => {
+      if (typeof v !== "string" || v.length > max || required && !v.trim()) fail("\u6587\u5B57\u6B04\u4F4D\u7F3A\u6F0F\u6216\u904E\u9577");
+      return v.trim();
+    };
+    ExpertCaseStore = class {
+      constructor(ctx, env) {
+        this.storage = ctx.storage;
+        this.env = env;
+        this.queue = Promise.resolve();
+      }
+      async fetch(request) {
+        const run = async () => {
+          try {
+            return await this.handle(request);
+          } catch (e) {
+            return Response.json({ error: e.status ? e.message : "\u8FA8\u8B58\u670D\u52D9\u8655\u7406\u5931\u6557\uFF0C\u8ACB\u7A0D\u5F8C\u91CD\u8A66" }, { status: e.status || 500 });
+          }
+        };
+        if (request.method === "GET") return run();
+        const next = this.queue.then(run);
+        this.queue = next.then(() => {
+        });
+        return next;
+      }
+      async handle(request) {
+        const path = new URL(request.url).pathname.split("/").filter(Boolean), treeId = path[1], id = path[2], action = path[3] || "", admin = request.headers.get("X-Verified-Uid");
+        if (!IDS.has(treeId)) fail("\u6821\u6A39\u7DE8\u865F\u4E0D\u5B58\u5728", 404);
+        if (!id) {
+          if (!admin) fail("\u9700\u8981\u7BA1\u7406\u8005\u767B\u5165", 401);
+          const index = await this.storage.get("index") || [];
+          if (request.method === "GET") {
+            const cases = await Promise.all(index.map((key2) => this.storage.get("case:" + key2)));
+            return Response.json({ cases: cases.filter(Boolean).map((c3) => ({ id: c3.id, treeId: c3.treeId, originalName: c3.originalName, status: c3.status, createdAt: c3.createdAt, version: c3.version })) });
+          }
+          if (request.method !== "POST") fail("Method not allowed", 405);
+          if (index.length >= 20) fail("\u6B64\u682A\u5DF2\u9054 20 \u500B\u6848\u4EF6\u4E0A\u9650\uFF0C\u8ACB\u7531\u7DB2\u7AD9\u7DAD\u8B77\u8005\u8655\u7406");
+          const v2 = await request.json(), key = crypto.randomUUID(), c2 = { id: key, treeId, owner: admin, label: str(v2.label, 20), originalName: str(v2.originalName, 120), question: str(v2.question, 2e3), createdAt: (/* @__PURE__ */ new Date()).toISOString(), version: 1, status: "draft", frames: [], selected: [], replies: [], shareVersion: 0 };
+          await this.storage.transaction(async (s) => {
+            await s.put("case:" + key, c2);
+            await s.put("index", [key, ...index]);
+          });
+          return Response.json(c2, { status: 201 });
+        }
+        if (!/^[a-f0-9-]{36}$/.test(id)) fail("\u6848\u4EF6\u4E0D\u5B58\u5728", 404);
+        const c = await this.storage.get("case:" + id);
+        if (!c) fail("\u6848\u4EF6\u4E0D\u5B58\u5728", 404);
+        const share = request.headers.get("X-Share-Hash"), validShare = share && share === c.tokenHash && Date.now() < c.expiresAt && ["shared", "responded", "approved"].includes(c.status);
+        if (!admin && !validShare) fail("\u9023\u7D50\u7121\u6548\u3001\u5DF2\u64A4\u92B7\u6216\u5DF2\u5230\u671F", 403);
+        if (request.method === "GET" && !action) {
+          if (admin && c.status === "approving" && Date.now() - (c.approvalStartedAt || 0) > 12e4) {
+            c.status = "responded";
+            c.version++;
+            await this.storage.put("case:" + id, c);
+          }
+          return Response.json(admin ? { ...c, tokenHash: void 0 } : publicCase(c));
+        }
+        if (request.method === "GET" && action === "media") {
+          const asset = path[4], frame = c.frames.find((f) => f.id === asset), video = c.video?.id === asset ? c.video : null;
+          if (!frame && !video) fail("\u5A92\u9AD4\u4E0D\u5B58\u5728", 404);
+          if (!admin && frame && !c.selected.includes(frame.id)) fail("\u672A\u5206\u4EAB\u7684\u7167\u7247", 403);
+          const meta = video || frame;
+          let cursor = 0;
+          const storage = this.storage;
+          const stream = new ReadableStream({ async pull(controller) {
+            if (cursor >= meta.chunks) {
+              controller.close();
+              return;
+            }
+            const bytes = await storage.get("asset:" + id + ":" + asset + ":" + cursor++);
+            if (!bytes) {
+              controller.error(Error("\u5A92\u9AD4\u4E0D\u5B8C\u6574"));
+              return;
+            }
+            controller.enqueue(new Uint8Array(bytes));
+          } });
+          return new Response(stream, { headers: { "Content-Type": meta.type, "Content-Length": String(meta.size), "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+        }
+        if (request.method !== "POST") fail("Method not allowed", 405);
+        if (action === "reply") {
+          if (!validShare || c.status === "approved") fail("\u6B64\u9023\u7D50\u7121\u6CD5\u56DE\u8986", 403);
+          if (c.replies.length >= 10 || Date.now() - (c.lastReplyAt || 0) < 3e4) fail("\u8ACB\u7A0D\u5019\u518D\u56DE\u8986", 429);
+          const reply = { ...expertReply(await request.json()), id: crypto.randomUUID(), shareVersion: c.shareVersion, at: (/* @__PURE__ */ new Date()).toISOString() };
+          c.replies.push(reply);
+          c.status = "responded";
+          c.lastReplyAt = Date.now();
+          c.version++;
+          await this.storage.put("case:" + id, c);
+          return Response.json({ ok: true });
+        }
+        if (!admin) fail("\u9700\u8981\u7BA1\u7406\u8005\u767B\u5165", 401);
+        if (c.status === "approving") fail("\u6B63\u5728\u767C\u5E03\u6A39\u540D\uFF0C\u8ACB\u7A0D\u5F8C\u91CD\u65B0\u8F09\u5165", 409);
+        if (action === "video") {
+          if (request.headers.get("X-Media-Consent") !== "true") fail("\u8ACB\u78BA\u8A8D\u539F\u59CB\u5F71\u7247\u8207\u8072\u97F3\u7684\u5206\u4EAB\u6B0A\u5229");
+          if (c.status !== "draft") fail("\u5206\u4EAB\u5F8C\u4E0D\u80FD\u4FEE\u6539\u7D20\u6750\uFF0C\u8ACB\u5148\u64A4\u92B7\u5206\u4EAB");
+          if (c.video) fail("\u6BCF\u6848\u4FDD\u7559\u4E00\u4EFD\u539F\u59CB\u5F71\u7247\uFF0C\u9700\u8981\u53E6\u4E00\u6BB5\u8ACB\u65B0\u589E\u6848\u4EF6");
+          const type = request.headers.get("Content-Type")?.split(";")[0];
+          if (!["video/mp4", "video/webm", "video/quicktime"].includes(type)) fail("\u8ACB\u4E0A\u50B3 MP4\u3001WebM \u6216 MOV \u539F\u59CB\u5F71\u7247");
+          const bytes = await limitedBytes(request, MAX_VIDEO);
+          if (bytes.length < 12) fail("\u5F71\u7247\u6A94\u6848\u7121\u6548");
+          const mp4 = new TextDecoder().decode(bytes.slice(4, 8)) === "ftyp", webm = [26, 69, 223, 163].every((v2, i) => bytes[i] === v2);
+          if (!(type === "video/webm" ? webm : mp4)) fail("\u5F71\u7247\u5BB9\u5668\u8207\u683C\u5F0F\u4E0D\u7B26");
+          const media = await this.putAsset(c, bytes, type);
+          c.video = { ...media, sha256: await digest(bytes), name: decodeURIComponent(request.headers.get("X-File-Name") || "original-video").slice(0, 180), rightsConfirmedAt: (/* @__PURE__ */ new Date()).toISOString(), uploadedBy: admin };
+          c.version++;
+          await this.storage.put("case:" + id, c);
+          return Response.json(c.video, { status: 201 });
+        }
+        const v = await request.json();
+        if (v.version !== c.version) fail("\u6848\u4EF6\u5DF2\u66F4\u65B0\uFF0C\u8ACB\u91CD\u65B0\u8F09\u5165\u5F8C\u518D\u8A66", 409);
+        if (action === "frame") {
+          if (c.status !== "draft" || c.frames.length >= 24) fail("\u50C5\u8349\u7A3F\u53EF\u52A0\u5165\u5019\u9078\u7167\u7247\uFF0C\u6BCF\u6848\u6700\u591A 24 \u5F35");
+          if (typeof v.jpeg !== "string" || v.jpeg.length > 36e4 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v.jpeg)) fail("\u5019\u9078\u7167\u7247\u9808\u70BA 250KB \u4EE5\u4E0B JPEG");
+          const bytes = Uint8Array.from(atob(v.jpeg.split(",")[1]), (c2) => c2.charCodeAt(0));
+          if (bytes.length > 25e4 || bytes[0] !== 255 || bytes[1] !== 216) fail("\u5019\u9078\u7167\u7247\u7121\u6548");
+          const media = await this.putAsset(c, bytes, "image/jpeg");
+          c.frames.push({ ...media, time: Number.isFinite(v.time) && v.time >= 0 ? v.time : null, part: str(v.part, 60) });
+          c.version++;
+          await this.storage.put("case:" + id, c);
+          return Response.json({ version: c.version, frame: c.frames.at(-1) });
+        }
+        if (action === "share") {
+          if (!c.video || c.status === "approved") fail("\u8ACB\u5148\u4E0A\u50B3\u539F\u59CB\u5F71\u7247");
+          if (v.confirmed !== true || !Array.isArray(v.selected) || !v.selected.length || v.selected.length > 24) fail("\u8ACB\u78BA\u8A8D\u4E26\u52FE\u9078\u81F3\u5C11\u4E00\u5F35\u6E05\u6670\u5019\u9078\u7167\u7247");
+          const selected = [...new Set(v.selected)];
+          if (selected.some((key) => !c.frames.some((f) => f.id === key))) fail("\u5019\u9078\u7167\u7247\u4E0D\u5B58\u5728");
+          if (![3, 7, 30].includes(v.days)) fail("\u5206\u4EAB\u671F\u9650\u7121\u6548");
+          const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
+          c.selected = selected;
+          c.tokenHash = await digest(new TextEncoder().encode(token));
+          c.expiresAt = Date.now() + v.days * 864e5;
+          c.shareVersion++;
+          c.status = "shared";
+          c.version++;
+          await this.storage.put("case:" + id, c);
+          return Response.json({ token, version: c.version, expiresAt: c.expiresAt });
+        }
+        if (action === "revoke") {
+          delete c.tokenHash;
+          c.status = c.status === "approved" ? "approved" : "draft";
+          c.version++;
+          await this.storage.put("case:" + id, c);
+          return Response.json({ ok: true });
+        }
+        if (action === "approve") {
+          const reply = c.replies.find((r) => r.id === v.replyId && r.shareVersion === c.shareVersion);
+          if (c.status !== "responded" || !reply || !reply.name || v.confirmed !== true) fail("\u8ACB\u9078\u64C7\u672C\u6B21\u5206\u4EAB\u7684\u8FA8\u8B58\u7D50\u679C\u4E26\u78BA\u8A8D\u6838\u51C6");
+          c.status = "approving";
+          c.approvalStartedAt = Date.now();
+          await this.storage.put("case:" + id, c);
+          try {
+            const { publishExpertName: publishExpertName2 } = await Promise.resolve().then(() => (init_expert_publish(), expert_publish_exports));
+            const result = await publishExpertName2(this.env, c, reply);
+            c.status = "approved";
+            c.approval = { ...result, replyId: reply.id, name: reply.name, by: admin, at: (/* @__PURE__ */ new Date()).toISOString() };
+            c.version++;
+            await this.storage.put("case:" + id, c);
+            return Response.json(c.approval);
+          } catch (e) {
+            c.status = "responded";
+            await this.storage.put("case:" + id, c);
+            throw e;
+          }
+        }
+        fail("\u64CD\u4F5C\u4E0D\u5B58\u5728", 404);
+      }
+      async putAsset(c, bytes, type) {
+        const id = crypto.randomUUID(), chunks = Math.ceil(bytes.length / CHUNK), written = [];
+        try {
+          for (let i = 0; i < chunks; i++) {
+            const key = "asset:" + c.id + ":" + id + ":" + i;
+            await this.storage.put(key, bytes.slice(i * CHUNK, (i + 1) * CHUNK).buffer);
+            written.push(key);
+          }
+          return { id, type, size: bytes.length, chunks };
+        } catch (e) {
+          for (const key of written) await this.storage.delete(key);
+          throw e;
+        }
+      }
+    };
+  }
+});
 
 // ../dist/tree/station-data.js
-var STATIONS = [{ "id": "P01", "name": "\u524D\u9580\u5916\u5074", "x": 535, "y": 1390 }, { "id": "P02", "name": "\u524D\u9580\u5167\u5074", "x": 560, "y": 1330 }, { "id": "P03", "name": "\u5165\u53E3\u8292\u679C\u6A39", "x": 580, "y": 1290 }, { "id": "P04", "name": "\u4E2D\u9593\u5EAD\u9662", "x": 740, "y": 1220 }, { "id": "P05", "name": "\u5DDD\u5802\u5165\u53E3", "x": 840, "y": 1180 }, { "id": "P06", "name": "\u53F8\u4EE4\u53F0\u9644\u8FD1", "x": 850, "y": 1040 }, { "id": "P07", "name": "\u64CD\u5834\u4E2D\u592E", "x": 900, "y": 840 }, { "id": "P08", "name": "\u64CD\u5834\u8207\u7D9C\u5408\u7403\u5834\u9023\u63A5\u8655", "x": 920, "y": 650 }, { "id": "P09", "name": "\u7D9C\u5408\u7403\u5834", "x": 870, "y": 490 }, { "id": "P10", "name": "\u904A\u6232\u5340\uFF08\u7D9C\u5408\u7403\u5834\u65C1\uFF09", "x": 1190, "y": 550 }, { "id": "P11", "name": "\u8996\u807D\u5927\u6A13\uFF0F\u5E7C\u5152\u5712\u5165\u53E3", "x": 1250, "y": 780 }, { "id": "P12", "name": "\u8996\u807D\u5927\u6A13\uFF0F\u5E7C\u5152\u5712\u8D70\u5ECA", "x": 1255, "y": 685 }, { "id": "P13", "name": "\u9F13\u968A\u7DF4\u7FD2\u5BA4\u5916\u5074", "x": 1200, "y": 1e3 }, { "id": "P14", "name": "\u5716\u66F8\u9928\u6A13\u68AF\u53E3", "x": 1210, "y": 940 }, { "id": "P16", "name": "\u5F8C\u9580\u5167\u5074", "x": 1220, "y": 1350 }];
+var STATIONS;
+var init_station_data = __esm({
+  "../dist/tree/station-data.js"() {
+    STATIONS = [{ "id": "P01", "name": "\u524D\u9580\u5916\u5074", "x": 535, "y": 1390 }, { "id": "P02", "name": "\u524D\u9580\u5167\u5074", "x": 560, "y": 1330 }, { "id": "P03", "name": "\u5165\u53E3\u8292\u679C\u6A39", "x": 580, "y": 1290 }, { "id": "P04", "name": "\u4E2D\u9593\u5EAD\u9662", "x": 740, "y": 1220 }, { "id": "P05", "name": "\u5DDD\u5802\u5165\u53E3", "x": 840, "y": 1180 }, { "id": "P06", "name": "\u53F8\u4EE4\u53F0\u9644\u8FD1", "x": 850, "y": 1040 }, { "id": "P07", "name": "\u64CD\u5834\u4E2D\u592E", "x": 900, "y": 840 }, { "id": "P08", "name": "\u64CD\u5834\u8207\u7D9C\u5408\u7403\u5834\u9023\u63A5\u8655", "x": 920, "y": 650 }, { "id": "P09", "name": "\u7D9C\u5408\u7403\u5834", "x": 870, "y": 490 }, { "id": "P10", "name": "\u904A\u6232\u5340\uFF08\u7D9C\u5408\u7403\u5834\u65C1\uFF09", "x": 1190, "y": 550 }, { "id": "P11", "name": "\u8996\u807D\u5927\u6A13\uFF0F\u5E7C\u5152\u5712\u5165\u53E3", "x": 1250, "y": 780 }, { "id": "P12", "name": "\u8996\u807D\u5927\u6A13\uFF0F\u5E7C\u5152\u5712\u8D70\u5ECA", "x": 1255, "y": 685 }, { "id": "P13", "name": "\u9F13\u968A\u7DF4\u7FD2\u5BA4\u5916\u5074", "x": 1200, "y": 1e3 }, { "id": "P14", "name": "\u5716\u66F8\u9928\u6A13\u68AF\u53E3", "x": 1210, "y": 940 }, { "id": "P16", "name": "\u5F8C\u9580\u5167\u5074", "x": 1220, "y": 1350 }];
+  }
+});
 
 // ../dist/map-object-state.js
-var REGION_IDS = Array.from({ length: 23 }, (_, i) => "R" + String(i + 1).padStart(2, "0")).filter((id) => id !== "R07");
-var OBJECT_IDS = /* @__PURE__ */ new Set([
-  ...TREE_IDS.flatMap((id) => ["tree:" + id, "label:" + id]),
-  ...STATIONS.map((p) => "station:" + p.id),
-  ...REGION_IDS.flatMap((id) => ["region:" + id, "building:" + id]),
-  ...["B01", "B02"].flatMap((id) => ["bird:" + id, "bird-label:" + id]),
-  ...Array.from({ length: 11 }, (_, i) => "ecology:EC" + String(i + 1).padStart(2, "0"))
-]);
 function validateObjects(value) {
   if (value === void 0) return { defaultLocked: true, items: {} };
   if (!value || typeof value !== "object" || Array.isArray(value) || typeof value.defaultLocked !== "boolean" || !value.items || typeof value.items !== "object" || Array.isArray(value.items)) throw Error("\u5716\u5F62\u9396\u5B9A\u8A2D\u5B9A\u932F\u8AA4");
@@ -871,10 +1252,29 @@ function validateObjects(value) {
   }
   return { defaultLocked: value.defaultLocked, items };
 }
+var REGION_IDS, OBJECT_IDS;
+var init_map_object_state = __esm({
+  "../dist/map-object-state.js"() {
+    init_layer_inventory();
+    init_station_data();
+    REGION_IDS = Array.from({ length: 23 }, (_, i) => "R" + String(i + 1).padStart(2, "0")).filter((id) => id !== "R07");
+    OBJECT_IDS = /* @__PURE__ */ new Set([
+      ...TREE_IDS.flatMap((id) => ["tree:" + id, "label:" + id]),
+      ...STATIONS.map((p) => "station:" + p.id),
+      ...REGION_IDS.flatMap((id) => ["region:" + id, "building:" + id]),
+      ...["B01", "B02"].flatMap((id) => ["bird:" + id, "bird-label:" + id]),
+      ...Array.from({ length: 11 }, (_, i) => "ecology:EC" + String(i + 1).padStart(2, "0"))
+    ]);
+  }
+});
+
+// ../dist/tree/station-data.js?v=1
+var init_station_data2 = __esm({
+  "../dist/tree/station-data.js?v=1"() {
+  }
+});
 
 // ../dist/tree/station-editor.js?v=4
-var limits = { fontSize: [10, 60], boxScale: [0.6, 3], strokeWidth: [0, 8] };
-var labelModes = /* @__PURE__ */ new Map([["id", "\u7DE8\u865F"], ["name", "\u5730\u9EDE"], ["both", "\u7DE8\u865F\uFF0B\u5730\u9EDE"]]);
 function validateStationState(value, defaults, width, height) {
   if (!value || !Array.isArray(value.points) || value.points.length !== defaults.length) throw Error("\u62CD\u651D\u7AD9\u9EDE\u6578\u91CF\u4E0D\u6B63\u78BA");
   if (value.labelMode !== void 0 && !labelModes.has(value.labelMode)) throw Error("\u7AD9\u9EDE\u6A19\u7C64\u986F\u793A\u65B9\u5F0F\u7121\u6548");
@@ -897,6 +1297,15 @@ function validateStationState(value, defaults, width, height) {
   });
   return { style: globalStyle, points, ...value.labelMode === void 0 ? {} : { labelMode: value.labelMode } };
 }
+var limits, labelModes;
+var init_station_editor = __esm({
+  "../dist/tree/station-editor.js?v=4"() {
+    init_map_object_state();
+    init_station_data2();
+    limits = { fontSize: [10, 60], boxScale: [0.6, 3], strokeWidth: [0, 8] };
+    labelModes = /* @__PURE__ */ new Map([["id", "\u7DE8\u865F"], ["name", "\u5730\u9EDE"], ["both", "\u7DE8\u865F\uFF0B\u5730\u9EDE"]]);
+  }
+});
 
 // ../dist/tree/layer-state.js
 function validateSettings(input, treeIds, width, height, stations = []) {
@@ -933,9 +1342,20 @@ function validateSettings(input, treeIds, width, height, stations = []) {
   }
   return { objectState: validateObjects(input.objectState), schemaVersion: 1, canvas: [width, height], size: number("size", 1, 6), minimum: number("minimum", 12, 70), feather: number("feather", 0, 65), individual, boundarySegments: structuredClone(segments), protectTrees: input.protectTrees ?? true, smoothHandles: input.smoothHandles ?? true, locked: input.locked ?? false, visibility, ...input.stationState ? { stationState: validateStationState(input.stationState, stations, width, height) } : {} };
 }
+var init_layer_state = __esm({
+  "../dist/tree/layer-state.js"() {
+    init_map_object_state();
+    init_station_editor();
+  }
+});
 
 // ../dist/tree/layer-published-default.js
-var DEFAULT_SHARED_SETTINGS = { "objectState": { "defaultLocked": true, "items": {} }, "schemaVersion": 1, "canvas": [2004, 1745], "locked": true, "visibility": { "showTrees": true, "showStations": true, "showColors": true, "showMask": true }, "size": 3, "minimum": 30, "feather": 28, "individual": {}, "boundarySegments": [[[439.28467620386067, 479.5648873976346], [426.4513428705274, 500.0648873976346], [402.75002512813984, 556.372504707975], [396.1317379561681, 576.227631317672]], [[396.1317379561681, 576.227631317672], [382.3229194008111, 617.6546400924004], [384.0488488737753, 610.7500925375576], [359.66666666666663, 700.6666666666667]], [[359.66666666666663, 700.6666666666667], [337.3542593803505, 782.9503280189302], [328.33333333333337, 925.6666666666666], [310.8333333333333, 1062.3333333333335]], [[310.8333333333333, 1062.3333333333335], [293.3333333333333, 1199], [279.6666666666667, 1332], [274.3333333333333, 1402.6666666666667]], [[274.3333333333333, 1402.6666666666667], [269, 1473.3333333333333], [272, 1481.6666666666667], [294.6666666666667, 1486.3333333333333]], [[294.6666666666667, 1486.3333333333333], [317.3333333333333, 1491], [359.66666666666663, 1492], [560, 1482.1666666666667]], [[560, 1482.1666666666667], [760.3333333333334, 1472.3333333333333], [1124.5743329447155, 1487.5905825198306], [1330.1666666666667, 1435.3333333333333]], [[1330.1666666666667, 1435.3333333333333], [1531.9191633861612, 1384.0520899902458], [1603.4504034993463, 1357.6369865383413], [1644.117070166013, 1347.803653205008]], [[1644.117070166013, 1347.803653205008], [1684.7837368326798, 1337.9703198716745], [1789, 1272.3333333333333], [1796, 1220.3333333333335]], [[1796, 1220.3333333333335], [1803, 1168.3333333333335], [1803, 1095.6666666666665], [1801, 1042.1666666666665]], [[1801, 1042.1666666666665], [1799, 988.6666666666666], [1795, 954.3333333333334], [1787.5, 919.5]], [[1787.5, 919.5], [1780, 884.6666666666666], [1769, 849.3333333333334], [1750.3333333333333, 817.5]], [[1750.3333333333333, 817.5], [1731.6666666666667, 785.6666666666666], [1705.3333333333333, 757.3333333333334], [1678.6666666666667, 734.8333333333334]], [[1678.6666666666667, 734.8333333333334], [1652, 712.3333333333334], [1625, 695.6666666666667], [1537.6666666666667, 655.5]], [[1537.6666666666667, 655.5], [1450.3333333333333, 615.3333333333333], [1302.6666666666667, 551.6666666666667], [1223.3333333333335, 507.3333333333333]], [[1223.3333333333335, 507.3333333333333], [1144, 463], [1129.4241141060638, 454.24535162185754], [1115.9241141060638, 436.41201828852417]], [[1115.9241141060638, 436.41201828852417], [1102.4241141060638, 418.5786849551909], [1016.4886029923647, 392.5326205054041], [996.8219363256978, 391.5326205054041]], [[996.8219363256978, 391.5326205054041], [977.1552696590312, 390.5326205054041], [923.3333333333334, 364.33333333333337], [897.3333333333334, 360.66666666666663]], [[897.3333333333334, 360.66666666666663], [871.3333333333334, 357], [835.6666666666666, 355], [796.1666666666666, 349.16666666666663]], [[796.1666666666666, 349.16666666666663], [756.6666666666666, 343.33333333333337], [713.3333333333334, 333.66666666666663], [679, 328.66666666666663]], [[679, 328.66666666666663], [644.6666666666667, 323.6666666666667], [619.3333333333333, 323.3333333333333], [593, 327.8333333333333]], [[593, 327.8333333333333], [566.6666666666667, 332.33333333333337], [539.3333333333333, 341.66666666666663], [517, 354]], [[517, 354], [494.6666666666667, 366.33333333333337], [452.11800953719404, 459.06488739763466], [439.28467620386067, 479.5648873976346]]], "protectTrees": true, "smoothHandles": true, "stationState": { "labelMode": "name", "style": { "fontSize": 36, "boxScale": 1, "strokeWidth": 2 }, "points": [{ "id": "P01", "x": 535, "y": 1390 }, { "id": "P02", "x": 560, "y": 1330 }, { "id": "P03", "x": 580, "y": 1290 }, { "id": "P04", "x": 740, "y": 1220 }, { "id": "P05", "x": 840, "y": 1180 }, { "id": "P06", "x": 850, "y": 1040 }, { "id": "P07", "x": 900, "y": 840 }, { "id": "P08", "x": 920, "y": 650 }, { "id": "P09", "x": 870, "y": 490 }, { "id": "P10", "x": 1190, "y": 550 }, { "id": "P11", "x": 1250, "y": 780 }, { "id": "P12", "x": 1255, "y": 685 }, { "id": "P13", "x": 1200, "y": 1e3 }, { "id": "P14", "x": 1210, "y": 940 }, { "id": "P16", "x": 1220, "y": 1350 }] } };
+var DEFAULT_SHARED_SETTINGS;
+var init_layer_published_default = __esm({
+  "../dist/tree/layer-published-default.js"() {
+    DEFAULT_SHARED_SETTINGS = { "objectState": { "defaultLocked": true, "items": {} }, "schemaVersion": 1, "canvas": [2004, 1745], "locked": true, "visibility": { "showTrees": true, "showStations": true, "showColors": true, "showMask": true }, "size": 3, "minimum": 30, "feather": 28, "individual": {}, "boundarySegments": [[[439.28467620386067, 479.5648873976346], [426.4513428705274, 500.0648873976346], [402.75002512813984, 556.372504707975], [396.1317379561681, 576.227631317672]], [[396.1317379561681, 576.227631317672], [382.3229194008111, 617.6546400924004], [384.0488488737753, 610.7500925375576], [359.66666666666663, 700.6666666666667]], [[359.66666666666663, 700.6666666666667], [337.3542593803505, 782.9503280189302], [328.33333333333337, 925.6666666666666], [310.8333333333333, 1062.3333333333335]], [[310.8333333333333, 1062.3333333333335], [293.3333333333333, 1199], [279.6666666666667, 1332], [274.3333333333333, 1402.6666666666667]], [[274.3333333333333, 1402.6666666666667], [269, 1473.3333333333333], [272, 1481.6666666666667], [294.6666666666667, 1486.3333333333333]], [[294.6666666666667, 1486.3333333333333], [317.3333333333333, 1491], [359.66666666666663, 1492], [560, 1482.1666666666667]], [[560, 1482.1666666666667], [760.3333333333334, 1472.3333333333333], [1124.5743329447155, 1487.5905825198306], [1330.1666666666667, 1435.3333333333333]], [[1330.1666666666667, 1435.3333333333333], [1531.9191633861612, 1384.0520899902458], [1603.4504034993463, 1357.6369865383413], [1644.117070166013, 1347.803653205008]], [[1644.117070166013, 1347.803653205008], [1684.7837368326798, 1337.9703198716745], [1789, 1272.3333333333333], [1796, 1220.3333333333335]], [[1796, 1220.3333333333335], [1803, 1168.3333333333335], [1803, 1095.6666666666665], [1801, 1042.1666666666665]], [[1801, 1042.1666666666665], [1799, 988.6666666666666], [1795, 954.3333333333334], [1787.5, 919.5]], [[1787.5, 919.5], [1780, 884.6666666666666], [1769, 849.3333333333334], [1750.3333333333333, 817.5]], [[1750.3333333333333, 817.5], [1731.6666666666667, 785.6666666666666], [1705.3333333333333, 757.3333333333334], [1678.6666666666667, 734.8333333333334]], [[1678.6666666666667, 734.8333333333334], [1652, 712.3333333333334], [1625, 695.6666666666667], [1537.6666666666667, 655.5]], [[1537.6666666666667, 655.5], [1450.3333333333333, 615.3333333333333], [1302.6666666666667, 551.6666666666667], [1223.3333333333335, 507.3333333333333]], [[1223.3333333333335, 507.3333333333333], [1144, 463], [1129.4241141060638, 454.24535162185754], [1115.9241141060638, 436.41201828852417]], [[1115.9241141060638, 436.41201828852417], [1102.4241141060638, 418.5786849551909], [1016.4886029923647, 392.5326205054041], [996.8219363256978, 391.5326205054041]], [[996.8219363256978, 391.5326205054041], [977.1552696590312, 390.5326205054041], [923.3333333333334, 364.33333333333337], [897.3333333333334, 360.66666666666663]], [[897.3333333333334, 360.66666666666663], [871.3333333333334, 357], [835.6666666666666, 355], [796.1666666666666, 349.16666666666663]], [[796.1666666666666, 349.16666666666663], [756.6666666666666, 343.33333333333337], [713.3333333333334, 333.66666666666663], [679, 328.66666666666663]], [[679, 328.66666666666663], [644.6666666666667, 323.6666666666667], [619.3333333333333, 323.3333333333333], [593, 327.8333333333333]], [[593, 327.8333333333333], [566.6666666666667, 332.33333333333337], [539.3333333333333, 341.66666666666663], [517, 354]], [[517, 354], [494.6666666666667, 366.33333333333337], [452.11800953719404, 459.06488739763466], [439.28467620386067, 479.5648873976346]]], "protectTrees": true, "smoothHandles": true, "stationState": { "labelMode": "name", "style": { "fontSize": 36, "boxScale": 1, "strokeWidth": 2 }, "points": [{ "id": "P01", "x": 535, "y": 1390 }, { "id": "P02", "x": 560, "y": 1330 }, { "id": "P03", "x": 580, "y": 1290 }, { "id": "P04", "x": 740, "y": 1220 }, { "id": "P05", "x": 840, "y": 1180 }, { "id": "P06", "x": 850, "y": 1040 }, { "id": "P07", "x": 900, "y": 840 }, { "id": "P08", "x": 920, "y": 650 }, { "id": "P09", "x": 870, "y": 490 }, { "id": "P10", "x": 1190, "y": 550 }, { "id": "P11", "x": 1250, "y": 780 }, { "id": "P12", "x": 1255, "y": 685 }, { "id": "P13", "x": 1200, "y": 1e3 }, { "id": "P14", "x": 1210, "y": 940 }, { "id": "P16", "x": 1220, "y": 1350 }] } };
+  }
+});
 
 // layer-store.js
 function validSharedSettings(value) {
@@ -947,39 +1367,47 @@ function publicState({ revision, settings, updatedAt }) {
   const stationState = { labelMode: "id", ...settings.stationState };
   return { revision, settings: { ...settings, stationState, objectState: validateObjects(settings.objectState) }, updatedAt };
 }
-var CampusLayerStore = class {
-  constructor(ctx) {
-    this.storage = ctx.storage;
+var CampusLayerStore;
+var init_layer_store = __esm({
+  "layer-store.js"() {
+    init_map_object_state();
+    init_layer_state();
+    init_layer_inventory();
+    init_station_data();
+    init_layer_published_default();
+    CampusLayerStore = class {
+      constructor(ctx) {
+        this.storage = ctx.storage;
+      }
+      async fetch(request) {
+        const initial = () => ({ revision: 0, settings: validSharedSettings(DEFAULT_SHARED_SETTINGS), updatedAt: null });
+        if (request.method === "GET") return Response.json(publicState(await this.storage.get("published") || initial()));
+        if (request.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });
+        try {
+          const uid = request.headers.get("X-Verified-Uid");
+          if (!uid) return Response.json({ error: "Unauthorized" }, { status: 401 });
+          const body = await request.json();
+          if (!Number.isSafeInteger(body.expectedRevision) || body.expectedRevision < 0) return Response.json({ error: "\u7248\u672C\u7121\u6548" }, { status: 400 });
+          const settings = validSharedSettings(body.settings);
+          const result = await this.storage.transaction(async (tx) => {
+            const prior = await tx.get("published") || initial();
+            if (prior.revision !== body.expectedRevision) return null;
+            settings.stationState.labelMode ??= prior.settings.stationState.labelMode ?? "id";
+            if (body.settings.objectState === void 0) settings.objectState = validateObjects(prior.settings.objectState);
+            const next = { revision: prior.revision + 1, settings, updatedAt: (/* @__PURE__ */ new Date()).toISOString(), updatedBy: uid };
+            await tx.put("published", next);
+            return next;
+          });
+          return result ? Response.json(publicState(result)) : Response.json({ error: "\u5176\u4ED6\u88DD\u7F6E\u5DF2\u66F4\u65B0\uFF0C\u8ACB\u5148\u532F\u51FA\u8349\u7A3F\uFF0C\u518D\u8F09\u5165\u5168\u7AD9\u6700\u65B0\u7248\u3002" }, { status: 409 });
+        } catch (error) {
+          return Response.json({ error: error.message || "\u683C\u5F0F\u932F\u8AA4" }, { status: 400 });
+        }
+      }
+    };
   }
-  async fetch(request) {
-    const initial = () => ({ revision: 0, settings: validSharedSettings(DEFAULT_SHARED_SETTINGS), updatedAt: null });
-    if (request.method === "GET") return Response.json(publicState(await this.storage.get("published") || initial()));
-    if (request.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });
-    try {
-      const uid = request.headers.get("X-Verified-Uid");
-      if (!uid) return Response.json({ error: "Unauthorized" }, { status: 401 });
-      const body = await request.json();
-      if (!Number.isSafeInteger(body.expectedRevision) || body.expectedRevision < 0) return Response.json({ error: "\u7248\u672C\u7121\u6548" }, { status: 400 });
-      const settings = validSharedSettings(body.settings);
-      const result = await this.storage.transaction(async (tx) => {
-        const prior = await tx.get("published") || initial();
-        if (prior.revision !== body.expectedRevision) return null;
-        settings.stationState.labelMode ??= prior.settings.stationState.labelMode ?? "id";
-        if (body.settings.objectState === void 0) settings.objectState = validateObjects(prior.settings.objectState);
-        const next = { revision: prior.revision + 1, settings, updatedAt: (/* @__PURE__ */ new Date()).toISOString(), updatedBy: uid };
-        await tx.put("published", next);
-        return next;
-      });
-      return result ? Response.json(publicState(result)) : Response.json({ error: "\u5176\u4ED6\u88DD\u7F6E\u5DF2\u66F4\u65B0\uFF0C\u8ACB\u5148\u532F\u51FA\u8349\u7A3F\uFF0C\u518D\u8F09\u5165\u5168\u7AD9\u6700\u65B0\u7248\u3002" }, { status: 409 });
-    } catch (error) {
-      return Response.json({ error: error.message || "\u683C\u5F0F\u932F\u8AA4" }, { status: 400 });
-    }
-  }
-};
+});
 
 // worker.js
-var keys = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
-var MAX_IMAGE = 65e4;
 async function verifyTeacher(token, env, keySet = keys) {
   const { payload } = await jwtVerify(token, keySet, { algorithms: ["RS256"], issuer: `https://securetoken.google.com/${env.FIREBASE_PROJECT}`, audience: env.FIREBASE_PROJECT, requiredClaims: ["exp", "iat", "sub", "auth_time"] });
   if (!payload.sub || payload.sub.length > 128 || payload.email !== env.ADMIN_EMAIL || payload.email_verified !== true || !(payload.firebase?.sign_in_provider === "google.com" || payload.firebase?.sign_in_provider === "custom" && payload.schooliam === "school3d-admin") || payload.iat > Date.now() / 1e3 || payload.auth_time > Date.now() / 1e3) throw Error("\u7121\u7BA1\u7406\u6B0A\u9650");
@@ -1011,12 +1439,6 @@ async function github(env, path, method = "GET", body) {
   }
   return r.json();
 }
-var utf8base64 = (s) => {
-  const bytes = new TextEncoder().encode(s);
-  let text = "";
-  for (const b of bytes) text += String.fromCharCode(b);
-  return btoa(text);
-};
 async function publishPhoto(env, photo) {
   const branch = env.GITHUB_BRANCH || "main";
   const head = await github(env, `git/ref/heads/${branch}`);
@@ -1128,10 +1550,10 @@ async function publishRegions(env, body) {
   await github(env, `git/refs/heads/${branch}`, "PATCH", { sha: next.sha, force: false });
   return { commit: next.sha };
 }
-async function stampedPages(env, headSha) {
+async function stampedPages(env, headSha, paths = ["index.html", "field.html", "capture.html", "tour.html", "ecology.html", "photos.html", "speech-diagnostic.html", "tree/index.html"]) {
   const entries = [];
   const time = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(/* @__PURE__ */ new Date()).replaceAll("-", "/");
-  for (const path of ["index.html", "field.html", "capture.html", "tour.html", "ecology.html", "photos.html", "speech-diagnostic.html", "tree/index.html"]) {
+  for (const path of paths) {
     const f = await github(env, `contents/dist/${path}?ref=${headSha}`);
     let html = new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g, "")), (c) => c.charCodeAt(0)));
     html = html.replace(/版本：v0\.3\.(\d+) ｜ 最後修改：[^<]+/, (_, n) => `\u7248\u672C\uFF1Av0.3.${Number(n) + 1} \uFF5C \u6700\u5F8C\u4FEE\u6539\uFF1A${time}\uFF08\u81FA\u7063\u6642\u9593\uFF09`);
@@ -1180,38 +1602,256 @@ async function publishCampusBase(env, body) {
   await github(env, `git/refs/heads/${branch}`, "PATCH", { sha: next.sha, force: false });
   return { commit: next.sha, config };
 }
-var worker_default = { async fetch(request, env) {
-  env = { FIREBASE_PROJECT: "school3d-site", ADMIN_EMAIL: "teacher.hsieh@gmail.com", ALLOWED_ORIGIN: "https://panggihsieh.github.io", GITHUB_REPO: "panggihsieh/school3d-site", GITHUB_BRANCH: "main", ...env };
-  const origin = request.headers.get("Origin");
-  const headers = { "Content-Type": "application/json", "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN, "Vary": "Origin", "Cache-Control": "no-store" };
-  const reply = (value, status = 200) => new Response(JSON.stringify(value), { status, headers });
-  if (origin !== env.ALLOWED_ORIGIN) return reply({ error: "\u4F86\u6E90\u7DB2\u57DF\u4E0D\u5141\u8A31" }, 403);
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...headers, "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "3600" } });
-  if (new URL(request.url).pathname === "/campus/layers") {
-    if (!env.CAMPUS_LAYERS) return reply({ error: "\u5168\u5C40\u5716\u5C64\u670D\u52D9\u5C1A\u672A\u555F\u7528" }, 503);
-    if (!["GET", "POST"].includes(request.method)) return reply({ error: "Method not allowed" }, 405);
-    let uid = "";
-    if (request.method === "POST") {
-      try {
-        uid = (await verifyTeacher((request.headers.get("Authorization") || "").replace(/^Bearer /, ""), env)).sub;
-      } catch {
-        return reply({ error: "\u50C5\u9650\u5DF2\u9A57\u8B49\u7BA1\u7406\u54E1\u767C\u5E03\u5168\u7AD9\u8A2D\u5B9A" }, 401);
+var keys, MAX_IMAGE, utf8base64, worker_default;
+var init_worker = __esm({
+  "worker.js"() {
+    init_ecology_photo_state();
+    init_ecology_position_core();
+    init_webapi();
+    init_ai();
+    init_expert_store();
+    init_expert_store();
+    init_layer_store();
+    keys = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
+    MAX_IMAGE = 65e4;
+    utf8base64 = (s) => {
+      const bytes = new TextEncoder().encode(s);
+      let text = "";
+      for (const b of bytes) text += String.fromCharCode(b);
+      return btoa(text);
+    };
+    worker_default = { async fetch(request, env) {
+      env = { FIREBASE_PROJECT: "school3d-site", ADMIN_EMAIL: "teacher.hsieh@gmail.com", ALLOWED_ORIGIN: "https://panggihsieh.github.io", GITHUB_REPO: "panggihsieh/school3d-site", GITHUB_BRANCH: "main", ...env };
+      const origin = request.headers.get("Origin");
+      const headers = { "Content-Type": "application/json", "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN, "Vary": "Origin", "Cache-Control": "no-store" };
+      const reply = (value, status = 200) => new Response(JSON.stringify(value), { status, headers });
+      if (origin !== env.ALLOWED_ORIGIN) return reply({ error: "\u4F86\u6E90\u7DB2\u57DF\u4E0D\u5141\u8A31" }, 403);
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...headers, "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type, X-File-Name, X-Media-Consent", "Access-Control-Max-Age": "3600" } });
+      if (new URL(request.url).pathname.startsWith("/expert/")) {
+        if (!env.EXPERT_CASES) return reply({ error: "\u5C08\u5BB6\u8FA8\u8B58\u670D\u52D9\u5C1A\u672A\u555F\u7528" }, 503);
+        const authorization = request.headers.get("Authorization") || "";
+        let uid = "", hash = "";
+        if (authorization.startsWith("Bearer ")) {
+          try {
+            uid = (await verifyTeacher(authorization.slice(7), env)).sub;
+          } catch {
+            return reply({ error: "\u9700\u8981\u5DF2\u9A57\u8B49\u7BA1\u7406\u8005\u767B\u5165" }, 401);
+          }
+        } else if (/^Share [a-f0-9]{64}$/.test(authorization)) hash = await digest(new TextEncoder().encode(authorization.slice(6)));
+        else return reply({ error: "\u9700\u8981\u767B\u5165\u6216\u6709\u6548\u5C08\u5BB6\u9023\u7D50" }, 401);
+        const treeId = new URL(request.url).pathname.split("/")[2];
+        if (!/^MOE\d+$/.test(treeId || "")) return reply({ error: "\u6821\u6A39\u7DE8\u865F\u7121\u6548" }, 400);
+        try {
+          const isVideo = new URL(request.url).pathname.endsWith("/video");
+          const body = request.method === "POST" ? await limitedBytes(request, isVideo ? 30 * 1024 * 1024 : 4e5) : void 0;
+          const stub = env.EXPERT_CASES.get(env.EXPERT_CASES.idFromName(treeId));
+          const result = await stub.fetch(new Request("https://expert.internal" + new URL(request.url).pathname, { method: request.method, headers: { "Content-Type": request.headers.get("Content-Type") || "application/json", "X-File-Name": request.headers.get("X-File-Name") || "", "X-Media-Consent": request.headers.get("X-Media-Consent") || "", ...uid ? { "X-Verified-Uid": uid } : { "X-Share-Hash": hash } }, body }));
+          return new Response(result.body, { status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers, "Content-Type": result.headers.get("Content-Type") || "application/json", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow" } });
+        } catch (e) {
+          return reply({ error: e.status ? e.message : "\u8FA8\u8B58\u670D\u52D9\u66AB\u6642\u7121\u6CD5\u9023\u7DDA" }, e.status || 503);
+        }
       }
-    }
-    try {
-      let text;
-      if (request.method === "POST") {
+      if (new URL(request.url).pathname === "/campus/layers") {
+        if (!env.CAMPUS_LAYERS) return reply({ error: "\u5168\u5C40\u5716\u5C64\u670D\u52D9\u5C1A\u672A\u555F\u7528" }, 503);
+        if (!["GET", "POST"].includes(request.method)) return reply({ error: "Method not allowed" }, 405);
+        let uid = "";
+        if (request.method === "POST") {
+          try {
+            uid = (await verifyTeacher((request.headers.get("Authorization") || "").replace(/^Bearer /, ""), env)).sub;
+          } catch {
+            return reply({ error: "\u50C5\u9650\u5DF2\u9A57\u8B49\u7BA1\u7406\u54E1\u767C\u5E03\u5168\u7AD9\u8A2D\u5B9A" }, 401);
+          }
+        }
+        try {
+          let text;
+          if (request.method === "POST") {
+            const reader = request.body?.getReader();
+            if (!reader) return reply({ error: "\u7F3A\u5C11\u8A2D\u5B9A" }, 400);
+            let size = 0;
+            const chunks = [];
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              size += value.length;
+              if (size > 2e5) {
+                await reader.cancel();
+                return reply({ error: "\u8A2D\u5B9A\u904E\u5927" }, 413);
+              }
+              chunks.push(value);
+            }
+            const bytes = new Uint8Array(size);
+            let offset = 0;
+            for (const chunk of chunks) {
+              bytes.set(chunk, offset);
+              offset += chunk.length;
+            }
+            text = new TextDecoder().decode(bytes);
+          }
+          const stub = env.CAMPUS_LAYERS.get(env.CAMPUS_LAYERS.idFromName("campus-layer-settings-v1"));
+          const response = await stub.fetch(new Request("https://layers.internal/published", { method: request.method, headers: { "Content-Type": "application/json", ...uid ? { "X-Verified-Uid": uid } : {} }, body: text }));
+          return reply(await response.json(), response.status);
+        } catch {
+          return reply({ error: "\u5168\u5C40\u5716\u5C64\u670D\u52D9\u66AB\u6642\u7121\u6CD5\u9023\u7DDA" }, 503);
+        }
+      }
+      if (new URL(request.url).pathname === "/ai/chat" && request.method === "POST") {
+        try {
+          await verifyTeacher((request.headers.get("Authorization") || "").replace(/^Bearer /, ""), env);
+        } catch {
+          return reply({ error: "\u50C5\u9650\u5DF2\u9A57\u8B49\u7684\u7BA1\u7406\u54E1\u767B\u5165\u3002" }, 401);
+        }
+        return handleAI(request, env, headers);
+      }
+      if (new URL(request.url).pathname === "/campus/base" && request.method === "POST") {
+        try {
+          await verifyTeacher((request.headers.get("Authorization") || "").replace(/^Bearer /, ""), env);
+        } catch {
+          return reply({ error: "\u50C5\u9650\u5DF2\u9A57\u8B49\u7684\u7BA1\u7406\u54E1\u767B\u5165" }, 401);
+        }
+        if (!env.GITHUB_TOKEN) return reply({ error: "\u5C1A\u672A\u8A2D\u5B9A GitHub \u5BEB\u5165\u6388\u6B0A" }, 503);
+        let body;
+        try {
+          const reader = request.body?.getReader();
+          if (!reader) throw Error("\u7F3A\u5C11\u5E95\u5716");
+          const chunks = [];
+          let size = 0;
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            size += value.length;
+            if (size > 22e5) {
+              await reader.cancel();
+              throw Error("\u5E95\u5716\u8CC7\u6599\u904E\u5927");
+            }
+            chunks.push(value);
+          }
+          const bytes = new Uint8Array(size);
+          let offset = 0;
+          for (const chunk of chunks) {
+            bytes.set(chunk, offset);
+            offset += chunk.length;
+          }
+          body = JSON.parse(new TextDecoder().decode(bytes));
+          validateCampusBase(body);
+        } catch (e) {
+          return reply({ error: e.message }, 400);
+        }
+        try {
+          return reply(await publishCampusBase(env, body), 201);
+        } catch (e) {
+          return reply({ error: [409, 422].includes(e.status) ? "\u5E95\u5716\u6216\u7DB2\u7AD9\u5DF2\u66F4\u65B0\uFF0C\u8ACB\u91CD\u65B0\u6574\u7406\u5F8C\u518D\u767C\u5E03" : e.status ? "GitHub \u5BEB\u5165\u5931\u6557\uFF0C\u8ACB\u6AA2\u67E5\u7BA1\u7406\u54E1\u6388\u6B0A" : e.message }, [409, 422].includes(e.status) ? 409 : 502);
+        }
+      }
+      if (new URL(request.url).pathname === "/campus/regions" && request.method === "POST") {
+        try {
+          await verifyTeacher((request.headers.get("Authorization") || "").replace(/^Bearer /, ""), env);
+        } catch {
+          return reply({ error: "\u50C5\u9650\u5DF2\u9A57\u8B49\u7684\u7BA1\u7406\u54E1\u767B\u5165" }, 401);
+        }
+        try {
+          const text = await request.text();
+          if (text.length > 2e4) return reply({ error: "\u5716\u5C64\u8CC7\u6599\u904E\u5927" }, 413);
+          return reply(await publishRegions(env, JSON.parse(text)), 201);
+        } catch (e) {
+          return reply({ error: e.message }, e.status === 409 ? 409 : 400);
+        }
+      }
+      if (new URL(request.url).pathname === "/ecology/photos" && request.method === "POST") {
+        try {
+          await verifyTeacher((request.headers.get("Authorization") || "").replace(/^Bearer /, ""), env);
+        } catch {
+          return reply({ error: "\u50C5\u9650\u5DF2\u9A57\u8B49\u7BA1\u7406\u54E1" }, 401);
+        }
+        if (!env.GITHUB_TOKEN) return reply({ error: "\u5C1A\u672A\u8A2D\u5B9A\u7167\u7247\u5BEB\u5165\u6388\u6B0A" }, 503);
+        let body;
+        try {
+          const reader = request.body?.getReader();
+          if (!reader) throw Error("\u7F3A\u5C11\u7167\u7247\u8CC7\u6599");
+          let size = 0;
+          const chunks = [];
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            size += value.length;
+            if (size > 9e5) {
+              await reader.cancel();
+              return reply({ error: "\u7167\u7247\u8CC7\u6599\u904E\u5927" }, 413);
+            }
+            chunks.push(value);
+          }
+          const bytes = new Uint8Array(size);
+          let offset = 0;
+          for (const c of chunks) {
+            bytes.set(c, offset);
+            offset += c.length;
+          }
+          body = JSON.parse(new TextDecoder().decode(bytes));
+        } catch (e) {
+          return reply({ error: e.message }, 400);
+        }
+        try {
+          return reply(await publishEcologyPhoto(env, body), 201);
+        } catch (e) {
+          return reply({ error: [409, 422].includes(e.status) ? "\u7167\u7247\u6216\u7DB2\u7AD9\u525B\u66F4\u65B0\uFF0C\u8ACB\u91CD\u65B0\u8F09\u5165\u5F8C\u91CD\u8A66" : e.status && e.status !== 423 ? "\u7167\u7247\u767C\u5E03\u5931\u6557\uFF0C\u8ACB\u7A0D\u5F8C\u91CD\u8A66" : e.message }, [409, 422].includes(e.status) ? 409 : e.status === 423 ? 423 : e.status ? 502 : 400);
+        }
+      }
+      if (new URL(request.url).pathname === "/ecology/position" && request.method === "POST") {
+        try {
+          await verifyTeacher((request.headers.get("Authorization") || "").replace(/^Bearer /, ""), env);
+        } catch {
+          return reply({ error: "\u50C5\u9650\u5DF2\u9A57\u8B49\u7684\u7BA1\u7406\u54E1\u767B\u5165" }, 401);
+        }
+        if (!env.GITHUB_TOKEN) return reply({ error: "\u5C1A\u672A\u8A2D\u5B9A GitHub \u5BEB\u5165\u6388\u6B0A" }, 503);
+        let body;
+        try {
+          const reader = request.body?.getReader();
+          if (!reader) throw Error("\u7F3A\u5C11\u4F4D\u7F6E\u8CC7\u6599");
+          let text = "", size = 0;
+          const decoder2 = new TextDecoder();
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            size += value.length;
+            if (size > 2048) {
+              await reader.cancel();
+              throw Error("\u4F4D\u7F6E\u8CC7\u6599\u904E\u5927");
+            }
+            text += decoder2.decode(value, { stream: true });
+          }
+          text += decoder2.decode();
+          body = JSON.parse(text);
+          if (!validEcologyId(body?.id)) throw Error("\u751F\u614B\u4E3B\u984C\u7DE8\u865F\u4E0D\u6B63\u78BA");
+          validateEcologyPosition(body.position);
+          validateEcologyPosition(body.previous);
+        } catch (e) {
+          return reply({ error: e.message }, 400);
+        }
+        try {
+          return reply(await publishEcologyPosition(env, body), 201);
+        } catch (e) {
+          return reply({ error: [409, 422].includes(e.status) ? "\u4F4D\u7F6E\u6216\u7248\u672C\u5DF2\u66F4\u65B0\uFF0C\u8ACB\u91CD\u65B0\u6574\u7406\u5F8C\u91CD\u8A66" : e.status ? "GitHub \u5BEB\u5165\u5931\u6557\uFF0C\u8ACB\u6AA2\u67E5\u5C08\u7528\u6388\u6B0A" : e.message }, [409, 422].includes(e.status) ? 409 : 502);
+        }
+      }
+      if (new URL(request.url).pathname !== "/upload" || request.method !== "POST") return reply({ error: "\u627E\u4E0D\u5230\u7AEF\u9EDE" }, 404);
+      if (!env.GITHUB_TOKEN) return reply({ error: "\u7BA1\u7406\u54E1\u5C1A\u672A\u8A2D\u5B9A GitHub \u5BEB\u5165\u6388\u6B0A\uFF0C\u7167\u7247\u4ECD\u4FDD\u7559\u672C\u6A5F" }, 503);
+      try {
+        await verifyTeacher((request.headers.get("Authorization") || "").replace(/^Bearer /, ""), env);
+      } catch {
+        return reply({ error: "\u767B\u5165\u5DF2\u5931\u6548\u6216\u975E\u7BA1\u7406\u54E1\uFF0C\u8ACB\u91CD\u65B0\u767B\u5165" }, 401);
+      }
+      let photo;
+      try {
         const reader = request.body?.getReader();
-        if (!reader) return reply({ error: "\u7F3A\u5C11\u8A2D\u5B9A" }, 400);
+        if (!reader) throw Error("\u7F3A\u5C11\u7167\u7247");
         let size = 0;
         const chunks = [];
         while (true) {
           const { value, done } = await reader.read();
           if (done) break;
           size += value.length;
-          if (size > 2e5) {
+          if (size > 35e5) {
             await reader.cancel();
-            return reply({ error: "\u8A2D\u5B9A\u904E\u5927" }, 413);
+            throw Error("\u7167\u7247\u904E\u5927");
           }
           chunks.push(value);
         }
@@ -1221,200 +1861,31 @@ var worker_default = { async fetch(request, env) {
           bytes.set(chunk, offset);
           offset += chunk.length;
         }
-        text = new TextDecoder().decode(bytes);
+        photo = validatePhoto(JSON.parse(new TextDecoder().decode(bytes)));
+      } catch (e) {
+        return reply({ error: e.message }, 400);
       }
-      const stub = env.CAMPUS_LAYERS.get(env.CAMPUS_LAYERS.idFromName("campus-layer-settings-v1"));
-      const response = await stub.fetch(new Request("https://layers.internal/published", { method: request.method, headers: { "Content-Type": "application/json", ...uid ? { "X-Verified-Uid": uid } : {} }, body: text }));
-      return reply(await response.json(), response.status);
-    } catch {
-      return reply({ error: "\u5168\u5C40\u5716\u5C64\u670D\u52D9\u66AB\u6642\u7121\u6CD5\u9023\u7DDA" }, 503);
-    }
-  }
-  if (new URL(request.url).pathname === "/ai/chat" && request.method === "POST") {
-    try {
-      await verifyTeacher((request.headers.get("Authorization") || "").replace(/^Bearer /, ""), env);
-    } catch {
-      return reply({ error: "\u50C5\u9650\u5DF2\u9A57\u8B49\u7684\u7BA1\u7406\u54E1\u767B\u5165\u3002" }, 401);
-    }
-    return handleAI(request, env, headers);
-  }
-  if (new URL(request.url).pathname === "/campus/base" && request.method === "POST") {
-    try {
-      await verifyTeacher((request.headers.get("Authorization") || "").replace(/^Bearer /, ""), env);
-    } catch {
-      return reply({ error: "\u50C5\u9650\u5DF2\u9A57\u8B49\u7684\u7BA1\u7406\u54E1\u767B\u5165" }, 401);
-    }
-    if (!env.GITHUB_TOKEN) return reply({ error: "\u5C1A\u672A\u8A2D\u5B9A GitHub \u5BEB\u5165\u6388\u6B0A" }, 503);
-    let body;
-    try {
-      const reader = request.body?.getReader();
-      if (!reader) throw Error("\u7F3A\u5C11\u5E95\u5716");
-      const chunks = [];
-      let size = 0;
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        size += value.length;
-        if (size > 22e5) {
-          await reader.cancel();
-          throw Error("\u5E95\u5716\u8CC7\u6599\u904E\u5927");
-        }
-        chunks.push(value);
+      try {
+        return reply(await publishPhoto(env, photo), 201);
+      } catch (e) {
+        return reply({ error: [409, 422].includes(e.status) ? "\u53E6\u4E00\u7B46\u8CC7\u6599\u525B\u66F4\u65B0\uFF0C\u8ACB\u91CD\u8A66\uFF1B\u7167\u7247\u4ECD\u5728\u672C\u6A5F" : e.status ? "GitHub \u5BEB\u5165\u5931\u6557\uFF0C\u8ACB\u7BA1\u7406\u54E1\u6AA2\u67E5\u5C08\u7528\u6388\u6B0A\u8207\u984D\u5EA6" : e.message }, [409, 422].includes(e.status) ? 409 : 502);
       }
-      const bytes = new Uint8Array(size);
-      let offset = 0;
-      for (const chunk of chunks) {
-        bytes.set(chunk, offset);
-        offset += chunk.length;
-      }
-      body = JSON.parse(new TextDecoder().decode(bytes));
-      validateCampusBase(body);
-    } catch (e) {
-      return reply({ error: e.message }, 400);
-    }
-    try {
-      return reply(await publishCampusBase(env, body), 201);
-    } catch (e) {
-      return reply({ error: [409, 422].includes(e.status) ? "\u5E95\u5716\u6216\u7DB2\u7AD9\u5DF2\u66F4\u65B0\uFF0C\u8ACB\u91CD\u65B0\u6574\u7406\u5F8C\u518D\u767C\u5E03" : e.status ? "GitHub \u5BEB\u5165\u5931\u6557\uFF0C\u8ACB\u6AA2\u67E5\u7BA1\u7406\u54E1\u6388\u6B0A" : e.message }, [409, 422].includes(e.status) ? 409 : 502);
-    }
+    } };
   }
-  if (new URL(request.url).pathname === "/campus/regions" && request.method === "POST") {
-    try {
-      await verifyTeacher((request.headers.get("Authorization") || "").replace(/^Bearer /, ""), env);
-    } catch {
-      return reply({ error: "\u50C5\u9650\u5DF2\u9A57\u8B49\u7684\u7BA1\u7406\u54E1\u767B\u5165" }, 401);
-    }
-    try {
-      const text = await request.text();
-      if (text.length > 2e4) return reply({ error: "\u5716\u5C64\u8CC7\u6599\u904E\u5927" }, 413);
-      return reply(await publishRegions(env, JSON.parse(text)), 201);
-    } catch (e) {
-      return reply({ error: e.message }, e.status === 409 ? 409 : 400);
-    }
-  }
-  if (new URL(request.url).pathname === "/ecology/photos" && request.method === "POST") {
-    try {
-      await verifyTeacher((request.headers.get("Authorization") || "").replace(/^Bearer /, ""), env);
-    } catch {
-      return reply({ error: "\u50C5\u9650\u5DF2\u9A57\u8B49\u7BA1\u7406\u54E1" }, 401);
-    }
-    if (!env.GITHUB_TOKEN) return reply({ error: "\u5C1A\u672A\u8A2D\u5B9A\u7167\u7247\u5BEB\u5165\u6388\u6B0A" }, 503);
-    let body;
-    try {
-      const reader = request.body?.getReader();
-      if (!reader) throw Error("\u7F3A\u5C11\u7167\u7247\u8CC7\u6599");
-      let size = 0;
-      const chunks = [];
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        size += value.length;
-        if (size > 9e5) {
-          await reader.cancel();
-          return reply({ error: "\u7167\u7247\u8CC7\u6599\u904E\u5927" }, 413);
-        }
-        chunks.push(value);
-      }
-      const bytes = new Uint8Array(size);
-      let offset = 0;
-      for (const c of chunks) {
-        bytes.set(c, offset);
-        offset += c.length;
-      }
-      body = JSON.parse(new TextDecoder().decode(bytes));
-    } catch (e) {
-      return reply({ error: e.message }, 400);
-    }
-    try {
-      return reply(await publishEcologyPhoto(env, body), 201);
-    } catch (e) {
-      return reply({ error: [409, 422].includes(e.status) ? "\u7167\u7247\u6216\u7DB2\u7AD9\u525B\u66F4\u65B0\uFF0C\u8ACB\u91CD\u65B0\u8F09\u5165\u5F8C\u91CD\u8A66" : e.status && e.status !== 423 ? "\u7167\u7247\u767C\u5E03\u5931\u6557\uFF0C\u8ACB\u7A0D\u5F8C\u91CD\u8A66" : e.message }, [409, 422].includes(e.status) ? 409 : e.status === 423 ? 423 : e.status ? 502 : 400);
-    }
-  }
-  if (new URL(request.url).pathname === "/ecology/position" && request.method === "POST") {
-    try {
-      await verifyTeacher((request.headers.get("Authorization") || "").replace(/^Bearer /, ""), env);
-    } catch {
-      return reply({ error: "\u50C5\u9650\u5DF2\u9A57\u8B49\u7684\u7BA1\u7406\u54E1\u767B\u5165" }, 401);
-    }
-    if (!env.GITHUB_TOKEN) return reply({ error: "\u5C1A\u672A\u8A2D\u5B9A GitHub \u5BEB\u5165\u6388\u6B0A" }, 503);
-    let body;
-    try {
-      const reader = request.body?.getReader();
-      if (!reader) throw Error("\u7F3A\u5C11\u4F4D\u7F6E\u8CC7\u6599");
-      let text = "", size = 0;
-      const decoder2 = new TextDecoder();
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        size += value.length;
-        if (size > 2048) {
-          await reader.cancel();
-          throw Error("\u4F4D\u7F6E\u8CC7\u6599\u904E\u5927");
-        }
-        text += decoder2.decode(value, { stream: true });
-      }
-      text += decoder2.decode();
-      body = JSON.parse(text);
-      if (!validEcologyId(body?.id)) throw Error("\u751F\u614B\u4E3B\u984C\u7DE8\u865F\u4E0D\u6B63\u78BA");
-      validateEcologyPosition(body.position);
-      validateEcologyPosition(body.previous);
-    } catch (e) {
-      return reply({ error: e.message }, 400);
-    }
-    try {
-      return reply(await publishEcologyPosition(env, body), 201);
-    } catch (e) {
-      return reply({ error: [409, 422].includes(e.status) ? "\u4F4D\u7F6E\u6216\u7248\u672C\u5DF2\u66F4\u65B0\uFF0C\u8ACB\u91CD\u65B0\u6574\u7406\u5F8C\u91CD\u8A66" : e.status ? "GitHub \u5BEB\u5165\u5931\u6557\uFF0C\u8ACB\u6AA2\u67E5\u5C08\u7528\u6388\u6B0A" : e.message }, [409, 422].includes(e.status) ? 409 : 502);
-    }
-  }
-  if (new URL(request.url).pathname !== "/upload" || request.method !== "POST") return reply({ error: "\u627E\u4E0D\u5230\u7AEF\u9EDE" }, 404);
-  if (!env.GITHUB_TOKEN) return reply({ error: "\u7BA1\u7406\u54E1\u5C1A\u672A\u8A2D\u5B9A GitHub \u5BEB\u5165\u6388\u6B0A\uFF0C\u7167\u7247\u4ECD\u4FDD\u7559\u672C\u6A5F" }, 503);
-  try {
-    await verifyTeacher((request.headers.get("Authorization") || "").replace(/^Bearer /, ""), env);
-  } catch {
-    return reply({ error: "\u767B\u5165\u5DF2\u5931\u6548\u6216\u975E\u7BA1\u7406\u54E1\uFF0C\u8ACB\u91CD\u65B0\u767B\u5165" }, 401);
-  }
-  let photo;
-  try {
-    const reader = request.body?.getReader();
-    if (!reader) throw Error("\u7F3A\u5C11\u7167\u7247");
-    let size = 0;
-    const chunks = [];
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      size += value.length;
-      if (size > 35e5) {
-        await reader.cancel();
-        throw Error("\u7167\u7247\u904E\u5927");
-      }
-      chunks.push(value);
-    }
-    const bytes = new Uint8Array(size);
-    let offset = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset);
-      offset += chunk.length;
-    }
-    photo = validatePhoto(JSON.parse(new TextDecoder().decode(bytes)));
-  } catch (e) {
-    return reply({ error: e.message }, 400);
-  }
-  try {
-    return reply(await publishPhoto(env, photo), 201);
-  } catch (e) {
-    return reply({ error: [409, 422].includes(e.status) ? "\u53E6\u4E00\u7B46\u8CC7\u6599\u525B\u66F4\u65B0\uFF0C\u8ACB\u91CD\u8A66\uFF1B\u7167\u7247\u4ECD\u5728\u672C\u6A5F" : e.status ? "GitHub \u5BEB\u5165\u5931\u6557\uFF0C\u8ACB\u7BA1\u7406\u54E1\u6AA2\u67E5\u5C08\u7528\u6388\u6B0A\u8207\u984D\u5EA6" : e.message }, [409, 422].includes(e.status) ? 409 : 502);
-  }
-} };
+});
+init_worker();
 export {
   CampusLayerStore,
+  ExpertCaseStore,
   worker_default as default,
+  github,
   publishCampusBase,
   publishEcologyPhoto,
   publishEcologyPosition,
   publishPhoto,
   publishRegions,
+  stampedPages,
+  utf8base64,
   validateCampusBase,
   validatePhoto,
   validateRegions,

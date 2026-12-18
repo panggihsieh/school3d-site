@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {sampleTimes,PARTS} from '../dist/expert-media.js';
+test('candidate times cover only recorded duration and do not claim inferred views',()=>{const times=sampleTimes(15,12);assert.equal(times.length,12);assert.ok(times.every(t=>t>0&&t<15));assert.equal(new Set(times).size,12);for(const duration of [0,NaN,Infinity,601])assert.throws(()=>sampleTimes(duration));assert.ok(PARTS.includes('其他／待確認'));});

@@ -1,0 +1,10 @@
+export const PARTS=['全樹／環境','樹幹／樹皮','枝條／葉序','葉片正面','葉片背面','花／果實','其他／待確認'];
+export function sampleTimes(duration,count=12){if(!Number.isFinite(duration)||duration<=0||duration>600||!Number.isInteger(count)||count<1||count>24)throw Error('影片須可播放且不超過 10 分鐘，候選最多 24 張');return Array.from({length:count},(_,i)=>Math.min(duration-.01,duration*(i+.5)/count)).map(t=>Math.max(0,t));}
+function once(target,event,timeout=15000){return new Promise((resolve,reject)=>{const done=e=>{clearTimeout(timer);target.removeEventListener(event,ok);target.removeEventListener('error',bad);e?reject(Error('影片無法解碼，請改用瀏覽器可播放的 MP4 或 WebM')):resolve();},ok=()=>done(),bad=()=>done(true),timer=setTimeout(()=>done(true),timeout);target.addEventListener(event,ok,{once:true});target.addEventListener('error',bad,{once:true});});}
+export async function extractFrames(blob,count,onProgress=()=>{}){
+ const url=URL.createObjectURL(blob),video=document.createElement('video');video.muted=true;video.playsInline=true;video.preload='auto';video.style.cssText='position:fixed;left:-9999px;width:2px;height:2px';document.body.append(video);
+ try{const loaded=once(video,'loadeddata');video.src=url;video.load();await loaded;const times=sampleTimes(video.duration,count),frames=[];
+  for(let i=0;i<times.length;i++){const time=times[i];if(Math.abs(video.currentTime-time)>.002){const seek=once(video,'seeked');video.currentTime=time;await seek;}const canvas=document.createElement('canvas'),ratio=Math.min(1,960/video.videoWidth,960/video.videoHeight);canvas.width=Math.max(1,Math.round(video.videoWidth*ratio));canvas.height=Math.max(1,Math.round(video.videoHeight*ratio));canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);let quality=.82,jpeg;do{jpeg=canvas.toDataURL('image/jpeg',quality);quality-=.15;}while(jpeg.length>330000&&quality>.2);if(jpeg.length>330000)throw Error('候選照片過大，請改用較低解析度影片');frames.push({jpeg,time,part:PARTS[6],local:true,checked:false});onProgress(i+1,times.length);}
+  return frames;
+ }finally{video.removeAttribute('src');video.load();video.remove();URL.revokeObjectURL(url);}
+}

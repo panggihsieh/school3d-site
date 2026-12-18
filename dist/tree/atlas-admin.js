@@ -33,7 +33,7 @@ function enable(){
  el('restore-map').disabled=false;
 }
 async function loadMap(){
- const {editorReady}=await import('./aerial-trees.js?v=fast-atlas-1');
+ const {editorReady}=await import('./aerial-trees.js?v=expert-1');
  return editorReady;
 }
 function openSaved(snapshot){

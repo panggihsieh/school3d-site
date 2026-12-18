@@ -2,6 +2,7 @@ import {managePhoto} from './photo-management.js?v=all-photos-1';
 export function showTreeCard(p,parent,onPhoto){
  const card=document.createElement('section');card.className='tree-visual-card';
  const heading=document.createElement('h4');heading.textContent='樹木資料與實拍';card.append(heading);
+ const expert=document.createElement('a');expert.href='./expert.html?tree='+encodeURIComponent(p.id);expert.textContent='請專家協助辨識（影片／多視角照片） ↗';card.append(expert);
  const caption=document.createElement('p');caption.className='coverage';caption.textContent=`樹高 ${p.height>0?p.height+' m':'待補'} · 胸徑 ${p.dbh>0?p.dbh+' cm':'待補'}。`;card.append(caption);
  if(p.photoData){const img=document.createElement('img');img.src=p.photoData;img.alt=`${p.name}，使用者上傳的實拍照片`;img.className='tree-photo';card.append(img);managePhoto(img,{key:'image-'+p.id.replace(/\D/g,'').padStart(16,'0'),name:p.name,note:'此株實拍照片'});}
  const label=document.createElement('label');label.className='file-button';label.textContent=p.photoData?'更換此株實拍照片':'加入此株實拍照片';
