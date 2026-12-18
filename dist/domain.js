@@ -27,6 +27,11 @@ export function validateData(raw){
   obj.audioData=p.audioData||'';
   if(p.photoData&&(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p.photoData)||p.photoData.length>2800000))throw Error('照片格式不符或超過 2 MB。');
   obj.photoData=p.photoData||'';
+  if(p.identification){
+   const v=p.identification;if(!v||typeof v!=='object'||!/^[a-f0-9-]{36}$/.test(v.caseId||'')||!Number.isFinite(Date.parse(v.approvedAt)))throw Error('專家辨識核准資料格式不符。');
+   obj.identification={caseId:v.caseId,approvedAt:v.approvedAt};for(const key of ['expert','basis','confidence']){if(typeof v[key]!=='string'||v[key].length>(key==='basis'?3000:120))throw Error('專家辨識資料格式不符。');obj.identification[key]=v[key];}
+   if(p.originalTaxonomy){obj.originalTaxonomy={};for(const key of ['species','name','scientificName','family','sourceSpeciesCode']){if(typeof p.originalTaxonomy[key]!=='string'||p.originalTaxonomy[key].length>1000)throw Error('原始分類資料格式不符。');obj.originalTaxonomy[key]=p.originalTaxonomy[key];}}
+  }
   if(p.topic==='carbon'&&(obj.uptake!==null||obj.emissions!==null)&&(!obj.year||!obj.method.trim()||!obj.boundary.trim()))throw Error('年度碳數據必須附年度、方法來源及排碳範圍。');
   return obj;
  });
