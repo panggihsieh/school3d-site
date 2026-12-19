@@ -59,6 +59,7 @@ regionToggle.onclick=()=>{
  regionToggle.setAttribute('aria-pressed',String(showRegions));
  drawRegions();
 };
+const footprints={R05:[82,170],R06:[85,125],R08:[210,72],R09:[210,72],R15:[310,84],R14:[120,72],R19:[130,65],R20:[100,72],R21:[100,72],R22:[100,72]};
 function drawRegions(){
  const campus=currentTopic==='campus';
  const stationsVisible=!stationLayer.hidden&&!stationLayer.classList.contains('published-hidden');
@@ -70,6 +71,7 @@ function drawRegions(){
   const p=regionPoint(region,view);
   if(p.x<0||p.x>100||p.y<0||p.y>100)continue;
   const label=document.createElement('span');
+  if(footprints[region.id])label.classList.add('building-name');
   label.dataset.region=region.id;label.dataset.mapObject='region:'+region.id;label.dataset.objectName=region.name+'（名稱）';
   label.textContent=region.name.replace('／','\n');
   label.style.left=p.x+'%';label.style.top=p.y+'%';
@@ -92,8 +94,8 @@ const objectEditor=mountObjectEditor(stage,toolbar,{preview:settings=>publishedM
 function drawBuildings(){
  buildingLayer.replaceChildren();hitLayer.replaceChildren();if(!view)return;
  // School building footprints are schematic overlays, separate from the aerial photograph.
- const footprints={R05:[82,170],R06:[85,125],R08:[210,72],R09:[210,72],R15:[310,84],R14:[120,72],R19:[130,65],R20:[100,72],R21:[100,72],R22:[100,72]};
- for(const r of regions){const size=footprints[r.id];if(!size)continue;const p=regionPoint(r,view),shape=document.createElement('div');shape.className='map-building-shape';shape.dataset.mapObject='building:'+r.id;shape.dataset.objectName=r.name+'（校舍輪廓）';shape.setAttribute('role','img');shape.setAttribute('aria-label',shape.dataset.objectName+'，示意範圍待核對');Object.assign(shape.style,{left:p.x+'%',top:p.y+'%',width:size[0]/view.width*100+'%',height:size[1]/view.height*100+'%'});buildingLayer.append(shape);}
+
+ for(const r of regions){const size=footprints[r.id];if(!size)continue;const p=regionPoint(r,view),shape=document.createElement('div');shape.className='map-building-shape';shape.dataset.footprint=r.id;shape.dataset.mapObject='building:'+r.id;shape.dataset.objectName=r.name+'（校舍輪廓）';shape.setAttribute('role','img');shape.setAttribute('aria-label',shape.dataset.objectName+'，示意範圍待核對');Object.assign(shape.style,{left:p.x+'%',top:p.y+'%',width:size[0]/view.width*100+'%',height:size[1]/view.height*100+'%'});buildingLayer.append(shape);}
  for(const t of trees.values()){const p=treePoint(t,view);if(p.x<0||p.x>100||p.y<0||p.y>100)continue;const hit=document.createElement('button');hit.type='button';hit.className='map-tree-hit';hit.dataset.editHit='';hit.dataset.mapObject='tree:'+t.id;hit.dataset.objectName=(t.label||t.id)+' '+t.species+'（樹冠）';hit.setAttribute('aria-label',hit.dataset.objectName);Object.assign(hit.style,{left:p.x+'%',top:p.y+'%',width:'2%',height:'2%'});hitLayer.append(hit);}
 }
 document.addEventListener('campus-object-state',()=>{drawRegions();});

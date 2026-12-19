@@ -70,7 +70,7 @@
  box-shadow:0 1px 4px #001b2390;font:600 clamp(10px,1.8cqw,14px)/1.25 system-ui,sans-serif
 }
 /* Keep a few landmarks for orientation when topic markers occupy the map. */
-.aerial-regions.compact span:not(:is([data-region=R01],[data-region=R02],[data-region=R05],
+.aerial-regions.compact span:not(:is(.building-name,[data-region=R01],[data-region=R02],[data-region=R05],
  [data-region=R06],[data-region=R08],[data-region=R09],[data-region=R15])){display:none}
 .aerial-regions [data-region=R21]{transform:translate(-77%,-50%)}
 .aerial-regions [data-region=R22]{transform:translate(-27%,-50%)}
@@ -80,12 +80,16 @@
 .photo-stage[data-topic=birds] [data-region=R05]{transform:translate(-60%,-40%)}
 .photo-stage .seasonal-bird[data-station=B01]:not(.bird-right){transform:translate(calc(-100% - 26px),-85%)}
 .photo-stage .seasonal-bird[data-station=B02]:not(.bird-right){transform:translate(calc(-100% - 26px),-25%)}
+/* Match building outlines to the visible labels at each map width. */
+.aerial-regions[hidden] ~ .map-building-layer{display:none}
 @container (max-width:750px){
+ .map-building-shape:is([data-footprint=R14],[data-footprint=R19],[data-footprint=R20],[data-footprint=R21],[data-footprint=R22]){display:none}
  .aerial-regions span:not(:is([data-region=R01],[data-region=R02],[data-region=R03],
   [data-region=R05],[data-region=R06],[data-region=R08],[data-region=R09],
   [data-region=R12],[data-region=R15],[data-region=R16],[data-region=R17])){display:none}
 }
 @container (max-width:510px){
+ .map-building-shape[data-footprint=R06]{display:none}
  .aerial-regions span{padding:1px 3px;font-size:9px}
  .aerial-regions span:is([data-region=R03],[data-region=R06],[data-region=R12]){display:none}
  .photo-stage[data-topic=ecology] [data-region=R02]{transform:translate(-115%,5%)}
