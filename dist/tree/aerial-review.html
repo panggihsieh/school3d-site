@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大南國小｜校樹互動定位</title>
 <link rel="preload" as="image" href="assets/atlas-preview-v1.webp" fetchpriority="high">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="modulepreload" href="./aerial-trees.js?v=fast-atlas-1">
+<link rel="modulepreload" href="./aerial-trees.js?v=expert-1">
 <link rel="modulepreload" href="./tree-source.js?v=fast-atlas-1">
 <style>
 #atlas-loading{max-width:940px;margin:1rem auto;padding:0 16px}
@@ -69,11 +69,13 @@ body{margin:0;background:#f4f5ed;color:#173c32;font:16px system-ui}header,nav{di
  </div>
  <div class="base-row">
   <label><input type="checkbox" id="gps-toggle"> <b>③ GPS 經緯度格線</b></label>
-  <label>格距 <select id="gps-step"><option value="0.0002">0.00020°</option><option value="0.0001" selected>0.00010°</option><option value="0.00005">0.00005°</option><option value="0.00002">0.00002°</option></select></label>
+  <label>格距 <select id="gps-step" aria-describedby="grid-distance grid-help"><option value="0.0002">0.00020°</option><option value="0.0001" selected>0.00010°</option><option value="0.00005">0.00005°</option><option value="0.00002">0.00002°</option></select></label>
+  <output id="grid-distance" for="gps-step"></output>
   <button id="base-pick" type="button" aria-pressed="false">點選位置</button>
   <span id="base-coordinate"></span>
   <a id="base-link" target="_blank" rel="noopener noreferrer" hidden>在 Google 地圖查看 ↗</a>
  </div>
+ <small id="grid-help">格數依圖面範圍和格距自動決定。全校先用 0.00010°，局部可改用 0.00005°。格線太密就加大格距。加密或隱藏格線不影響樹位與定位精度。</small>
  <small id="gps-info" hidden>藍線為經度，黃線為緯度，每五格加粗。<span id="gps-fit"></span> <strong id="gps-position"></strong></small>
  <div class="base-row">
   <label><input type="checkbox" id="gps-check" checked aria-controls="trees gps-key"> <b>核對清冊 GPS</b></label>
@@ -135,6 +137,15 @@ function layout(){
 
 const el=id=>document.getElementById(id);
 el('frame').onchange=layout;layout();
+// Approximate local distances at the school latitude, independent of the photo scale.
+function gridDistance(){
+ const step=Number(el('gps-step').value);
+ const east=111320*Math.cos(23.5583*Math.PI/180)*step;
+ const north=110750*step;
+ el('grid-distance').textContent='每格約東西 '+east.toFixed(1)+' m、南北 '+north.toFixed(1)+' m';
+}
+el('gps-step').addEventListener('change',gridDistance);
+gridDistance();
 el('wide-photo').addEventListener('error',function(){
  if(this.hasAttribute('x')){
   this.removeAttribute('x');this.removeAttribute('y');
@@ -169,7 +180,7 @@ el('alpha').oninput=showFill;
 document.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>{el('alpha').value=b.dataset.a;showFill();});
 el('names').onchange=update;
 update();
-</script></main><section id="paper" hidden><nav><button id="back-map">回到地圖</button><button id="print-now">列印地圖</button></nav><h2>大南國小｜校樹分布圖</h2><p id="paper-info"></p><div id="paper-map"></div><div id="paper-legend" class="families"></div><div id="paper-index"></div></section><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.194 ｜ 最後修改：2026/12/21 09:12（臺灣時間）</footer><!-- project-version:end -->
+</script></main><section id="paper" hidden><nav><button id="back-map">回到地圖</button><button id="print-now">列印地圖</button></nav><h2>大南國小｜校樹分布圖</h2><p id="paper-info"></p><div id="paper-map"></div><div id="paper-legend" class="families"></div><div id="paper-index"></div></section><!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.195 ｜ 最後修改：2026/12/21 09:15（臺灣時間）</footer><!-- project-version:end -->
 </body></html>
 
 
