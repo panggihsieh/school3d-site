@@ -169,3 +169,13 @@ main:has(> .map-panel.photo-mode) > .sidebar{
 .tree-family-legend i{width:14px;height:14px;flex:none;border-radius:50%;border:1px solid #fff;box-shadow:0 0 0 1px #24483c33}
 .tree-family-legend[hidden]{display:none}
 @media(max-width:720px){.map-panel.photo-mode #photo-map.with-family-legend:not([hidden]){grid-template-columns:minmax(0,1fr)}.tree-family-legend{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px}.tree-family-legend strong{width:100%;margin:0}.tree-family-legend>div{margin:0}}
+.tree-family-legend .map-lesson-button{display:block;width:100%;border:0;border-radius:9px;background:#105644;color:white;font:700 15px/1.4 system-ui;padding:12px 4px;margin-top:16px;cursor:pointer}
+.tree-family-legend .map-lesson-button:hover{background:#073d33}
+#map-lesson{width:min(94vw,960px);max-height:94dvh;padding:0;border:0;border-radius:16px;color:#103e33;background:#fffdf7;box-shadow:0 12px 55px #062b2444}
+#map-lesson::backdrop{background:#041d19c9}
+#map-lesson header,#map-lesson footer{position:static;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;font-size:16px}
+#map-lesson footer{font-size:14px;flex-wrap:wrap}
+#map-lesson button{padding:9px 14px;border-radius:8px;border:0;background:#115641;color:white;white-space:nowrap;cursor:pointer}
+#map-lesson a{color:#105644;font-weight:700}
+#map-lesson video{display:block;width:100%;aspect-ratio:16/9;max-height:65dvh;background:#042921}
+@media(max-width:720px){.tree-family-legend .map-lesson-button{margin-top:2px}}

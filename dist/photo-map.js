@@ -31,10 +31,26 @@ const image=document.createElement('img');image.loading='lazy';image.alt='大南
 const stage=document.createElement('div');stage.className='photo-stage';stage.append(image);addCampusBrand(stage,{applyBase:false});
 photo.append(stage);panel.append(photo);
 const familyLegend=document.createElement('aside');familyLegend.className='tree-family-legend';familyLegend.setAttribute('aria-label','校樹科別顏色圖例');familyLegend.hidden=true;photo.prepend(familyLegend);
+const lesson=document.getElementById('map-lesson');
+const player=lesson.querySelector('video');
+const playLesson=document.createElement('button');
+playLesson.type='button';
+playLesson.className='map-lesson-button';
+playLesson.textContent='▶ 影片教學';
+playLesson.setAttribute('aria-haspopup','dialog');
+playLesson.setAttribute('aria-controls',lesson.id);
+playLesson.onclick=()=>{
+ lesson.showModal();
+ if(!player.hasAttribute('src'))player.src=lesson.querySelector('a').href;
+ player.play().catch(()=>{ /* Native controls remain available if playback needs another tap. */ });
+};
+lesson.querySelector('button').onclick=()=>lesson.close();
+lesson.onclose=()=>{player.pause();playLesson.focus({preventScroll:true});};
 function drawFamilyLegend(){
  familyLegend.replaceChildren();const heading=document.createElement('strong');heading.textContent='科別圖例';familyLegend.append(heading);
  const groups=new Map();for(const tree of trees.values()){const name=tree.displayCategory||'其他科',color=tree.displayColor||'#23543b';if(!groups.has(name))groups.set(name,{color,count:0});groups.get(name).count++;}
  for(const [name,{color,count}] of groups){const row=document.createElement('div'),dot=document.createElement('i'),label=document.createElement('span');dot.style.backgroundColor=color;dot.setAttribute('aria-hidden','true');label.textContent=name+'（'+count+'）';row.append(dot,label);familyLegend.append(row);}
+ familyLegend.append(playLesson);
 }
 const stationLayer=document.createElement('div');stationLayer.className='campus-station-layer';stage.append(stationLayer);
 for(const s of stations){const pin=document.createElement('a');pin.className='campus-station-pin';pin.dataset.station=s.id;pin.dataset.mapObject='station:'+s.id;pin.dataset.objectName=s.id+' '+s.name;pin.textContent=s.id;pin.title=`${s.id} ${s.name}（新版圖片概略位置，待現場核對）`;pin.setAttribute('aria-label',pin.title);pin.style.left=`${s.x}%`;pin.style.top=`${s.y}%`;pin.href=`./capture.html?station=${s.id}`;stationLayer.append(pin);}
