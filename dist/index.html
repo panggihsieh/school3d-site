@@ -5,7 +5,7 @@
   <title>大南國小｜生態校園</title>
   <meta name="description" content="探索大南國小的校園空間、植物碳資訊、鳥類觀察及生態景點。">
   <link rel="stylesheet" href="./style.css?v=bird-topic-only-1">
-<link rel="stylesheet" href="./map-orientation.css?v=map-video-1"><link rel="stylesheet" href="./ecology-spots.css?v=all-photos-1"><link rel="stylesheet" href="./schooliam-login.css"><style>
+<link rel="stylesheet" href="./map-orientation.css?v=map-video-2"><link rel="stylesheet" href="./ecology-spots.css?v=all-photos-1"><link rel="stylesheet" href="./schooliam-login.css"><style>
 .atlas-action:not([hidden]){display:flex;align-items:center;justify-content:center;gap:12px;min-height:52px;border:0;border-radius:12px;background:#105443;color:white;font:700 18px/1.4 system-ui,sans-serif;text-decoration:none}
 .atlas-action:is(:hover,:focus-visible):not(:disabled){background:#073d32;outline:3px solid #efb84b}
 .atlas-action svg{width:24px;height:24px;color:#ffdb84;flex-shrink:0}
@@ -38,7 +38,7 @@
 <link rel="preload" as="image" href="./tree/layer-assets/campus-registered-aerial.webp" fetchpriority="high">
 </head>
 <body>
-<!-- project-version:start --><div id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;text-align:left;margin:0;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.192 ｜ 最後修改：2026/12/21 08:57（臺灣時間）</div><!-- project-version:end -->
+<!-- project-version:start --><div id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;text-align:left;margin:0;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.193 ｜ 最後修改：2026/12/21 09:07（臺灣時間）</div><!-- project-version:end -->
 <header class="header">
   <div class="brand"><span class="brand-mark">森</span><span><strong>大南・生態校園</strong><small>DANAN ECO CAMPUS</small></span></div>
   <button id="site-qr-button" class="site-qr-button" type="button" aria-label="放大網站 QR Code" aria-haspopup="dialog"><img src="./assets/site-qr.svg" width="40" height="40" alt="網站 QR Code"></button>
@@ -89,9 +89,17 @@
 <dialog id="map-lesson" aria-labelledby="map-lesson-title">
  <header><strong id="map-lesson-title">校樹地圖為什麼看起來這麼準？</strong><button type="button" autofocus>關閉</button></header>
  <video controls playsinline preload="none" aria-label="校樹定位教學，中文旁白及字幕"></video>
- <footer><span>國語合成旁白 · 中文字幕</span><a href="./media/campus-tree-map.mp4" download="大南國小校樹定位教學.mp4">下載 MP4</a></footer>
+ <div class="lesson-chapters" role="group" aria-label="跳到影片章節">
+  <button type="button" data-seek="0">00:00 圖層順序</button>
+  <button type="button" data-seek="23.56">00:24 空拍對位</button>
+  <button type="button" data-seek="82.69">01:23 底圖與格線</button>
+  <button type="button" data-seek="129">02:09 GPS 校準</button>
+  <button type="button" data-seek="184">03:04 單株修正</button>
+  <button type="button" data-seek="229.5">03:50 鎖定與驗收</button>
+ </div>
+ <footer><span>04:17 · 國語合成旁白 · 中文字幕</span><a href="./media/campus-tree-map.mp4?v=layers-2" download="大南國小校樹定位教學.mp4">下載 MP4</a></footer>
 </dialog>
-<script type="module" src="./photo-map.js?v=map-video-1"></script>
+<script type="module" src="./photo-map.js?v=map-video-2"></script>
 <link rel="stylesheet" href="./bird-library.css?v=true-loop-20261106">
 <script type="module" src="./seasonal-birds.js?v=bird-topic-only-1"></script>
 <script type="module" src="./bird-library.js?v=all-photos-1"></script>
