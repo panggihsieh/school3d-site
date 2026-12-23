@@ -184,3 +184,8 @@ main:has(> .map-panel.photo-mode) > .sidebar{
 #map-lesson .lesson-chapters{display:flex;flex-wrap:wrap;gap:6px;padding:12px 14px 0}
 #map-lesson .lesson-chapters button{background:#e5efe5;color:#10493b;font-size:14px;flex:auto;padding:10px}
 #map-lesson .lesson-chapters button:hover{background:#cce5d5}
+
+#map-lesson .lesson-jump{display:flex;align-items:center;gap:12px;padding:12px 14px 0;font-weight:700}
+#lesson-shot{min-width:0;flex:1;max-width:100%;font:inherit;font-weight:400;color:#103e33;background:white;border:1px solid #8ca99e;border-radius:8px;padding:9px}
+#map-lesson video{max-height:min(62dvh,calc(94dvh - 230px))}
+@media(max-height:520px){#map-lesson video{max-height:68dvh}}

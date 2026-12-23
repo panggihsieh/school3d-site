@@ -41,12 +41,23 @@ playLesson.type='button';
 playLesson.className='map-lesson-button';
 playLesson.textContent='▶ 影片教學';
 legendColumn.append(familyLegend,playLesson);
+const shotMenu=lesson.querySelector('#lesson-shot');
+const shots=Array.from(shotMenu.options,option=>Number(option.value));
+function seekLesson(seconds){
+ player.currentTime=seconds;
+ player.play().catch(()=>player.focus());
+}
 lesson.querySelectorAll('[data-seek]').forEach(button=>{
- button.onclick=()=>{
-  player.currentTime=Number(button.dataset.seek);
-  player.play().catch(()=>player.focus());
- };
+ button.onclick=()=>seekLesson(Number(button.dataset.seek));
 });
+shotMenu.onchange=()=>seekLesson(Number(shotMenu.value));
+function syncShot(){
+ if(document.activeElement===shotMenu)return;
+ const next=shots.findIndex(t=>t>player.currentTime);
+ shotMenu.selectedIndex=(next<0?shots.length:next)-1;
+}
+player.addEventListener('timeupdate',syncShot);
+shotMenu.addEventListener('blur',syncShot);
 playLesson.setAttribute('aria-haspopup','dialog');
 playLesson.setAttribute('aria-controls',lesson.id);
 playLesson.onclick=()=>{
