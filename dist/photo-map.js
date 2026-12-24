@@ -40,7 +40,48 @@ const playLesson=document.createElement('button');
 playLesson.type='button';
 playLesson.className='map-lesson-button';
 playLesson.textContent='▶ 影片教學';
-legendColumn.append(familyLegend,playLesson);
+const expand=document.createElement('button');
+expand.type='button';
+expand.className='map-lesson-button map-expand';
+legendColumn.append(familyLegend,playLesson,expand);
+let landscapeLocked=false;
+function setExpanded(active){
+ photo.classList.toggle('map-expanded',active);
+ expand.textContent=active?'退出全螢幕':'⛶ 全螢幕';
+ if(!active && landscapeLocked){
+  screen.orientation.unlock();
+  landscapeLocked=false;
+ }
+}
+setExpanded(false);
+document.addEventListener('fullscreenchange',()=>{
+ if(!document.fullscreenElement)setExpanded(false);
+});
+expand.onclick=async()=>{
+ if(document.fullscreenElement===photo){
+  await document.exitFullscreen();
+  return;
+ }
+ if(photo.classList.contains('map-expanded')){
+  setExpanded(false);
+  return;
+ }
+ setExpanded(true);
+ try{
+  await photo.requestFullscreen({navigationUI:'hide'});
+  if(document.fullscreenElement===photo && navigator.maxTouchPoints && screen.orientation?.lock){
+   await screen.orientation.lock('landscape');
+   landscapeLocked=true;
+   if(document.fullscreenElement!==photo)setExpanded(false);
+  }
+ }catch{
+  // Keep the viewport layout when native fullscreen or orientation lock is unavailable.
+ }
+};
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape' && photo.classList.contains('map-expanded') &&
+    !document.fullscreenElement && !document.querySelector('dialog[open]'))setExpanded(false);
+});
 const shotMenu=lesson.querySelector('#lesson-shot');
 const shots=Array.from(shotMenu.options,option=>Number(option.value));
 function seekLesson(seconds){
@@ -83,6 +124,7 @@ function fitPhoto(){
  const ratio=stage.classList.contains('using-layers')?published.width/published.height:
   image.naturalWidth&&image.naturalHeight?image.naturalWidth/image.naturalHeight:1.5;
  stage.style.aspectRatio=String(ratio);
+ stage.style.setProperty('--map-ratio',ratio);
 }
 image.addEventListener('load',fitPhoto);
 
