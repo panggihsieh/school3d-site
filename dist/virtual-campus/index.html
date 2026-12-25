@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大南國小 · 微縮校園</title>
+<style>
+*{box-sizing:border-box}body{height:100dvh;margin:0;background:radial-gradient(ellipse at 62% 45%,#faf8e9,#dcece2 72%,#c4ddd5);color:#173e35;font:15px system-ui,sans-serif;overflow:hidden}button,input{font:inherit;color:inherit;border:none;background:none;cursor:pointer}header,.row,button{display:flex;align-items:center;gap:12px}header{padding:0 3%;height:76px;background:#fffcf5;border-bottom:1px solid #21493b20}header b{font-size:20px;letter-spacing:2px}small{font:11px monospace;letter-spacing:1.5px;color:#60786e}header a{text-decoration:none;margin-left:auto;background:#e6efdf;padding:7px 13px;border-radius:30px;font-size:13px}svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+main{position:absolute;inset:76px 0 0 310px}canvas{width:100%;height:100%;display:block;touch-action:none}
+aside,article,nav,#home,#toggle{background:#fffdf7f7;box-shadow:0 10px 32px #23453117;border:1px solid #fff;border-radius:20px;position:absolute}aside{left:24px;top:104px;width:282px;padding:19px;max-height:calc(100% - 135px);display:flex;flex-direction:column}
+h2{margin:0 0 15px;font-size:19px}input{width:100%;background:#eef2e9;padding:12px;border-radius:10px;cursor:text}#tabs{margin:14px 0 6px;gap:4px}#tabs button{flex:1;justify-content:center;padding:9px;border-radius:10px;font-weight:bold}button.active{background:#19604c;color:white}#list{overflow:auto}#list button{width:100%;padding:15px 4px;border-bottom:1px solid #ebeee5;text-align:left}#list button:hover,#list .on,nav button:hover{background:#e8f1df}#list i{font:13px monospace;color:#497460}#list button:after{content:'›';margin-left:auto}main footer{background:#fffdf7d9;padding:6px 10px;border-radius:20px;position:absolute;bottom:24px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;color:#385e50;pointer-events:none}
+nav,#home{right:24px;bottom:26px;display:flex;padding:5px}nav button,#home{width:45px;height:45px;justify-content:center;border-radius:15px}#home{bottom:92px}article{right:24px;top:100px;width:280px;padding:20px;line-height:1.75}article button{float:right;font-size:21px}article h2{margin:6px 0}#toggle,[hidden]{display:none}#msg{position:absolute;top:46%;left:36%;background:white;padding:12px}
+@media(max-width:850px){main{left:0;top:64px}header{height:64px}header b{font-size:16px}header small{display:none}aside{display:none;top:124px;left:12px;max-height:60%;z-index:5}aside.open{display:flex}#toggle{display:flex;left:12px;top:76px;padding:9px 14px}article{top:auto;bottom:24px;left:12px;width:min(65%,300px);font-size:13px}main footer{top:53px;bottom:auto;font-size:12px}nav{right:10px;flex-direction:column}#home{right:15px;bottom:135px}}
+
+#project-version{position:fixed;bottom:0;left:0;margin:0!important;padding:2px 8px!important;font-size:10px!important;pointer-events:none}
+button,header a{touch-action:manipulation;min-height:44px}
+header a{display:flex;align-items:center;white-space:nowrap}
+#list{overscroll-behavior:contain}
+@media(max-width:480px){header b{font-size:14px;letter-spacing:0}header{gap:5px}header a{font-size:12px;padding:6px}main footer{font-size:11px}}
+@media(max-height:520px){main footer{display:none}aside.open{max-height:calc(100dvh - 150px);top:117px;padding:8px}aside h2{display:none}#tabs{margin:2px}article{max-height:60%;overflow:auto}}
+</style>
+<body><header><svg style="background:#175541;color:white;width:44px;height:44px;padding:7px;border-radius:15px" viewBox="0 0 32 32"><path d="M16 28V15m0 6L9 14m7 4 6-7M11 24C0 23 3 11 8 10 10 1 22 1 24 10 31 13 30 23 21 24"/></svg><div><b>大南國小 · 微縮校園</b><br><small>DANAN CAMPUS EXPLORER</small></div><a href="../index.html">← 2D 地圖</a></header>
+<main><div id="msg">正在建立微縮校園…</div><footer>拖曳旋轉 · 雙指或滾輪縮放 · 點選校舍與校樹</footer></main>
+<button id="toggle">☰ 校園索引</button>
+<aside><h2>探索校園</h2><input placeholder="搜尋校舍、樹名或樹號" aria-label="搜尋校園"><div id="tabs" class="row"><button>校舍 6</button><button>校樹 127</button></div><div id="list"></div></aside>
+<article hidden><button aria-label="關閉">×</button><small></small><h2></h2><div></div></article>
+<nav><button aria-label="放大">＋</button><button aria-label="縮小">－</button></nav><button id="home" aria-label="回到全景" title="回到全景"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="4"/></svg></button>
+
+<script type="module" src="./campus.js"></script>
+<!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.202 ｜ 最後修改：2026/12/26 07:23（臺灣時間）</footer><!-- project-version:end -->
+</body></html>
