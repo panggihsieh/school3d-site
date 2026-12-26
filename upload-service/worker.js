@@ -104,6 +104,7 @@ return entries;}
 export function validateCampusBase(body){if(!body||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(body.id)||typeof body.image!=='string'||body.image.length>2100000||body.image.length%4||!/^[A-Za-z0-9+/]+={0,2}$/.test(body.image))throw Error('底圖格式或大小不正確');const bytes=Uint8Array.from(atob(body.image),c=>c.charCodeAt(0));if(bytes[0]!==255||bytes[1]!==216)throw Error('底圖須為 JPEG');let width,height;for(let i=2;i+8<bytes.length;){if(bytes[i++]!==255)throw Error('JPEG 格式不正確');while(bytes[i]===255)i++;const marker=bytes[i++];if(marker===217||marker===218)break;const size=bytes[i]*256+bytes[i+1];if(size<2||i+size>bytes.length)throw Error('JPEG 格式不正確');if([192,193,194].includes(marker)){height=bytes[i+3]*256+bytes[i+4];width=bytes[i+5]*256+bytes[i+6];break;}i+=size;}if(width!==1448||height!==1088)throw Error('底圖須為 1448 × 1088，請在上傳區轉換後再發布');return {id:body.id,image:body.image};}
 export async function publishCampusBase(env,body){const image=validateCampusBase(body),branch=env.GITHUB_BRANCH||'main',head=await github(env,`git/ref/heads/${branch}`),parent=await github(env,`git/commits/${head.object.sha}`),file=await github(env,`contents/dist/campus-base.json?ref=${head.object.sha}`);const old=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0))));if(JSON.stringify(old)!==JSON.stringify(body.previous)){const e=Error('底圖已由其他操作更新，請重新整理後再發布');e.status=409;throw e;}const url=`./assets/campus-base-${image.id}.jpg`,config={version:1,url,width:1448,height:1088,updatedAt:new Date().toISOString()},entries=[];
 for(const [path,content] of [[`dist/assets/campus-base-${image.id}.jpg`,image.image],['dist/campus-base.json',utf8base64(JSON.stringify(config,null,2)+'\n')]]){const blob=await github(env,'git/blobs','POST',{content,encoding:'base64'});entries.push({path,mode:'100644',type:'blob',sha:blob.sha});}entries.push(...await stampedPages(env,head.object.sha));const tree=await github(env,'git/trees','POST',{base_tree:parent.tree.sha,tree:entries}),next=await github(env,'git/commits','POST',{message:'更新校園俯視底圖與版本時間',tree:tree.sha,parents:[head.object.sha]});await github(env,`git/refs/heads/${branch}`,'PATCH',{sha:next.sha,force:false});return {commit:next.sha,config};}
+import {publishClip} from './campus-clips.js';
 export default {async fetch(request,env){
  env={FIREBASE_PROJECT:'school3d-site',ADMIN_EMAIL:'teacher.hsieh@gmail.com',ALLOWED_ORIGIN:'https://panggihsieh.github.io',GITHUB_REPO:'panggihsieh/school3d-site',GITHUB_BRANCH:'main',...env};
  const origin=request.headers.get('Origin');const headers={'Content-Type':'application/json','Access-Control-Allow-Origin':env.ALLOWED_ORIGIN,'Vary':'Origin','Cache-Control':'no-store'};
@@ -111,6 +112,16 @@ export default {async fetch(request,env){
  if(new URL(request.url).pathname.startsWith('/expert-preview/'))return expertPreview(request,env);
  if(origin!==env.ALLOWED_ORIGIN)return reply({error:'來源網域不允許'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type, X-File-Name, X-Media-Consent, X-Video-Info','Access-Control-Max-Age':'3600'}});
+ if(new URL(request.url).pathname==='/campus-clip'){
+  if(request.method!=='POST')return reply({error:'僅限上傳'},405);
+  try{await verifyTeacher((request.headers.get('Authorization')||'').replace(/^Bearer /,''),env);}catch{return reply({error:'請重新登入管理員'},401);}
+  if(!env.GITHUB_TOKEN)return reply({error:'尚未設定發布服務'},503);
+  const q=new URL(request.url).searchParams;
+  try{
+   const bytes=await limitedBytes(request,6*1024*1024);
+   return reply(await publishClip(env,q.get('target'),q.get('id'),bytes,github,utf8base64),201);
+  }catch(e){return reply({error:e.status===413?'影片超過 6 MB':e.status?'發布失敗，請稍後重試':e.message},e.status===413?413:400);}
+ }
  if(new URL(request.url).pathname.startsWith('/expert/')){
   if(!env.EXPERT_CASES)return reply({error:'專家辨識服務尚未啟用'},503);
   const authorization=request.headers.get('Authorization')||'';let uid='',hash='';

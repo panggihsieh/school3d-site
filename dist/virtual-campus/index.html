@@ -23,15 +23,31 @@ dialog::backdrop{background:#071c19cc}
 dialog button{margin-left:auto}dialog img{display:block;max-width:87vw;max-height:70dvh;object-fit:contain;margin:auto;touch-action:pinch-zoom}
 dialog p{margin:8px 0;overflow-wrap:anywhere}
 @media(max-width:850px){article{max-height:40dvh}}
+
+#capture{clear:both;margin-top:12px}#capture button,#capture select{float:none;width:100%;justify-content:center;background:#19604c;color:white;border-radius:10px;min-height:44px;margin:4px 0;font-size:16px}
+#capture select{background:white;color:#173e35}
+#capture video,#capture img,#gallery video{width:100%;max-height:210px;display:block}
+#capture button:disabled{opacity:.55}#capture input[type=checkbox]{width:20px;height:20px}
+
+.shoot{width:min(460px,94vw);padding:20px}
+.shoot select,.shoot button{min-height:44px;padding:8px;border-radius:10px;background:#e8f1df;color:#173e35;font-size:16px}
+.shoot select{display:block;width:100%;margin:5px 0 12px}
+.shoot input[type=checkbox]{width:20px;height:20px}
+.shoot .tools{display:flex;gap:6px;flex-wrap:wrap}
+.shoot .tools button{flex:1 0 auto;justify-content:center;margin:0}
+.shoot .send{margin-top:12px;background:#19604c;color:white}
+.shoot button:disabled{opacity:.45}
+.shoot video,.shoot img{max-height:28dvh;width:100%;object-fit:contain;margin-bottom:12px}
+.shoot p{font-size:14px;color:#456155}
 </style>
 <body><header><svg style="background:#175541;color:white;width:44px;height:44px;padding:7px;border-radius:15px" viewBox="0 0 32 32"><path d="M16 28V15m0 6L9 14m7 4 6-7M11 24C0 23 3 11 8 10 10 1 22 1 24 10 31 13 30 23 21 24"/></svg><div><b>大南國小 · 微縮校園</b><br><small>DANAN CAMPUS EXPLORER</small></div><a href="../index.html">← 2D 地圖</a></header>
 <main><div id="msg">正在建立微縮校園…</div><footer>拖曳旋轉 · 雙指或滾輪縮放 · 點選校舍與校樹</footer></main>
 <button id="toggle">☰ 校園索引</button>
 <aside><h2>探索校園</h2><input placeholder="搜尋校舍、樹名或樹號" aria-label="搜尋校園"><div id="tabs" class="row"><button>校舍 6</button><button>校樹 127</button></div><div id="list"></div></aside>
-<article hidden><button aria-label="關閉">×</button><small></small><h2></h2><div></div><section id="gallery" aria-live="polite"></section></article>
+<article hidden><button aria-label="關閉">×</button><small></small><h2></h2><div></div><section id="capture" hidden></section><section id="gallery" aria-live="polite"></section></article>
 <dialog aria-label="實景照片"><button>關閉 ×</button><img alt=""><p></p></dialog>
 <nav><button aria-label="放大">＋</button><button aria-label="縮小">－</button></nav><button id="home" aria-label="回到全景" title="回到全景"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="4"/></svg></button>
 
 <script type="module" src="./campus.js"></script>
-<!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.203 ｜ 最後修改：2026/12/26 08:02（臺灣時間）</footer><!-- project-version:end -->
+<!-- project-version:start --><footer id="project-version" aria-label="網站版本資訊" style="display:block;clear:both;margin:16px 12px;padding:10px 14px;border:1px solid #dce1d4;border-radius:6px;background:#fffdf7;color:#24483c;font:12px/1.8 system-ui,sans-serif;overflow-wrap:anywhere">版本：v0.3.204 ｜ 最後修改：2026/12/26 08:06（臺灣時間）</footer><!-- project-version:end -->
 </body></html>

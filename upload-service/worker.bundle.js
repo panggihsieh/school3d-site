@@ -1461,6 +1461,47 @@ var init_layer_store = __esm({
   }
 });
 
+// campus-clips.js
+function videoTarget(target) {
+  return /^(?:MOE\d{1,12}|P(?:0[1-6]|1[1-4]|16))$/.test(target);
+}
+function videoExtension(bytes) {
+  if (bytes.length >= 16) {
+    if (String.fromCharCode(...bytes.slice(4, 8)) === "ftyp") return "mp4";
+    if (bytes[0] === 26 && bytes[1] === 69 && bytes[2] === 223 && bytes[3] === 163) return "webm";
+  }
+  throw Error("\u8ACB\u4F7F\u7528 MP4 \u6216 WebM \u5F71\u7247");
+}
+async function publishClip(env, target, id, bytes, github2, encode2) {
+  if (!videoTarget(target) || !/^[a-f0-9-]{36}$/.test(id)) throw Error("\u4F4D\u7F6E\u6216\u5F71\u7247\u7DE8\u865F\u6709\u8AA4");
+  const ext = videoExtension(bytes);
+  const branch = env.GITHUB_BRANCH || "main";
+  const head = (await github2(env, "git/ref/heads/" + branch)).object.sha;
+  const base = (await github2(env, "git/commits/" + head)).tree.sha;
+  async function read(path2) {
+    const r = await github2(env, "contents/dist/" + path2 + "?ref=" + head);
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(r.content.replace(/\s/g, "")), (c) => c.charCodeAt(0))));
+  }
+  if (target.startsWith("MOE") && !(await read("data.json")).points.some((p) => p.topic === "carbon" && p.id === target)) throw Error("\u67E5\u7121\u6A39\u865F");
+  const index = "virtual-campus/clips.json";
+  const clips = await read(index);
+  if (clips.some((c) => c.id === id)) return { commit: head };
+  const path = "virtual-campus/clips/" + id + "." + ext;
+  clips.unshift({ target, id, ext, publishedAt: (/* @__PURE__ */ new Date()).toISOString() });
+  let content = "";
+  for (let i = 0; i < bytes.length; i += 24576) content += btoa(String.fromCharCode(...bytes.subarray(i, i + 24576)));
+  const blob = async (path2, content2) => ({ path: "dist/" + path2, mode: "100644", type: "blob", sha: (await github2(env, "git/blobs", "POST", { content: content2, encoding: "base64" })).sha });
+  const tree = [await blob(path, content), await blob(index, encode2(JSON.stringify(clips, null, 2)))];
+  const next = await github2(env, "git/trees", "POST", { base_tree: base, tree });
+  const commit = await github2(env, "git/commits", "POST", { message: "Publish campus clip " + target, tree: next.sha, parents: [head] });
+  await github2(env, "git/refs/heads/" + branch, "PATCH", { sha: commit.sha, force: false });
+  return { commit: commit.sha };
+}
+var init_campus_clips = __esm({
+  "campus-clips.js"() {
+  }
+});
+
 // worker.js
 async function verifyTeacher(token, env, keySet = keys) {
   const { payload } = await jwtVerify(token, keySet, { algorithms: ["RS256"], issuer: `https://securetoken.google.com/${env.FIREBASE_PROJECT}`, audience: env.FIREBASE_PROJECT, requiredClaims: ["exp", "iat", "sub", "auth_time"] });
@@ -1667,6 +1708,7 @@ var init_worker = __esm({
     init_expert_store();
     init_expert_store();
     init_layer_store();
+    init_campus_clips();
     keys = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
     MAX_IMAGE = 65e4;
     utf8base64 = (s) => {
@@ -1683,6 +1725,22 @@ var init_worker = __esm({
       if (new URL(request.url).pathname.startsWith("/expert-preview/")) return expertPreview(request, env);
       if (origin !== env.ALLOWED_ORIGIN) return reply({ error: "\u4F86\u6E90\u7DB2\u57DF\u4E0D\u5141\u8A31" }, 403);
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...headers, "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type, X-File-Name, X-Media-Consent, X-Video-Info", "Access-Control-Max-Age": "3600" } });
+      if (new URL(request.url).pathname === "/campus-clip") {
+        if (request.method !== "POST") return reply({ error: "\u50C5\u9650\u4E0A\u50B3" }, 405);
+        try {
+          await verifyTeacher((request.headers.get("Authorization") || "").replace(/^Bearer /, ""), env);
+        } catch {
+          return reply({ error: "\u8ACB\u91CD\u65B0\u767B\u5165\u7BA1\u7406\u54E1" }, 401);
+        }
+        if (!env.GITHUB_TOKEN) return reply({ error: "\u5C1A\u672A\u8A2D\u5B9A\u767C\u5E03\u670D\u52D9" }, 503);
+        const q = new URL(request.url).searchParams;
+        try {
+          const bytes = await limitedBytes(request, 6 * 1024 * 1024);
+          return reply(await publishClip(env, q.get("target"), q.get("id"), bytes, github, utf8base64), 201);
+        } catch (e) {
+          return reply({ error: e.status === 413 ? "\u5F71\u7247\u8D85\u904E 6 MB" : e.status ? "\u767C\u5E03\u5931\u6557\uFF0C\u8ACB\u7A0D\u5F8C\u91CD\u8A66" : e.message }, e.status === 413 ? 413 : 400);
+        }
+      }
       if (new URL(request.url).pathname.startsWith("/expert/")) {
         if (!env.EXPERT_CASES) return reply({ error: "\u5C08\u5BB6\u8FA8\u8B58\u670D\u52D9\u5C1A\u672A\u555F\u7528" }, 503);
         const authorization = request.headers.get("Authorization") || "";

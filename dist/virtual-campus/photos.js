@@ -5,7 +5,7 @@ import {photoIdentity} from '../photo-identity.js'
 import {validatePhotoManifest} from '../ecology-photo-state.js'
 
 // Shared courtyards and paths are nearby viewpoints, not classroom interiors.
-const nearby = {
+export const nearby = {
   B564:['P05','P06','P04'], B463:['P02','P03','P04'],
   B693:['P04','P05'], B813:['P04','P16'],
   B953:['P13','P14'], B987:['P11','P12']
@@ -49,8 +49,8 @@ export async function showPhotos(id){
   gallery.replaceChildren()
   if(!id)return
   gallery.textContent='讀取實景照片…'
-  const [album,edits]=await Promise.allSettled([
-    read('public-photos.json'),read('ecology-photo-overrides.json').then(validatePhotoManifest)
+  const [album,edits,clips]=await Promise.allSettled([
+    read('public-photos.json'),read('ecology-photo-overrides.json').then(validatePhotoManifest),read("virtual-campus/clips.json")
   ])
   if(ticket!==revision)return
   let local=''
@@ -59,12 +59,21 @@ export async function showPhotos(id){
   }catch{}
   const photos=matchingPhotos(id,Array.isArray(album.value)?album.value:[],edits.value?.items,local)
   gallery.textContent=ids[id]?'校樹實拍':'校舍周邊實景'
-  if(!Array.isArray(album.value)||!edits.value){
+  if(!Array.isArray(album.value)||!edits.value||!Array.isArray(clips.value)){
     const retry=document.createElement('button')
     retry.textContent='相簿讀取不完整 · 點此重試'
     retry.onclick=()=>showPhotos(id)
     gallery.append(retry)
   }else if(!photos.length)gallery.append(' · 尚無照片')
+  const targets=ids[id]?[ids[id]]:nearby[id]
+  for(const clip of Array.isArray(clips.value)?clips.value:[]){
+    if(!targets.includes(clip.target)||!/^([a-f0-9-]{36})$/.test(clip.id)||!['mp4','webm'].includes(clip.ext))continue
+    const video=document.createElement('video')
+    video.controls=video.playsInline=true
+    video.preload='none'
+    video.src=new URL('./clips/'+clip.id+'.'+clip.ext,import.meta.url)
+    gallery.append(document.createElement('br'),(ids[id]?id:clip.target)+' · 實景影片',video)
+  }
   for(const {src,caption} of photos){
     const button=document.createElement('button'), img=new Image()
     img.alt=caption

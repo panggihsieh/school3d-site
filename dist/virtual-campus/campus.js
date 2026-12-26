@@ -1,3 +1,4 @@
+import {captureTarget} from './capture.js'
 import {showPhotos} from './photos.js'
 import {T,OrbitControls} from './engine.js'
 import data from './model.js'
@@ -53,7 +54,7 @@ input.oninput=()=>{if(input.value)tab=+!Object.values(buildings).some(([n])=>n.i
 $('#toggle').onclick=()=>$('aside').classList.toggle('open')
 function select(id){
  if(selected)parts[selected].material.emissive.set(0)
- selected=id;info.hidden=!id;info.scrollTop=0;showPhotos(id)
+ selected=id;info.hidden=!id;info.scrollTop=0;showPhotos(id);captureTarget(id)
  if(id){
  const t=trees[id],m=parts[id];tab=+!!t
  m.material.emissive.set(0x985407)
