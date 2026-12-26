@@ -1,0 +1,1 @@
+export function photoIdentity(url){let hash=14695981039346656037n;for(const ch of url.split('?')[0])hash=BigInt.asUintN(64,(hash^BigInt(ch.charCodeAt(0)))*1099511628211n);return 'image-'+hash.toString(16).padStart(16,'0');}
